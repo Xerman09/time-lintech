@@ -402,9 +402,9 @@ if (isset($_SESSION['user_id'])) {
     // Left pane slideshow
     (function() {
       const IMAGES = [
-        'images/signin-1.jpg',
-        'images/signin-2.jpg',
-        'images/signin-3.jpg'
+        'images/signin-1.png',
+        'images/signin-2.png',
+        'images/signin-3.png'
       ];
       const SLIDE_MS = 6000;
       const FADE_MS = 1000;
