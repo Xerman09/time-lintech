@@ -1,0 +1,671 @@
+<?php
+
+declare(strict_types=1);
+header('Content-Type: application/json');
+session_start();
+
+require_once __DIR__ . '/../modules/db_connect.php';
+
+$res = ['success' => false, 'data' => null, 'error' => null];
+
+try {
+    $branchId = (int)($_SESSION['acc_no'] ?? 0);
+    if ($branchId <= 0) throw new Exception('Branch missing.');
+    $actorId  = (int)($_SESSION['user_id_crm'] ?? ($_SESSION['id'] ?? 0));
+
+    $action = $_GET['action'] ?? $_POST['action'] ?? '';
+    if (!$action) throw new Exception('Action required.');
+
+    $conn = getDatabaseConnection();
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    $conn->set_charset('utf8mb4');
+
+    // ---------- Helpers ----------
+    $validEmail = static function (string $email): bool {
+        if ($email === '') return true; // allow blank
+        return (bool)filter_var($email, FILTER_VALIDATE_EMAIL);
+    };
+
+    $hashPassword = static function (?string $raw): ?string {
+        if ($raw === null) return null;
+        $raw = trim($raw);
+        if ($raw === '') return null;
+        return password_hash($raw, PASSWORD_BCRYPT);
+    };
+
+    /**
+     * Generate a numeric user_id (INT) that's unique.
+     * Strategy: millisecond timestamp + 3 random digits, then verify uniqueness.
+     * Fits in 64-bit signed integer; ensure DB column is BIGINT/INT as needed.
+     */
+    $makeUserId = static function (mysqli $conn): int {
+        while (true) {
+            $ms   = (int)round(microtime(true) * 1000);               // e.g., 1731041234567
+            $rand = random_int(100, 999);                              // 3 digits
+            $candidate = (int)($ms * 1000 + $rand);                    // e.g., 1731041234567999
+
+            $stmt = $conn->prepare("SELECT 1 FROM `users` WHERE `user_id`=? LIMIT 1");
+            $stmt->bind_param('i', $candidate);
+            $stmt->execute();
+            $exists = (bool)$stmt->get_result()->fetch_row();
+            $stmt->close();
+
+            if (!$exists) return $candidate;
+            usleep(1000);
+        }
+    };
+
+    $resolveDepartment = function (mysqli $conn, int $branchId, $deptIdRaw) {
+        if ($deptIdRaw === null || $deptIdRaw === '' || (string)$deptIdRaw === 'null') return null;
+        $deptId = (int)$deptIdRaw;
+        if ($deptId <= 0) return null;
+        $stmt = $conn->prepare("SELECT id FROM departments WHERE id=? AND branch_id=? AND is_active=1 AND deleted_at IS NULL LIMIT 1");
+        $stmt->bind_param('ii', $deptId, $branchId);
+        $stmt->execute();
+        $ok = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if (!$ok) throw new Exception('Invalid department selected.');
+        return $deptId;
+    };
+
+    // ---------- WEEKLY SCHEDULE HELPERS ----------
+
+    /**
+     * Normalize "HH:MM" -> "HH:MM:SS" or NULL.
+     */
+    function um_normalize_time(?string $time): ?string
+    {
+        $time = trim((string)$time);
+        if ($time === '') return null;
+
+        if (preg_match('/^\d{2}:\d{2}:\d{2}$/', $time)) {
+            return $time; // already HH:MM:SS
+        }
+        if (preg_match('/^\d{2}:\d{2}$/', $time)) {
+            return $time . ':00';
+        }
+        return null;
+    }
+
+    /**
+     * Get weekly schedule for a user.
+     * Returns array with 7 items (day_of_week 1..7).
+     */
+    function um_get_user_schedule(mysqli $conn, int $userId): array
+    {
+        $stmt = $conn->prepare("
+            SELECT
+                day_of_week,
+                is_rest_day,
+                TIME_FORMAT(time_in, '%H:%i')    AS time_in,
+                TIME_FORMAT(break_in, '%H:%i')   AS break_in,
+                TIME_FORMAT(break_out, '%H:%i')  AS break_out,
+                TIME_FORMAT(time_out, '%H:%i')   AS time_out
+            FROM user_weekly_schedule
+            WHERE user_id = ?
+            ORDER BY day_of_week ASC
+        ");
+        if (!$stmt) {
+            throw new Exception('Failed to prepare get schedule: ' . $conn->error);
+        }
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+
+        $rows = [];
+        while ($r = $res->fetch_assoc()) {
+            $dow = (int)$r['day_of_week'];
+            $rows[$dow] = [
+                'day_of_week' => $dow,
+                'is_rest_day' => (int)$r['is_rest_day'],
+                'time_in'     => $r['time_in'],
+                'break_in'    => $r['break_in'],
+                'break_out'   => $r['break_out'],
+                'time_out'    => $r['time_out'],
+            ];
+        }
+        $stmt->close();
+
+        // Ensure 1..7 always exist
+        for ($i = 1; $i <= 7; $i++) {
+            if (!isset($rows[$i])) {
+                $rows[$i] = [
+                    'day_of_week' => $i,
+                    'is_rest_day' => 0,
+                    'time_in'     => null,
+                    'break_in'    => null,
+                    'break_out'   => null,
+                    'time_out'    => null,
+                ];
+            }
+        }
+
+        ksort($rows);
+        return array_values($rows);
+    }
+
+    /**
+     * Save weekly schedule for a user (replace all 7 rows).
+     * $scheduleRows: [
+     *   ['day_of_week' => 1..7, 'is_rest_day' => 0|1, 'time_in' => 'HH:MM', ...],
+     *   ...
+     * ]
+     */
+    function um_save_user_schedule(mysqli $conn, int $userId, array $scheduleRows): void
+    {
+        // If no data passed, we'll still ensure 7 blank rows? Here: if empty, just delete.
+        $conn->begin_transaction();
+        try {
+            // Delete existing
+            $del = $conn->prepare("DELETE FROM user_weekly_schedule WHERE user_id = ?");
+            if (!$del) throw new Exception('Failed to prepare delete schedule: ' . $conn->error);
+            $del->bind_param('i', $userId);
+            $del->execute();
+            $del->close();
+
+            if (!empty($scheduleRows)) {
+                $ins = $conn->prepare("
+                    INSERT INTO user_weekly_schedule
+                        (user_id, day_of_week, is_rest_day, time_in, break_in, break_out, time_out)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                ");
+                if (!$ins) throw new Exception('Failed to prepare insert schedule: ' . $conn->error);
+
+                foreach ($scheduleRows as $row) {
+                    $dow = (int)($row['day_of_week'] ?? $row['dow'] ?? 0);
+                    if ($dow < 1 || $dow > 7) continue;
+
+                    $isRest   = !empty($row['is_rest_day']) ? 1 : 0;
+                    $timeIn   = um_normalize_time($row['time_in']   ?? null);
+                    $breakIn  = um_normalize_time($row['break_in']  ?? null);
+                    $breakOut = um_normalize_time($row['break_out'] ?? null);
+                    $timeOut  = um_normalize_time($row['time_out']  ?? null);
+
+                    $ins->bind_param(
+                        'iiissss',
+                        $userId,
+                        $dow,
+                        $isRest,
+                        $timeIn,
+                        $breakIn,
+                        $breakOut,
+                        $timeOut
+                    );
+                    $ins->execute();
+                }
+
+                $ins->close();
+            }
+
+            $conn->commit();
+        } catch (\Throwable $e) {
+            $conn->rollback();
+            throw $e;
+        }
+    }
+
+    // ==========================================
+    //                 ACTIONS
+    // ==========================================
+
+    switch ($action) {
+        // --------- Departments for dropdown ---------
+        case 'departments': {
+            $stmt = $conn->prepare("SELECT id, dept_name FROM departments WHERE branch_id=? AND is_active=1 AND deleted_at IS NULL ORDER BY dept_name ASC");
+            $stmt->bind_param('i', $branchId);
+            $stmt->execute();
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+            $res['success'] = true;
+            $res['data'] = $rows;
+            break;
+        }
+
+        // --------- List ---------
+        case 'list': {
+            $q        = trim((string)($_GET['q'] ?? ''));
+            $page     = max(1, (int)($_GET['page'] ?? 1));
+            $limit    = min(100, max(1, (int)($_GET['limit'] ?? 10)));
+            $sortBy   = $_GET['sort_by'] ?? 'user_id';
+            $sortDir  = strtolower($_GET['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+            $offset   = ($page - 1) * $limit;
+
+            $allowedSort = ['user_id', 'username', 'email', 'role', 'position', 'status', 'dept_name', 'created_at'];
+            if (!in_array($sortBy, $allowedSort, true)) $sortBy = 'user_id';
+            $sortCol = ($sortBy === 'dept_name') ? 'd.dept_name' : 'u.' . $sortBy;
+
+            $where = "WHERE u.acc_no=?";
+            $params = [$branchId];
+            $types  = 'i';
+
+            if ($q !== '') {
+                $where .= " AND (
+                    u.username    LIKE CONCAT('%', ?, '%') OR
+                    u.email       LIKE CONCAT('%', ?, '%') OR
+                    u.last_name   LIKE CONCAT('%', ?, '%') OR
+                    u.first_name  LIKE CONCAT('%', ?, '%') OR
+                    u.middle_name LIKE CONCAT('%', ?, '%') OR
+                    d.dept_name   LIKE CONCAT('%', ?, '%') OR
+                    u.role        LIKE CONCAT('%', ?, '%') OR
+                    u.position    LIKE CONCAT('%', ?, '%') OR
+                    u.status      LIKE CONCAT('%', ?, '%')
+                )";
+                $params = array_merge($params, array_fill(0, 9, $q));
+                $types .= str_repeat('s', 9);
+            }
+
+            // Count
+            $sqlCount = "SELECT COUNT(*) AS c
+                         FROM users u
+                         LEFT JOIN departments d ON d.id = u.department_id
+                         $where";
+            $stmt = $conn->prepare($sqlCount);
+            $stmt->bind_param($types, ...$params);
+            $stmt->execute();
+            $total = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+            $stmt->close();
+
+            $pages = (int)ceil($total / $limit);
+
+            // Data
+            $sql = "SELECT
+                        u.user_id, u.username, u.email, u.role, u.position, u.status, u.department_id, u.created_at,
+                        u.last_name, u.first_name, u.middle_name,
+                        d.dept_name AS department_name
+                    FROM users u
+                    LEFT JOIN departments d ON d.id = u.department_id
+                    $where
+                    ORDER BY $sortCol $sortDir
+                    LIMIT ? OFFSET ?";
+            $stmt = $conn->prepare($sql);
+            $types2  = $types . 'ii';
+            $params2 = array_merge($params, [$limit, $offset]);
+            $stmt->bind_param($types2, ...$params2);
+            $stmt->execute();
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+
+            $res['success'] = true;
+            $res['data'] = [
+                'items' => $rows,
+                'page'  => $page,
+                'pages' => max(1, $pages),
+                'total' => $total
+            ];
+            break;
+        }
+
+        // --------- Get ---------
+        case 'get': {
+            $id = (int)($_GET['id'] ?? 0);
+            if ($id <= 0) throw new Exception('Invalid ID.');
+            $sql = "SELECT
+                        u.user_id, u.acc_no, u.username, u.email, u.role, u.position, u.status, u.department_id,
+                        u.last_name, u.first_name, u.middle_name,
+                        d.dept_name AS department_name
+                    FROM users u
+                    LEFT JOIN departments d ON d.id = u.department_id
+                    WHERE u.user_id=? AND u.acc_no=?";
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param('ii', $id, $branchId);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            if (!$row) throw new Exception('Not found.');
+
+            // Optional: bring contact from user_information
+            $info = ['contact_number' => null];
+            $s2 = $conn->prepare("SELECT contact_number, email FROM user_information WHERE user_id=? LIMIT 1");
+            $s2->bind_param('i', $id);
+            $s2->execute();
+            if ($r2 = $s2->get_result()->fetch_assoc()) $info = $r2;
+            $s2->close();
+
+            // Weekly schedule
+            $schedule = um_get_user_schedule($conn, $id);
+            $row['schedule'] = $schedule;
+
+            $res['success'] = true;
+            $res['data'] = array_merge($row, $info);
+            break;
+        }
+
+        // --------- Save (Insert/Update) ---------
+        case 'save': {
+            // Accept form-data or JSON
+            $input = $_POST;
+            if (empty($input) && ($raw = file_get_contents('php://input'))) {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) $input = $decoded;
+            }
+
+            $userId     = isset($input['user_id']) ? (int)$input['user_id'] : 0;
+            $username   = trim((string)($input['username'] ?? ''));
+            $email      = trim((string)($input['email'] ?? ''));
+            $status     = (string)($input['status'] ?? '1'); // users.status is varchar in your table
+            $password   = isset($input['password']) ? (string)$input['password'] : null;
+
+            // Names live in users per your structure
+            $lastName   = trim((string)($input['last_name'] ?? ''));
+            $firstName  = trim((string)($input['first_name'] ?? ''));
+            $middleName = trim((string)($input['middle_name'] ?? ''));
+
+            // extra info (stored in user_information)
+            $contact    = trim((string)($input['contact_number'] ?? ''));
+
+            $defaultTheme = 'light';
+
+            // Department (nullable)
+            $deptRaw    = $input['department_id'] ?? null;
+            $departmentId = null;
+            if ($deptRaw !== null && $deptRaw !== '') {
+                $departmentId = $resolveDepartment($conn, $branchId, $deptRaw);
+            }
+
+            // Weekly schedule JSON from frontend
+            $scheduleJson = $input['schedule_json'] ?? null;
+            $scheduleRows = [];
+            if ($scheduleJson !== null && $scheduleJson !== '') {
+                $dec = json_decode($scheduleJson, true);
+                if (is_array($dec)) $scheduleRows = $dec;
+            }
+
+            if ($username === '') throw new Exception('Username is required.');
+            if (!$validEmail($email)) throw new Exception('Invalid email.');
+            if ($status === '') $status = '1';
+
+            // Duplicate checks (per branch)
+            if ($userId > 0) {
+                $stmt = $conn->prepare("SELECT user_id FROM users WHERE acc_no=? AND username=? AND user_id<>?");
+                $stmt->bind_param('isi', $branchId, $username, $userId);
+                $stmt->execute();
+                $dup = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+                if ($dup) throw new Exception("Username '{$username}' already exists.");
+
+                if ($email !== '') {
+                    $stmt = $conn->prepare("SELECT user_id FROM users WHERE acc_no=? AND email=? AND user_id<>?");
+                    $stmt->bind_param('isi', $branchId, $email, $userId);
+                    $stmt->execute();
+                    $dup = $stmt->get_result()->fetch_assoc();
+                    $stmt->close();
+                    if ($dup) throw new Exception("Email '{$email}' already exists.");
+                }
+            } else {
+                $stmt = $conn->prepare("SELECT user_id FROM users WHERE acc_no=? AND username=?");
+                $stmt->bind_param('is', $branchId, $username);
+                $stmt->execute();
+                $dup = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+                if ($dup) throw new Exception("Username '{$username}' already exists.");
+
+                if ($email !== '') {
+                    $stmt = $conn->prepare("SELECT user_id FROM users WHERE acc_no=? AND email=?");
+                    $stmt->bind_param('is', $branchId, $email);
+                    $stmt->execute();
+                    $dup = $stmt->get_result()->fetch_assoc();
+                    $stmt->close();
+                    if ($dup) throw new Exception("Email '{$email}' already exists.");
+                }
+            }
+
+            $conn->begin_transaction();
+
+            if ($userId > 0) {
+                // --------- UPDATE (preserve role/position if absent in UI) ---------
+                $q = $conn->prepare("SELECT role, position, theme FROM users WHERE user_id=? AND acc_no=?");
+                $q->bind_param('ii', $userId, $branchId);
+                $q->execute();
+                $cur = $q->get_result()->fetch_assoc();
+                $q->close();
+                $role     = (string)($cur['role'] ?? 'user');
+                $position = (string)($cur['position'] ?? 'user');
+                $theme    = (string)($cur['theme'] ?? $defaultTheme);
+
+                if ($password !== null && trim($password) !== '') {
+                    $pwdHash = $hashPassword($password);
+                    $sql = "UPDATE `users`
+                            SET username=?, email=?, last_name=?, first_name=?, middle_name=?,
+                                role=?, position=?, status=?, department_id=?, password=?, theme=?,
+                                created_by=?, created_date=created_date
+                            WHERE user_id=? AND acc_no=?";
+                    $stmt = $conn->prepare($sql);
+                    if ($departmentId === null) {
+                        $null = null;
+                        $stmt->bind_param(
+                            'ssssssssisssii',
+                            $username,
+                            $email,
+                            $lastName,
+                            $firstName,
+                            $middleName,
+                            $role,
+                            $position,
+                            $status,
+                            $null,
+                            $pwdHash,
+                            $theme,
+                            $actorId,
+                            $userId,
+                            $branchId
+                        );
+                    } else {
+                        $stmt->bind_param(
+                            'ssssssssisssii',
+                            $username,
+                            $email,
+                            $lastName,
+                            $firstName,
+                            $middleName,
+                            $role,
+                            $position,
+                            $status,
+                            $departmentId,
+                            $pwdHash,
+                            $theme,
+                            $actorId,
+                            $userId,
+                            $branchId
+                        );
+                    }
+                } else {
+                    $sql = "UPDATE `users`
+                            SET username=?, email=?, last_name=?, first_name=?, middle_name=?,
+                                role=?, position=?, status=?, department_id=?, theme=?,
+                                created_by=?, created_date=created_date
+                            WHERE user_id=? AND acc_no=?";
+                    $stmt = $conn->prepare($sql);
+                    if ($departmentId === null) {
+                        $null = null;
+                        $stmt->bind_param(
+                            'ssssssssisiii',
+                            $username,
+                            $email,
+                            $lastName,
+                            $firstName,
+                            $middleName,
+                            $role,
+                            $position,
+                            $status,
+                            $null,
+                            $theme,
+                            $actorId,
+                            $userId,
+                            $branchId
+                        );
+                    } else {
+                        $stmt->bind_param(
+                            'ssssssssisiii',
+                            $username,
+                            $email,
+                            $lastName,
+                            $firstName,
+                            $middleName,
+                            $role,
+                            $position,
+                            $status,
+                            $departmentId,
+                            $theme,
+                            $actorId,
+                            $userId,
+                            $branchId
+                        );
+                    }
+                }
+                $stmt->execute();
+                $stmt->close();
+
+                // Upsert child profile (FK uses INT now)
+                $sel = $conn->prepare("SELECT user_id FROM `user_information` WHERE user_id=? LIMIT 1");
+                $sel->bind_param('i', $userId);
+                $sel->execute();
+                $exists = $sel->get_result()->fetch_assoc();
+                $sel->close();
+
+                if ($exists) {
+                    $sql = "UPDATE `user_information`
+                            SET last_name=?, first_name=?, middle_name=?, contact_number=?, email=?
+                            WHERE user_id=?";
+                    $si = $conn->prepare($sql);
+                    $si->bind_param('sssssi', $lastName, $firstName, $middleName, $contact, $email, $userId);
+                    $si->execute();
+                    $si->close();
+                } else {
+                    $sql = "INSERT INTO `user_information`
+                            (user_id, last_name, first_name, middle_name, contact_number, email)
+                            VALUES (?, ?, ?, ?, ?, ?)";
+                    $si = $conn->prepare($sql);
+                    $si->bind_param('isssss', $userId, $lastName, $firstName, $middleName, $contact, $email);
+                    $si->execute();
+                    $si->close();
+                }
+
+                // Weekly schedule save
+                um_save_user_schedule($conn, $userId, $scheduleRows);
+
+                $conn->commit();
+                $res['success'] = true;
+                $res['data'] = ['user_id' => $userId, 'mode' => 'update'];
+            } else {
+                // --------- INSERT (role/position => 'user', theme => 'light') ---------
+                if ($password === null || trim($password) === '') {
+                    throw new Exception('Password is required for new users.');
+                }
+                $pwdHash  = $hashPassword($password);
+                $role     = 'user';
+                $position = 'user';
+                $theme    = $defaultTheme;
+
+                $newId = $makeUserId($conn); // INT
+
+                $sql = "INSERT INTO `users`
+                        (user_id, acc_no, username, email, last_name, first_name, middle_name, password,
+                         role, position, department_id, created_date, created_by, remember_token, rfid,
+                         status, theme, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, NULL, NULL, ?, ?, NOW())";
+                $stmt = $conn->prepare($sql);
+                if ($departmentId === null) {
+                    $null = null;
+                    $stmt->bind_param(
+                        'iissssssssiiss',
+                        $newId,
+                        $branchId,
+                        $username,
+                        $email,
+                        $lastName,
+                        $firstName,
+                        $middleName,
+                        $pwdHash,
+                        $role,
+                        $position,
+                        $null,
+                        $actorId,
+                        $status,
+                        $theme
+                    );
+                } else {
+                    $stmt->bind_param(
+                        'iissssssssiiss',
+                        $newId,
+                        $branchId,
+                        $username,
+                        $email,
+                        $lastName,
+                        $firstName,
+                        $middleName,
+                        $pwdHash,
+                        $role,
+                        $position,
+                        $departmentId,
+                        $actorId,
+                        $status,
+                        $theme
+                    );
+                }
+                $stmt->execute();
+                $stmt->close();
+
+                // child info row
+                $sql = "INSERT INTO `user_information` (user_id, last_name, first_name, middle_name, contact_number, email)
+                        VALUES (?, ?, ?, ?, ?, ?)";
+                $s2 = $conn->prepare($sql);
+                $s2->bind_param('isssss', $newId, $lastName, $firstName, $middleName, $contact, $email);
+                $s2->execute();
+                $s2->close();
+
+                // Weekly schedule save
+                um_save_user_schedule($conn, $newId, $scheduleRows);
+
+                $conn->commit();
+                $res['success'] = true;
+                $res['data'] = ['user_id' => $newId, 'mode' => 'insert'];
+            }
+
+            break;
+        }
+
+        // --------- Delete (soft via status='0') ---------
+        case 'delete': {
+            $id = (int)($_POST['id'] ?? ($_GET['id'] ?? 0));
+            if ($id <= 0) throw new Exception('Invalid ID.');
+            $stmt = $conn->prepare("UPDATE users SET status='0' WHERE user_id=? AND acc_no=?");
+            $stmt->bind_param('ii', $id, $branchId);
+            $stmt->execute();
+            if ($stmt->affected_rows <= 0) throw new Exception('Delete failed or already inactive.');
+            $stmt->close();
+            $res['success'] = true;
+            break;
+        }
+
+        // --------- Toggle status ---------
+        case 'toggle_status': {
+            $id = (int)($_POST['id'] ?? 0);
+            if ($id <= 0) throw new Exception('Invalid ID.');
+            $stmt = $conn->prepare("SELECT status FROM users WHERE user_id=? AND acc_no=?");
+            $stmt->bind_param('ii', $id, $branchId);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            if (!$row) throw new Exception('Not found.');
+            $newStatus = ($row['status'] === '1') ? '0' : '1';
+            $stmt = $conn->prepare("UPDATE users SET status=? WHERE user_id=? AND acc_no=?");
+            $stmt->bind_param('sii', $newStatus, $id, $branchId);
+            $stmt->execute();
+            $stmt->close();
+            $res['success'] = true;
+            $res['data'] = ['user_id' => $id, 'status' => $newStatus];
+            break;
+        }
+
+        default:
+            throw new Exception('Unknown action.');
+    }
+} catch (Throwable $e) {
+    try {
+        if (isset($conn)) $conn->rollback();
+    } catch (\Throwable $ignored) {
+    }
+    $res['error'] = $e->getMessage();
+}
+
+echo json_encode($res);

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Payment Posting</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1220; --card: #0f172a; --text:#e5e7eb; --muted:#94a3b8; --brand:#4f46e5;
+    }
+    body { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial; }
+  </style>
+</head>
+<body class="bg-[var(--bg)] text-[var(--text)] min-h-screen">
+  <!-- Top bar (optional, to match your site) -->
+  <header class="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full bg-[var(--brand)]/20 grid place-items-center">
+        <span class="font-bold text-[var(--brand)]">V</span>
+      </div>
+      <span class="font-semibold tracking-wide">VERTEX</span>
+    </div>
+    <a href="/" class="text-sm text-[var(--muted)] hover:text-white">Back to Home</a>
+  </header>
+
+  <!-- Main -->
+  <main class="max-w-4xl mx-auto px-6 pb-24">
+    <div class="rounded-2xl shadow-xl bg-[var(--card)] border border-white/5">
+      <div class="p-6 sm:p-10 border-b border-white/5">
+        <h1 class="text-2xl sm:text-3xl font-bold">Payment Posting</h1>
+        <p class="mt-2 text-[var(--muted)]">Confirm details below and submit your payment.</p>
+      </div>
+
+      <form id="paymentForm" class="p-6 sm:p-10 grid grid-cols-1 md:grid-cols-5 gap-6" method="POST" action="./process_payment.php" novalidate>
+        <!-- Left: payer & meta -->
+        <section class="md:col-span-3 space-y-5">
+          <div>
+            <label class="block text-sm mb-1 text-[var(--muted)]">Reference No. (optional)</label>
+            <input name="reference_no" id="reference_no" class="w-full rounded-xl bg-black/20 border border-white/10 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]" placeholder="e.g. INV-2025-001" />
+            <p class="text-xs text-[var(--muted)] mt-1">You can pass <code>?ref=INV-2025-001</code> in the URL.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm mb-1 text-[var(--muted)]">Payer Name</label>
+              <input required name="payer_name" class="w-full rounded-xl bg-black/20 border border-white/10 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]" placeholder="Juan Dela Cruz" />
+            </div>
+            <div>
+              <label class="block text-sm mb-1 text-[var(--muted)]">Email</label>
+              <input required type="email" name="payer_email" class="w-full rounded-xl bg-black/20 border border-white/10 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]" placeholder="juan@email.com" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm mb-1 text-[var(--muted)]">Payment Method</label>
+              <select name="method" required class="w-full rounded-xl bg-black/20 border border-white/10 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]">
+                <option value="">Select method…</option>
+                <option value="gcash">GCash</option>
+                <option value="maya">Maya</option>
+                <option value="bank_transfer">Bank Transfer</option>
+                <option value="cash">Cash (Over-the-counter)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm mb-1 text-[var(--muted)]">Remarks (optional)</label>
+              <input name="remarks" class="w-full rounded-xl bg-black/20 border border-white/10 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]" placeholder="Notes or instructions…" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: amount & summary -->
+        <aside class="md:col-span-2 space-y-5">
+          <div class="rounded-2xl bg-black/20 border border-white/10 p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[var(--muted)]">Amount</span>
+              <button type="button" id="editAmountBtn" class="text-xs text-[var(--brand)] hover:underline">Edit</button>
+            </div>
+            <div class="mt-2 text-3xl font-bold" id="amountDisplay">₱0.00</div>
+            <input type="number" step="0.01" min="0.01" class="hidden mt-3 w-full rounded-xl bg-black/20 border border-white/10 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
+                   id="amountInputEditable" />
+            <input type="hidden" name="amount" id="amountInput" />
+            <p class="mt-2 text-xs text-[var(--muted)]">This defaults from URL <code>?amount=</code>. You can allow editing if needed.</p>
+          </div>
+
+          <div class="rounded-2xl bg-black/20 border border-white/10 p-5 space-y-3">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-[var(--muted)]">Subtotal</span>
+              <span id="subtotalTxt">₱0.00</span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-[var(--muted)]">Convenience Fee</span>
+              <span id="feeTxt">₱0.00</span>
+            </div>
+            <div class="border-t border-white/10 pt-3 flex items-center justify-between">
+              <span class="font-semibold">Total Payable</span>
+              <span class="font-bold" id="totalTxt">₱0.00</span>
+            </div>
+          </div>
+
+          <button class="w-full py-3.5 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand)]/90 font-semibold">
+            Submit Payment
+          </button>
+
+          <!-- Error / success from server (optional) -->
+          <div id="serverMsg" class="hidden rounded-xl p-3 text-sm"></div>
+        </aside>
+
+        <!-- Hidden signed params (optional hardening) -->
+        <input type="hidden" name="raw_query" id="raw_query" />
+      </form>
+    </div>
+  </main>
+
+  <script>
+    // Helpers
+    const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
+    const qs = new URLSearchParams(window.location.search);
+    const serverMsg = document.getElementById('serverMsg');
+
+    // Pull URL params
+    const amt = parseFloat(qs.get('amount') || '0');
+    const ref = (qs.get('ref') || '').trim();
+
+    // Bind elements
+    const referenceInput = document.getElementById('reference_no');
+    const amountHidden   = document.getElementById('amountInput');
+    const amountDisplay  = document.getElementById('amountDisplay');
+    const amountEditable = document.getElementById('amountInputEditable');
+    const editBtn        = document.getElementById('editAmountBtn');
+    const subtotalTxt    = document.getElementById('subtotalTxt');
+    const feeTxt         = document.getElementById('feeTxt');
+    const totalTxt       = document.getElementById('totalTxt');
+    const rawQueryInput  = document.getElementById('raw_query');
+
+    // Initialize
+    referenceInput.value = ref;
+    rawQueryInput.value = window.location.search.slice(1); // raw query (optional)
+    let currentAmount = isFinite(amt) && amt > 0 ? Math.round(amt * 100) / 100 : 0;
+
+    function compute() {
+      const subtotal = currentAmount;
+      // Example fee model: 1.5% + ₱10 fixed (adjust as needed or set to 0)
+      const fee = subtotal > 0 ? (subtotal * 0.015 + 10) : 0;
+      const total = subtotal + fee;
+
+      amountHidden.value = subtotal.toFixed(2);
+      amountDisplay.textContent = peso.format(subtotal);
+      subtotalTxt.textContent = peso.format(subtotal);
+      feeTxt.textContent = peso.format(fee);
+      totalTxt.textContent = peso.format(total);
+    }
+
+    compute();
+
+    // Allow manual edit if needed
+    editBtn.addEventListener('click', () => {
+      amountEditable.classList.toggle('hidden');
+      if (!amountEditable.classList.contains('hidden')) {
+        amountEditable.value = currentAmount || '';
+        amountEditable.focus();
+        editBtn.textContent = 'Lock';
+      } else {
+        // lock with current value
+        const v = parseFloat(amountEditable.value || '0');
+        if (isFinite(v) && v > 0) currentAmount = Math.round(v * 100) / 100;
+        compute();
+        editBtn.textContent = 'Edit';
+      }
+    });
+
+    amountEditable.addEventListener('input', () => {
+      const v = parseFloat(amountEditable.value || '0');
+      if (isFinite(v) && v > 0) {
+        currentAmount = Math.round(v * 100) / 100;
+        compute();
+      }
+    });
+
+    // Optional: parse server message (?ok=1 or ?err=msg) after redirect
+    const ok = qs.get('ok'); const err = qs.get('err');
+    if (ok) {
+      serverMsg.className = "rounded-xl p-3 text-sm bg-emerald-500/10 border border-emerald-400/20 text-emerald-300";
+      serverMsg.textContent = "Payment recorded. Thank you!";
+      serverMsg.classList.remove('hidden');
+    } else if (err) {
+      serverMsg.className = "rounded-xl p-3 text-sm bg-rose-500/10 border border-rose-400/20 text-rose-300";
+      serverMsg.textContent = decodeURIComponent(err);
+      serverMsg.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+<?php
+
+/**
+ * TailAdmin-styled Sidebar with a tiny builder API + Role Restrictions
+ *
+ * Role usage (optional last param on main/sub/link):
+ *   array|string $roles = null
+ *   - null or empty => visible to all
+ *   - array like ['admin','hr'] => visible only if $_SESSION['role'] is one of them
+ *   - comma string 'admin,hr'   => same as above
+ */
+
+if (!function_exists('sidebar')):
+
+  class SidebarBuilder
+  {
+    /** @var array<int, array{title:string, items:array<int,array>}> */
+    public array $sections = [];
+
+    public function __construct() {}
+
+    /** Create or switch to a section */
+    public function section(string $title): self
+    {
+      $this->sections[] = ['title' => $title, 'items' => []];
+      return $this;
+    }
+
+    /**
+     * Add a top-level item (accordion parent if it gains children via ->sub, or a link if $href provided and no children)
+     * @param string      $key
+     * @param string      $label
+     * @param string      $iconClass
+     * @param string|null $href
+     * @param array|string|null $roles Allowed roles (optional)
+     */
+    public function main(string $key, string $label, string $iconClass, ?string $href = null, array|string|null $roles = null): self
+    {
+      $this->lastSection()['items'][] = [
+        'type'     => 'main',
+        'key'      => $key,
+        'label'    => $label,
+        'icon'     => $iconClass,
+        'href'     => $href,
+        'badge'    => null,
+        'roles'    => $roles,
+        'children' => [], // children will make it an accordion
+      ];
+      return $this;
+    }
+
+    /**
+     * Add a child (submenu) under a main key
+     * @param string           $parentKey
+     * @param string           $key
+     * @param string           $label
+     * @param string           $href
+     * @param string|null      $badge
+     * @param array|string|null $roles Allowed roles (optional; if null, inherits parent's roles)
+     */
+    public function sub(string $parentKey, string $key, string $label, string $href, ?string $badge = null, array|string|null $roles = null): self
+    {
+      [$secIdx, $itemIdx] = $this->findMain($parentKey);
+      if ($secIdx === -1) return $this; // silently ignore if parent not found
+
+      $this->sections[$secIdx]['items'][$itemIdx]['children'][] = [
+        'type'  => 'sub',
+        'key'   => $key,
+        'label' => $label,
+        'href'  => $href,
+        'badge' => $badge,
+        'roles' => $roles, // may be null => inherit
+      ];
+      return $this;
+    }
+
+    /**
+     * Add a single link (top-level)
+     * @param string           $key
+     * @param string           $label
+     * @param string           $iconClass
+     * @param string           $href
+     * @param string|null      $badge
+     * @param array|string|null $roles Allowed roles (optional)
+     */
+    public function link(string $key, string $label, string $iconClass, string $href, ?string $badge = null, array|string|null $roles = null): self
+    {
+      $this->lastSection()['items'][] = [
+        'type'  => 'link',
+        'key'   => $key,
+        'label' => $label,
+        'icon'  => $iconClass,
+        'href'  => $href,
+        'badge' => $badge,
+        'roles' => $roles,
+      ];
+      return $this;
+    }
+
+    /** INTERNALS */
+
+    /** @return array{title:string, items:array} */
+    private function &lastSection(): array
+    {
+      $i = count($this->sections) - 1;
+      if ($i < 0) {
+        $this->sections[] = ['title' => 'Menu', 'items' => []];
+        $i = 0;
+      }
+      return $this->sections[$i];
+    }
+
+    /** @return array{int,int} secIdx, itemIdx for the first main with given key */
+    private function findMain(string $parentKey): array
+    {
+      foreach ($this->sections as $si => $sec) {
+        foreach ($sec['items'] as $ii => $it) {
+          if (($it['type'] ?? '') === 'main' && ($it['key'] ?? '') === $parentKey) {
+            return [$si, $ii];
+          }
+        }
+      }
+      return [-1, -1];
+    }
+  }
+
+  /**
+   * Render the sidebar
+   * @param string    $activePage e.g. 'dashboard.ecommerce' or 'calendar'
+   * @param ?callable $builderFn function(SidebarBuilder $b, string $DIR): void
+   * @param string    $brandTitle Brand text (default CRM)
+   * @param string    $brandImg   Path to logo
+   */
+  function sidebar(string $activePage = '', ?callable $builderFn = null, string $brandTitle = 'CRM', string $brandImg = 'images/logo.png')
+  {
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+      @session_start();
+    }
+
+    $sessionRole = $_SESSION['role'] ?? 'guest';
+
+    // helper: normalize roles and decide access
+    $isAllowed = function (array|string|null $roles) use ($sessionRole): bool {
+      if ($roles === null || $roles === '' || (is_array($roles) && count($roles) === 0)) return true;
+      $list = is_array($roles) ? $roles : preg_split('/\s*,\s*/', (string)$roles, -1, PREG_SPLIT_NO_EMPTY);
+      return in_array((string)$sessionRole, array_map('strval', $list), true);
+    };
+
+    // helper: inherit roles (child uses its own if set, else parent's)
+    $inheritRoles = fn(array|string|null $child, array|string|null $parent) => ($child === null || $child === '') ? $parent : $child;
+
+    global $parent;
+    $DIR = $parent ?? './';
+
+    $b = new SidebarBuilder();
+
+    // Default menu (no roles set => visible to all)
+    if ($builderFn === null) {
+      $builderFn = function (SidebarBuilder $b, string $DIR) {
+        // HUMAN RESOURCES
+        $b->section('HUMAN RESOURCES')
+          ->link('user', 'User Management', 'fa-solid fa-users', 'pages/users.php', '', ['superadmin', 'admin'])
+          ->link('department', 'Department Management', 'fa-solid fa-building-user', 'pages/departments.php', '', ['superadmin', 'admin'])
+          ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
+                    ->link('report', 'Attendance Report', 'fa-solid fa-list', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
+          ->link('report', 'Employee Record Report', 'fa-solid fa-list', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
+          ->link('report', 'Todays Report', 'fa-solid fa-list', 'pages/attendance_report_today.php', '', ['superadmin', 'admin'])
+          ;
+      };
+    }
+
+    // Build structure
+    $builderFn($b, $DIR);
+
+    // Filter sections/items by role. Skip sections with zero visible items.
+    $filteredSections = [];
+    foreach ($b->sections as $section) {
+      $visibleItems = [];
+
+      foreach ($section['items'] as $item) {
+        $type  = $item['type'] ?? 'link';
+        $roles = $item['roles'] ?? null;
+
+        if ($type === 'link') {
+          if ($isAllowed($roles)) $visibleItems[] = $item;
+          continue;
+        }
+
+        if ($type === 'main') {
+          // If main is not allowed, skip whole group (including children)
+          if (!$isAllowed($roles)) continue;
+
+          // Filter children with inheritance
+          $children = $item['children'] ?? [];
+          $keptChildren = [];
+          foreach ($children as $child) {
+            $child['roles'] = $inheritRoles($child['roles'] ?? null, $roles);
+            if ($isAllowed($child['roles'])) $keptChildren[] = $child;
+          }
+          $item['children'] = $keptChildren;
+
+          // Show the main item: as accordion if it has children, or as single if it has href (kept either way)
+          $visibleItems[] = $item;
+          continue;
+        }
+
+        // Fallback: keep unknown types if allowed
+        if ($isAllowed($roles)) $visibleItems[] = $item;
+      }
+
+      if (!empty($visibleItems)) {
+        $filteredSections[] = ['title' => $section['title'], 'items' => $visibleItems];
+      }
+    }
+
+    // Helpers for active state
+    $isActive    = fn(string $key) => strtolower(trim($activePage)) === strtolower(trim($key));
+    $startsWith  = fn(string $prefix) => stripos($activePage, $prefix) === 0;
+
+    // Render
+?>i
+    <aside id="sidebar" class="sidebar w-80 bg-white border-r border-slate-200 shrink-0 flex flex-col">
+      <!-- Brand -->
+      <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-200">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white">
+          <img src="<?= htmlspecialchars(($DIR ?? './') . $brandImg) ?>" alt="Logo" class="w-10 h-10">
+        </div>
+        <span class="text-xl font-semibold sidebar-text"><?= htmlspecialchars($brandTitle) ?></span>
+      </div>
+
+      <?php foreach ($filteredSections as $sIndex => $section): ?>
+        <!-- Section title -->
+        <div class="px-6 pt-3 pb-2 text-[11px] tracking-wider text-slate-400 uppercase sidebar-text <?= $sIndex === 0 ? 'border-b border-slate-100' : '' ?>">
+          <?= htmlspecialchars($section['title']) ?>
+        </div>
+
+        <!-- Scrollable area wraps all sections once (first only) -->
+        <?php if ($sIndex === 0): ?>
+          <div class="flex-1 overflow-y-auto scroll-smooth sidebar-scroll" id="sidebar-scroll" style="max-height: calc(100vh - 105px)">
+          <?php endif; ?>
+
+          <nav class="pt-2 pb-6">
+            <?php foreach ($section['items'] as $item): ?>
+              <?php
+              $type   = $item['type'] ?? 'link';
+              $label  = $item['label'] ?? '';
+              $key    = $item['key']   ?? '';
+              $href   = $item['href']  ?? '#';
+              $icon   = $item['icon']  ?? '';
+              $badge  = $item['badge'] ?? null;
+
+              $hoverRow = 'hover:bg-slate-100';
+              $activeRow = 'bg-slate-50';
+              $activeSub = 'bg-indigo-50 text-indigo-700 font-medium';
+              ?>
+
+              <?php if ($type === 'link'): ?>
+                <!-- Single link -->
+                <a href="<?= $parent . htmlspecialchars($href) ?>"
+                  class="flex items-center justify-between px-6 py-2.5 <?= $hoverRow ?> <?= $isActive($key) ? $activeRow : '' ?>">
+                  <span class="flex items-center gap-3">
+                    <?php if ($icon): ?><i class="<?= htmlspecialchars($icon) ?> text-slate-600"></i><?php endif; ?>
+                    <span class="font-medium sidebar-text"><?= htmlspecialchars($label) ?></span>
+                  </span>
+                  <?php if ($badge): ?>
+                    <span class="menu-badge rounded-full bg-emerald-100 text-emerald-600 sidebar-text"><?= htmlspecialchars($badge) ?></span>
+                  <?php endif; ?>
+                </a>
+
+              <?php elseif ($type === 'main'): ?>
+                <?php
+                $children      = $item['children'] ?? [];
+                $hasChildren   = count($children) > 0;
+                $isGroupActive = $isActive($key) || $startsWith($key . '.')
+                  || array_reduce($children, fn($carry, $c) => $carry || $isActive($c['key']), false);
+                $expanded      = $hasChildren && $isGroupActive;
+                $targetId      = 'sub-' . preg_replace('/[^a-z0-9\-]/i', '-', $key);
+                ?>
+
+                <?php if ($hasChildren): ?>
+                  <!-- Accordion header -->
+                  <li class="list-none">
+                    <button
+                      class="js-accordion w-full flex items-center justify-between px-6 py-2.5 text-slate-700 <?= $hoverRow ?> <?= $expanded ? $activeRow : '' ?>"
+                      aria-expanded="<?= $expanded ? 'true' : 'false' ?>"
+                      data-target="#<?= $targetId ?>">
+                      <span class="flex items-center gap-3">
+                        <?php if ($icon): ?><i class="<?= htmlspecialchars($icon) ?> text-slate-600"></i><?php endif; ?>
+                        <span class="font-medium sidebar-text"><?= htmlspecialchars($label) ?></span>
+                      </span>
+                      <i class="js-caret fa-solid fa-angle-up text-slate-400 transition sidebar-text <?= $expanded ? 'rotate-180' : '' ?>"></i>
+                    </button>
+
+                    <!-- Submenu -->
+                    <div id="<?= $targetId ?>" class="js-submenu mt-1 <?= $expanded ? '' : 'hidden' ?>">
+                      <?php foreach ($children as $sub): ?>
+                        <a href="<?= $parent . htmlspecialchars($sub['href']) ?>"
+                          class="mx-4 my-1 block rounded-xl px-4 py-2.5 <?= $isActive($sub['key']) ? $activeSub : $hoverRow ?>">
+                          <span class="sidebar-text"><?= htmlspecialchars($sub['label']) ?></span>
+                          <?php if (!empty($sub['badge'])): ?>
+                            <span class="menu-badge rounded-full bg-emerald-100 text-emerald-600 sidebar-text ml-2"><?= htmlspecialchars($sub['badge']) ?></span>
+                          <?php endif; ?>
+                        </a>
+                      <?php endforeach; ?>
+                    </div>
+                  </li>
+                <?php else: ?>
+                  <!-- Behave like a single link if no children -->
+                  <a href="<?= htmlspecialchars($href) ?>"
+                    class="flex items-center gap-3 px-6 py-2.5 <?= $hoverRow ?> <?= $isActive($key) ? $activeRow : '' ?>">
+                    <?php if ($icon): ?><i class="<?= htmlspecialchars($icon) ?> text-slate-600"></i><?php endif; ?>
+                    <span class="font-medium sidebar-text"><?= htmlspecialchars($label) ?></span>
+                  </a>
+                <?php endif; ?>
+
+              <?php endif; ?>
+            <?php endforeach; ?>
+          </nav>
+
+          <?php if ($sIndex === count($filteredSections) - 1): ?>
+          </div>
+        <?php endif; ?>
+      <?php endforeach; ?>
+    </aside>
+<?php
+  }
+
+endif; // function_exists
