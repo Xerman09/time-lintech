@@ -1,10 +1,21 @@
 <?php
 
+require_once __DIR__ . '/../vendor/autoload.php';
+
+// Load .env if not already loaded
+if (!isset($_ENV['DB_HOST'])) {
+    $dotenv = Dotenv\Dotenv::createImmutable(__DIR__);
+    $dotenv->safeLoad();
+}
+
 function getDatabaseConnection() {
-    //$conn = new mysqli("localhost", "u815148223_Dm3System", "123@Dm3system", "u815148223_Dm3System");
-    $conn = new mysqli("localhost", "u815148223_hrm", "Erman0906", "u815148223_hrm");
+    $host = $_ENV['DB_HOST'] ?? 'localhost';
+    $user = $_ENV['DB_USER'] ?? '';
+    $pass = $_ENV['DB_PASS'] ?? '';
+    $name = $_ENV['DB_NAME'] ?? '';
+
+    $conn = new mysqli($host, $user, $pass, $name);
     
-    //$conn = new mysqli("localhost", "u815148223_dm3_test", "123@Testdm3", "u815148223_dm3_test");
     if ($conn->connect_error) {
         throw new Exception("Connection failed: " . $conn->connect_error);
     }
