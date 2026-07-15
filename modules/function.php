@@ -18,9 +18,8 @@ function input_1($name, $label, $type = 'text', $add = '', $id = '', $value = ''
         <input type="<?= $type ?>" id="<?= $input_id ?>" name="<?= $name ?>" value="<?= $value ?>" class="<?= $input_class ?>" <?= $add ?> />
         <label for="<?= $name ?>"><?= $label ?></label>
     </div>
-<?php } ?>
-
-<?php function input_1l($name, $label, $type = 'text', $add = '', $id = '', $value = '', $icon = '', $div_class = '')
+<?php } 
+ function input_1l($name, $label, $type = 'text', $add = '', $id = '', $value = '', $icon = '', $div_class = '')
 {
     $input_id = $id === '' ? $name : $id; ?>
     <div class="input-group <?= $div_class ?>">
@@ -28,9 +27,8 @@ function input_1($name, $label, $type = 'text', $add = '', $id = '', $value = ''
         <i class="<?= $icon ?>"></i>
         <label for="<?= $name ?>"><?= $label ?></label>
     </div>
-<?php } ?>
+<?php } 
 
-<?php
 function input_2($name, $label, $type = 'text', $add = '', $id = "", $value = "", $icon = '', $div_class = '', $div_id = '')
 {
     $input_id = $id === '' ? $name : $id; ?>
@@ -38,9 +36,8 @@ function input_2($name, $label, $type = 'text', $add = '', $id = "", $value = ""
         <label for="<?= $name ?>"><?= $label ?></label>
         <input type="<?= $type ?>" id="<?= $input_id ?>" name="<?= $name ?>" value="<?= $value ?>" <?= $add ?> />
     </div>
-<?php } ?>
+<?php } 
 
-<?php
 function input_2_s($name, $label, $type = 'text', $add = '', $id = "", $value = "", $icon = '', $div_class = '', $div_id = '')
 {
     $input_id = $id === '' ? $name : $id; ?>
@@ -48,18 +45,16 @@ function input_2_s($name, $label, $type = 'text', $add = '', $id = "", $value = 
         <label for="<?= $name ?>"><?= $label ?></label>
         <input type="<?= $type ?>" id="<?= $input_id ?>" name="<?= $name ?>" value="<?= $value ?>" <?= $add ?> />
     </div>
-<?php } ?>
+<?php } 
 
-<?php
 function input_3($name, $label, $type = 'text', $add = '')
 { ?>
     <div class="input-container-3">
         <label for="<?= $name ?>"><?= $label ?></label>
         <input type="<?= $type ?>" id="<?= $name ?>" name="<?= $name ?>" <?= $add ?> />
     </div>
-<?php } ?>
+<?php } 
 
-<?php
 function input_4($name, $label, $type = 'text', $add = '', $id = '', $value = '')
 {
     $input_id = $id === '' ? $name : $id;
@@ -75,16 +70,16 @@ function input_4($name, $label, $type = 'text', $add = '', $id = '', $value = ''
         <label for="<?= $name ?>"><?= $label ?></label>
         <input type="<?= $type ?>" id="<?= $input_id ?>" name="<?= $name ?>" <?= $add ?> />
     </div>
-<?php } ?>
-<?php
+<?php } 
+
 function input_no_label($name, $label, $type = 'text', $add = '', $id = "", $value = "", $icon = '', $div_class = '')
 {
     $input_id = $id === '' ? $name : $id; ?>
     <div class="input-container <?= $div_class ?>">
         <input type="<?= $type ?>" id="<?= $input_id ?>" name="<?= $name ?>" value="<?= $value ?>" <?= $add ?> />
     </div>
-<?php } ?>
-<?php function input_autocomplete($name, $label, $id, $id_input, $id_div, $placeholder, $type = 'text', $add = '')
+<?php } 
+ function input_autocomplete($name, $label, $id, $id_input, $id_div, $placeholder, $type = 'text', $add = '')
 { ?>
     <div class="autocomplete input-container-1">
         <label class="label-1" for="<?= $id ?>" style="transform: translateY(-175%);"><?= $label ?></label>
@@ -92,8 +87,8 @@ function input_no_label($name, $label, $type = 'text', $add = '', $id = "", $val
         <input type="hidden" name="<?= $name ?>" id="<?= $id_input ?>">
         <div id="<?= $id_div ?>" class="autocomplete-items hidden"></div>
     </div>
-<?php } ?>
-<?php function input_autocomplete_with_add($name, $label, $id, $id_input, $id_div, $placeholder, $onclick, $type = 'text', $add = '')
+<?php } 
+ function input_autocomplete_with_add($name, $label, $id, $id_input, $id_div, $placeholder, $onclick, $type = 'text', $add = '')
 { ?>
     <div class="autocomplete">
         <div class="input-container-1">
@@ -104,8 +99,8 @@ function input_no_label($name, $label, $type = 'text', $add = '', $id = "", $val
         <div id="<?= $id_div ?>" class="autocomplete-items hidden"></div>
         <button type="button" onclick="<?= $onclick ?>">ADD NEW</button>
     </div>
-<?php } ?>
-<?php function input_autocomplete_with_add_4($name, $label, $id, $id_input, $id_div, $placeholder, $onclick, $type = 'text', $add = '')
+<?php } 
+ function input_autocomplete_with_add_4($name, $label, $id, $id_input, $id_div, $placeholder, $onclick, $type = 'text', $add = '')
 { ?>
     <div class="autocomplete">
         <div class="input-container-4">
@@ -116,15 +111,14 @@ function input_no_label($name, $label, $type = 'text', $add = '', $id = "", $val
         <div id="<?= $id_div ?>" class="autocomplete-items hidden"></div>
         <button type="button" onclick="<?= $onclick ?>">ADD NEW</button>
     </div>
-<?php } ?>
-
-<?php function submit_button($id, $label, $onclick = '', $type = 'button')
+<?php } 
+ function submit_button($id, $label, $onclick = '', $type = 'button')
 { ?>
     <button type="<?= $type ?>" class="submit-button" id="<?= $id ?>" onclick="<?= $onclick ?>">
         <?= $label ?>
     </button>
-<?php } ?>
-<?php function cardContainer($link, $svg, $label)
+<?php } 
+ function cardContainer($link, $svg, $label)
 {
     global $parent;
 
@@ -139,9 +133,8 @@ function input_no_label($name, $label, $type = 'text', $add = '', $id = "", $val
             </div>
         </div>
     </a>
-<?php } ?>
+<?php } 
 
-<?php
 function textarea_1($name, $label, $type = 'text', $add = '', $id = '')
 {
     $textarea_id = $id === '' ? $name : $id; ?>
@@ -149,8 +142,8 @@ function textarea_1($name, $label, $type = 'text', $add = '', $id = '')
         <textarea type="<?= $type ?>" id="<?= $textarea_id ?>" name="<?= $name ?>" <?= $add ?>></textarea>
         <label for="<?= $name ?>"><?= $label ?></label>
     </div>
-<?php } ?>
-<?php function textarea_4($name, $label, $add = '', $id = '', $value = '')
+<?php } 
+ function textarea_4($name, $label, $add = '', $id = '', $value = '')
 {
     $textarea_id = $id === '' ? $name : $id;
     ?>
@@ -165,8 +158,8 @@ function textarea_1($name, $label, $type = 'text', $add = '', $id = '')
         <label for="<?= $name ?>"><?= $label ?></label>
         <textarea type="text" id="<?= $textarea_id ?>" name="<?= $name ?>" <?= $add ?>><?= $value ?></textarea>
     </div>
-<?php } ?>
-<?php
+<?php } 
+
 function select_1($name, $label, $options = [], $add = '', $onclick = [])
 { ?>
     <div class="select-container-1">
@@ -184,10 +177,8 @@ function select_1($name, $label, $options = [], $add = '', $onclick = [])
             ?>
         </select>
     </div>
-<?php } ?>
-
-
-<?php function select_1_sameval($name, $label, $options = [], $add = '')
+<?php } 
+ function select_1_sameval($name, $label, $options = [], $add = '')
 { ?>
     <div class="select-container-1">
         <div class="select-title"><?= $label ?></div>
@@ -197,8 +188,8 @@ function select_1($name, $label, $options = [], $add = '', $onclick = [])
             <?php } ?>
         </select>
     </div>
-<?php } ?>
-<?php
+<?php } 
+
 function select_2($name, $label, $options = [], $add = '', $onclick = [])
 { ?>
     <div class="select-container-2">
@@ -216,8 +207,8 @@ function select_2($name, $label, $options = [], $add = '', $onclick = [])
             ?>
         </select>
     </div>
-<?php } ?>
-<?php function select_2_sameval($name, $label, $options = [], $add = '')
+<?php } 
+ function select_2_sameval($name, $label, $options = [], $add = '')
 { ?>
     <div class="select-container-2">
         <div class="select-title"><?= $label ?></div>
@@ -227,8 +218,8 @@ function select_2($name, $label, $options = [], $add = '', $onclick = [])
             <?php } ?>
         </select>
     </div>
-<?php } ?>
-<?php function select_4_sameval($name, $label, $options = [], $add = '', $option_id = 0)
+<?php } 
+ function select_4_sameval($name, $label, $options = [], $add = '', $option_id = 0)
 { ?>
     <div class="select-container-4">
         <div class="select-title"><?= $label ?></div>
@@ -238,8 +229,8 @@ function select_2($name, $label, $options = [], $add = '', $onclick = [])
             <?php } ?>
         </select>
     </div>
-<?php } ?>
-<?php function select_with_add_button($name, $label, $select_id = '', $onclick = '', $options = [], $option_id = 0)
+<?php } 
+ function select_with_add_button($name, $label, $select_id = '', $onclick = '', $options = [], $option_id = 0)
 { ?>
     <div class="select-container-4">
         <div class="select-title"><?= $label ?></div>
@@ -252,8 +243,8 @@ function select_2($name, $label, $options = [], $add = '', $onclick = [])
             <button onclick="<?= $onclick ?>" class="add-button" type="button"><i class='bx bx-plus'></i></button>
         </div>
     </div>
-<?php } ?>
-<?php function select_with_add_button_s_2($name, $label, $select_id = '', $onclick = '')
+<?php } 
+ function select_with_add_button_s_2($name, $label, $select_id = '', $onclick = '')
 { ?>
     <div class="select-container-2" style="margin: 0.1rem; padding:0;">
         <div class="select-title"><?= $label ?></div>
@@ -262,16 +253,16 @@ function select_2($name, $label, $options = [], $add = '', $onclick = [])
             <button onclick="<?= $onclick ?>" class="add-button" type="button"><i class='bx bx-plus'></i></button>
         </div>
     </div>
-<?php } ?>
-<?php function select_no_label_with_add_button($name, $select_id = '', $onclick = '', $button_id = '')
+<?php } 
+ function select_no_label_with_add_button($name, $select_id = '', $onclick = '', $button_id = '')
 { ?>
     <div class="grid cols-p9-p1 select-no-label">
         <select id="<?= $select_id ?>" name="<?= $name ?>"></select>
         <button onclick="<?= $onclick ?>" class="add-button" id="<?= $button_id ?>" type="button"><i
                 class='bx bx-plus'></i></button>
     </div>
-<?php } ?>
-<?php function checkbox_1($name, $label, $add = '', $id = '')
+<?php } 
+ function checkbox_1($name, $label, $add = '', $id = '')
 {
     $input_id = $id === '' ? $name : $id;
     ?>
@@ -281,25 +272,22 @@ function select_2($name, $label, $options = [], $add = '', $onclick = [])
             <?= $label ?>
         </label>
     </span>
-<?php } ?>
-
-<?php function alert_error($msg)
+<?php } 
+ function alert_error($msg)
 { ?>
     <div class="alert" id="alertBox">
         <span class="closebtn" onclick="this.parentElement.style.display='none';">&times;</span>
         <?= $msg ?>
     </div>
-<?php } ?>
-
-<?php function alet_success($msg, $id)
+<?php } 
+ function alet_success($msg, $id)
 { ?>
     <div class="alert" id="<?= $id ?>">
         <span class="closebtn" onclick="this.parentElement.style.display='none';">&times;</span>
         <?= $msg ?>
     </div>
-<?php } ?>
+<?php } 
 
-<?php
 function canAccess(array $allowedRoles): bool
 {
     if (!isset($_SESSION['role'])) {
@@ -311,35 +299,32 @@ function canAccess(array $allowedRoles): bool
 
     return in_array($userRole, $normalizedRoles);
 }
-?>
-<?php function double_left_arrow()
+
+ function double_left_arrow()
 { ?>
     <svg xmlns="http://www.w3.org/2000/svg" height="16" viewBox="0 0 24 24" width="16">
         <path d="M18.41 16.59 13.83 12l4.58-4.59L16 6l-6 6 6 6zM6 6h2v12H6z" />
     </svg>
-<?php } ?>
-<?php function left_arrow()
+<?php } 
+ function left_arrow()
 { ?>
     <svg xmlns="http://www.w3.org/2000/svg" height="16" viewBox="0 0 24 24" width="16">
         <path d="M15.41 16.59 10.83 12l4.58-4.59L14 6l-6 6 6 6z" />
     </svg>
-<?php } ?>
-<?php function right_arrow()
+<?php } 
+ function right_arrow()
 { ?>
     <svg xmlns="http://www.w3.org/2000/svg" height="16" viewBox="0 0 24 24" width="16">
         <path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z" />
     </svg>
-<?php } ?>
-
-<?php function double_right_arrow()
+<?php } 
+ function double_right_arrow()
 { ?>
     <svg xmlns="http://www.w3.org/2000/svg" height="16" viewBox="0 0 24 24" width="16">
         <path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6zM16 6h2v12h-2z" />
     </svg>
-<?php } ?>
-
-
-<?php function loading($id = 'loading-spinner', $label = 'Loading... Please wait')
+<?php } 
+ function loading($id = 'loading-spinner', $label = 'Loading... Please wait')
 { ?>
     <div id="<?= $id ?>" style="text-align:center; margin-top:10px; display: none;">
         <div class="spinner"></div>
