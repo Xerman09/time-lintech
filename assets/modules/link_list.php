@@ -11,7 +11,23 @@
         }
     </style>
     <meta name="description"
-        content="Efficient and modern Time In & Time Out system. Manage employee shifts, track attendance, and streamline workforce management seamlessly.">
+        content="Efficient and modern System Time In Time Out. Manage employee shifts, track attendance, and streamline workforce management seamlessly with Click in usintellix.">
+    <meta name="keywords" content="system time in time out, Click in, usintellix, time tracking, employee attendance, shift management, clock in, clock out">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://time.usintellix.com/">
+    <meta property="og:title" content="Click in usintellix - System Time In Time Out">
+    <meta property="og:description" content="Efficient and modern System Time In Time Out. Manage employee shifts, track attendance, and streamline workforce management seamlessly with Click in usintellix.">
+    <meta property="og:image" content="https://time.usintellix.com/images/logo.png">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://time.usintellix.com/">
+    <meta property="twitter:title" content="Click in usintellix - System Time In Time Out">
+    <meta property="twitter:description" content="Efficient and modern System Time In Time Out. Manage employee shifts, track attendance, and streamline workforce management seamlessly with Click in usintellix.">
+    <meta property="twitter:image" content="https://time.usintellix.com/images/logo.png">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="<?= $parent ?>assets/css/styles.css?key=<?= time(); ?>" type="text/css" rel="stylesheet" />
     <link href="<?= $parent ?>assets/css/boxicons/boxicons.min.css?key=<?= time(); ?>" rel="stylesheet">
