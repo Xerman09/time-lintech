@@ -15,9 +15,3 @@ function getDatabaseConnection() {
     }
     return $conn;
 }
-
-?>
-
-
-
-
