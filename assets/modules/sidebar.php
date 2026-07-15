@@ -218,8 +218,11 @@ if (!function_exists('sidebar')):
     $startsWith  = fn(string $prefix) => stripos($activePage, $prefix) === 0;
 
     // Render
-?>i
-    <aside id="sidebar" class="sidebar w-80 bg-white border-r border-slate-200 shrink-0 flex flex-col">
+?>
+    <!-- Mobile overlay -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 z-40 hidden backdrop-blur-sm transition-opacity opacity-0 pointer-events-none lg:hidden"></div>
+
+    <aside id="sidebar" class="sidebar fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 lg:static lg:flex shrink-0 flex-col transition-transform duration-300 ease-in-out h-full">
       <!-- Brand -->
       <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-200">
         <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white">
@@ -249,9 +252,9 @@ if (!function_exists('sidebar')):
               $icon   = $item['icon']  ?? '';
               $badge  = $item['badge'] ?? null;
 
-              $hoverRow = 'hover:bg-slate-100';
-              $activeRow = 'bg-slate-50';
-              $activeSub = 'bg-indigo-50 text-indigo-700 font-medium';
+              $hoverRow = 'hover:bg-indigo-50/50 hover:text-indigo-700 transition-colors';
+              $activeRow = 'bg-indigo-50 text-indigo-700 font-semibold shadow-[inset_4px_0_0_0_#4f46e5]';
+              $activeSub = 'bg-indigo-50 text-indigo-700 font-semibold shadow-[inset_3px_0_0_0_#4f46e5]';
               ?>
 
               <?php if ($type === 'link'): ?>

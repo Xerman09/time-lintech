@@ -11,7 +11,7 @@
         }
     </style>
     <meta name="description"
-        content="Discover high-quality Durable Medical Equipment (DME) including mobility aids, respiratory devices, and home care solutions. DM3 delivers trusted, affordable equipment backed by expert support and fast delivery. Improve patient comfort and care today.">
+        content="Efficient and modern Time In & Time Out system. Manage employee shifts, track attendance, and streamline workforce management seamlessly.">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="<?= $parent ?>assets/css/styles.css?key=<?= time(); ?>" type="text/css" rel="stylesheet" />
     <link href="<?= $parent ?>assets/css/boxicons/boxicons.min.css?key=<?= time(); ?>" rel="stylesheet">

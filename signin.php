@@ -24,361 +24,156 @@ if (isset($_SESSION['user_id'])) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <?= link_list() ?>
   <link href="<?= $parent ?>assets/css/boxicons/boxicons.min.css?key=<?= time(); ?>" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <title>Sign In</title>
 
   <style>
-    :root {
-      --brand: #1f4bd8;
-      --brand-600: #1a3fb6;
-      --text: #0f172a;
-      --muted: #6b7280;
-      --card: #ffffff;
-      --bg: #f8fafc;
-      --ring: #dbeafe;
-      --inp: #0f172a;
-      --radius: 16px;
-    }
-
-    * {
-      box-sizing: border-box
-    }
-
-    html,
-    body {
-      height: 100%;
-      margin: 0;
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
-      color: var(--text);
-      background: var(--bg)
-    }
-
-    /* ===== LAYOUT ===== */
-    .page {
-      min-height: 100vh;
-      display: grid;
-      grid-template-columns: 1.1fr 1fr
-    }
-
+    body { font-family: 'Outfit', sans-serif; }
+    
     /* Left hero (slideshow) */
-    .hero {
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      align-items: flex-end;
-      padding: 64px;
-      color: #fff;
-      isolation: isolate
-    }
-
-    .hero-bg,
-    .hero-bg.next {
+    .hero-bg, .hero-bg.next {
       position: absolute;
       inset: 0;
       background-size: cover;
       background-position: center;
-      filter: saturate(1.05);
-      transform: scale(1.02);
-      transition: opacity 1s ease;
-      z-index: -3
+      transition: opacity 1.5s ease-in-out, transform 6s ease-out;
+      z-index: 0;
     }
-
-    .hero-bg {
-      opacity: 1
-    }
-
-    .hero-bg.next {
-      opacity: 0
-    }
-
-    .hero-bg.show {
-      opacity: 1
-    }
-
-    .hero-bg.hide {
-      opacity: 0
-    }
-
+    .hero-bg { opacity: 1; transform: scale(1.05); }
+    .hero-bg.next { opacity: 0; transform: scale(1); }
+    .hero-bg.show { opacity: 1; transform: scale(1.05); }
+    .hero-bg.hide { opacity: 0; transform: scale(1.1); }
+    
     .hero-overlay {
       position: absolute;
       inset: 0;
-      z-index: -2;
-      background: linear-gradient(0deg, rgba(3, 7, 18, .65), rgba(3, 7, 18, .35));
-      pointer-events: none
+      z-index: 1;
+      background: linear-gradient(135deg, rgba(30, 58, 138, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
     }
 
-    .headline {
-      max-width: 740px
-    }
-
-    .kicker {
-      letter-spacing: .08em;
-      font-weight: 600;
-      opacity: .9;
-      margin-bottom: .75rem
-    }
-
-    .title {
-      font-size: clamp(32px, 5vw, 56px);
-      line-height: 1.05;
-      font-weight: 800;
-      margin: 0 0 12px
-    }
-
-    .sub {
-      opacity: .9;
-      font-size: clamp(14px, 2vw, 18px);
-      max-width: 680px
-    }
-
-    /* Right auth panel */
-    .auth {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 24px
-    }
-
-    .card {
-      width: min(560px, 92vw);
-      background: var(--card);
-      border-radius: var(--radius);
-      box-shadow: 0 10px 20px rgba(2, 6, 23, .06), 0 4px 12px rgba(2, 6, 23, .04);
-      padding: 40px 36px
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-bottom: 18px
-    }
-
-    .brand img {
-      height: 75px;
-      width: auto;
-      object-fit: contain;
-      border-radius: 100px;
-      box-shadow: 0 10px 20px rgba(2, 6, 23, .06), 0 4px 12px rgba(2, 6, 23, .04)
-    }
-
-    .welcome {
-      font-size: 28px;
-      font-weight: 750;
-      margin: 4px 0 6px;
-      text-align: center
-    }
-
-    .hint {
-      color: var(--muted);
-      font-size: 14px;
-      margin-bottom: 22px;
-      text-align: center
-    }
-
-    /* Form */
-    form {
-      display: grid;
-      gap: 14px
-    }
-
-    .label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: #111827;
-      margin-bottom: 6px
-    }
-
-    .control {
-      position: relative;
-      display: block
-    }
-
-    .input {
-      width: 100%;
-      height: 48px;
-      border-radius: 12px;
-      border: 1px solid #e5e7eb;
-      background: #fff;
-      padding: 0 44px 0 14px;
-      font-size: 15px;
-      color: var(--inp);
-      outline: none;
-      transition: border-color .15s, box-shadow .15s
-    }
-
-    .input:focus {
-      border-color: var(--ring);
-      box-shadow: 0 0 0 4px var(--ring)
-    }
-
-    .input::placeholder {
-      color: #a3a3a3
-    }
-
-    .input-icon,
-    .icon-btn {
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 24px;
-      height: 24px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #9ca3af
-    }
-
-    .icon-btn {
-      background: transparent;
-      border: 0;
-      padding: 0;
-      cursor: pointer
-    }
-
-    .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 4px
-    }
-
-    .row label {
-      font-size: 13px;
-      color: #374151;
-      user-select: none;
-      cursor: pointer
-    }
-
-    .btn {
-      height: 50px;
-      border: 0;
-      border-radius: 12px;
-      background: var(--brand);
-      color: #fff;
-      font-weight: 700;
-      font-size: 15px;
-      cursor: pointer;
-      transition: transform .06s ease, background .15s ease
-    }
-
-    .btn:hover {
-      background: var(--brand-600)
-    }
-
-    .btn:active {
-      transform: translateY(1px) scale(.998)
-    }
-
-    .alert {
-      margin-bottom: 8px
-    }
-
-    @media (max-width:1024px) {
-      .page {
-        grid-template-columns: 1fr
-      }
-
-      .hero {
-        display: none
-      }
-
-      .auth {
-        padding: 28px 16px
-      }
+    /* Glassmorphic Auth Panel */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
     }
   </style>
 </head>
 
-<body>
-  <main class="page">
+<body class="bg-slate-50 text-slate-900 h-screen overflow-hidden selection:bg-indigo-500 selection:text-white">
+  <main class="flex h-full w-full">
     <!-- Left hero slideshow -->
-    <section class="hero" aria-hidden="true">
+    <section class="hidden lg:flex flex-col justify-end w-3/5 relative overflow-hidden p-16 isolation-isolate" aria-hidden="true">
       <div class="hero-bg" id="heroCurrent"></div>
       <div class="hero-bg next" id="heroNext"></div>
       <div class="hero-overlay"></div>
-      <div class="headline">
-        <div class="kicker">WELCOME</div>
-        <p class="title">Sign in to continue</p>
-        <p class="sub">Access your dashboard with your account, username, and password.</p>
+      
+      <!-- Content Overlay -->
+      <div class="relative z-10 max-w-2xl text-white pb-12">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 backdrop-blur-md mb-6">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+          <span class="text-xs font-semibold tracking-wider text-indigo-100 uppercase">Welcome to the Portal</span>
+        </div>
+        <h1 class="text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 leading-[1.1]">Sign in to continue</h1>
+        <p class="text-lg text-indigo-100/90 font-light max-w-xl">
+          Access your dashboard with your account, username, and password. Securely manage your workflow and resources in one place.
+        </p>
       </div>
     </section>
 
     <!-- Right login panel -->
-    <section class="auth">
-      <div class="card">
-        <div class="brand">
-          <img src="<?= $dir ?>images/logo.png" alt="Brand">
+    <section class="w-full lg:w-2/5 flex items-center justify-center p-6 sm:p-12 lg:p-16 bg-gradient-to-br from-slate-50 to-slate-100 relative">
+      <!-- Decorative background blobs -->
+      <div class="absolute top-0 right-0 -mr-20 -mt-20 w-72 h-72 rounded-full bg-indigo-200/40 blur-3xl mix-blend-multiply pointer-events-none"></div>
+      <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-blue-200/40 blur-3xl mix-blend-multiply pointer-events-none"></div>
+      
+      <div class="w-full max-w-md glass-panel p-10 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative z-10">
+        <div class="flex justify-center mb-8">
+          <img src="<?= $dir ?>images/logo.png" alt="Brand" class="h-20 w-auto object-contain rounded-2xl shadow-sm border border-slate-100 bg-white p-2">
         </div>
-        <div class="welcome">Sign in</div>
+        
+        <div class="text-center mb-8">
+          <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Welcome back</h2>
+          <p class="text-sm text-slate-500 mt-2">Please enter your credentials to access your account.</p>
+        </div>
 
         <?php
         if (isset($_GET['timeout']) && $_GET['timeout'] === 'true') {
-          alert_error('Session expired due to inactivity. Please sign in again.');
+          echo '<div class="mb-6 p-4 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 text-sm font-medium flex items-center gap-3"><i class="bx bx-time text-xl"></i> Session expired due to inactivity. Please sign in again.</div>';
         }
         if (!empty($error)) {
-          alert_error(htmlspecialchars($error));
+          echo '<div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex items-center gap-3"><i class="bx bx-error-circle text-xl"></i> ' . htmlspecialchars($error) . '</div>';
         }
         ?>
 
-        <div class="hint">Please enter your credentials.</div>
-
-        <!-- IMPORTANT: names stay the same: account, username, psword -->
-        <form action="controllers/LoginAction.php" method="POST" autocomplete="on">
-          <div class="field">
-            <label class="label" for="input-account">Account</label>
-            <div class="control">
-              <input class="input" type="text" name="account" id="input-account" placeholder="e.g. Branch / Company code" required />
-              <i class="bx bx-id-card input-icon" aria-hidden="true"></i>
+        <form action="controllers/LoginAction.php" method="POST" autocomplete="on" class="space-y-5">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="input-account">Account</label>
+            <div class="relative">
+              <input class="w-full h-12 px-4 pr-11 rounded-xl border border-slate-200 bg-white/50 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all duration-200 placeholder:text-slate-400" type="text" name="account" id="input-account" placeholder="e.g. Branch / Company code" required />
+              <i class="bx bx-id-card absolute right-4 top-1/2 -translate-y-1/2 text-xl text-slate-400"></i>
             </div>
           </div>
 
-          <div class="field">
-            <label class="label" for="input-username">Username</label>
-            <div class="control">
-              <input class="input" type="text" name="username" id="input-username" placeholder="your.username" required />
-              <i class="bx bx-user input-icon" aria-hidden="true"></i>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="input-username">Username</label>
+            <div class="relative">
+              <input class="w-full h-12 px-4 pr-11 rounded-xl border border-slate-200 bg-white/50 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all duration-200 placeholder:text-slate-400" type="text" name="username" id="input-username" placeholder="your.username" required />
+              <i class="bx bx-user absolute right-4 top-1/2 -translate-y-1/2 text-xl text-slate-400"></i>
             </div>
           </div>
 
-          <div class="field" style="margin-bottom:6px;">
-            <label class="label" for="password-input">Password</label>
-            <div class="control">
-              <input class="input" type="password" name="psword" id="password-input" placeholder="••••••••" required />
-              <button type="button" id="toggle-password" class="icon-btn" aria-label="Show/Hide password">
-                <i class="bx bx-hide" aria-hidden="true"></i>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="password-input">Password</label>
+            <div class="relative">
+              <input class="w-full h-12 px-4 pr-11 rounded-xl border border-slate-200 bg-white/50 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all duration-200 placeholder:text-slate-400" type="password" name="psword" id="password-input" placeholder="••••••••" required />
+              <button type="button" id="toggle-password" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 transition-colors" aria-label="Show/Hide password">
+                <i class="bx bx-hide text-xl" aria-hidden="true"></i>
               </button>
             </div>
           </div>
 
-          <div class="row" style="margin-bottom:6px;">
-            <label><input type="checkbox" id="remember-me" name="remember_me" style="margin-right:8px;" /> Remember me</label>
-            <a href="forgot.php" style="font-size:13px;color:#1f4bd8;text-decoration:none">Forgot password?</a>
+          <div class="flex items-center justify-between pt-1">
+            <label class="flex items-center gap-2 cursor-pointer group">
+              <input type="checkbox" id="remember-me" name="remember_me" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-colors cursor-pointer" /> 
+              <span class="text-sm text-slate-600 group-hover:text-slate-900 transition-colors">Remember me</span>
+            </label>
+            <a href="forgot.php" class="text-sm font-medium text-indigo-600 hover:text-indigo-500 transition-colors">Forgot password?</a>
           </div>
 
-          <button class="btn" type="submit" name="submit" value="SIGN IN">Sign In</button>
+          <button class="w-full h-12 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-semibold text-[15px] shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all duration-200 active:scale-[0.98]" type="submit" name="submit" value="SIGN IN">
+            Sign In
+          </button>
         </form>
       </div>
     </section>
   </main>
 
   <?php if (isset($_SESSION['status']) && $_SESSION['status'] === 'pending') { ?>
-    <div id="statusModal" class="modal" style="display:block;">
-      <div class="modal-content">
-        <div class="modal-header">
-          ACCESS RESTRICTED
-          <span class="close" onclick="document.getElementById('statusModal').style.display='none'">&times;</span>
+    <div id="statusModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
+      <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+        <div class="bg-slate-900 px-6 py-4 flex items-center justify-between">
+          <span class="text-white font-semibold tracking-wide text-sm">ACCESS RESTRICTED</span>
+          <button onclick="document.getElementById('statusModal').style.display='none'" class="text-slate-400 hover:text-white transition-colors">
+            <i class="bx bx-x text-2xl"></i>
+          </button>
         </div>
-        <div class="modal-body">
-          <p><b>Your account is currently under review.</b></p>
-          <p>Please wait for the administrator to approve your request before accessing the dashboard.</p>
-          <p>If you believe this is a mistake or have any questions, please contact us at:
-            <a href="mailto:support@email.com">support@email.com</a>
+        <div class="p-8 text-slate-700">
+          <div class="flex items-center gap-4 mb-4 text-amber-500">
+            <i class="bx bx-error-circle text-4xl"></i>
+            <h3 class="text-xl font-bold text-slate-900">Account Under Review</h3>
+          </div>
+          <p class="mb-4">Please wait for the administrator to approve your request before accessing the dashboard.</p>
+          <p class="text-sm text-slate-500">If you believe this is a mistake or have any questions, please contact us at:<br>
+            <a href="mailto:support@email.com" class="text-indigo-600 font-medium hover:underline">support@email.com</a>
           </p>
         </div>
-        <div class="modal-footer"></div>
       </div>
     </div>
     <?php unset($_SESSION['status']); ?>
@@ -414,7 +209,6 @@ if (isset($_SESSION['user_id'])) {
       const nxt = document.getElementById('heroNext');
       if (!cur || !nxt || !IMAGES.length) return;
 
-      // Preload
       IMAGES.forEach(src => {
         const i = new Image();
         i.src = src;
