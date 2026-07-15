@@ -88,7 +88,7 @@ function rowToDto(?array $row): ?array
     return [
         'id'           => (int)$row['id'],
         'branch_id'    => (int)$row['branch_id'],
-        'user_id'      => (int)$row['user_id'],
+        'user_id'      => (string)$row['user_id'],
         'work_date'    => $row['work_date'],
         'time_in'      => $row['time_in'],
         'break_in'     => $row['break_in'],
@@ -123,13 +123,13 @@ function computeWorkedSeconds(?array $row, ?int $nowTs = null): int
 }
 
 /** Get/create today's row */
-function getTodayRow(mysqli $conn, int $branchId, int $userId, bool $createIfMissing = false): ?array
+function getTodayRow(mysqli $conn, int $branchId, string $userId, bool $createIfMissing = false): ?array
 {
     $today = todayLocal();
 
     $stmt = $conn->prepare("SELECT * FROM attendance_shift WHERE branch_id=? AND user_id=? AND work_date=?");
     if (!$stmt) throw new Exception('Prepare failed (get today): ' . $conn->error);
-    $stmt->bind_param('iis', $branchId, $userId, $today);
+    $stmt->bind_param('iss', $branchId, $userId, $today);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
@@ -138,12 +138,12 @@ function getTodayRow(mysqli $conn, int $branchId, int $userId, bool $createIfMis
         $stmt = $conn->prepare("INSERT INTO attendance_shift (branch_id, user_id, work_date, created_at, created_by)
                                 VALUES (?, ?, ?, NOW(), ?)");
         if (!$stmt) throw new Exception('Prepare failed (create today): ' . $conn->error);
-        $stmt->bind_param('iisi', $branchId, $userId, $today, $userId);
+        $stmt->bind_param('isss', $branchId, $userId, $today, $userId);
         $stmt->execute();
         $stmt->close();
 
         $stmt = $conn->prepare("SELECT * FROM attendance_shift WHERE branch_id=? AND user_id=? AND work_date=?");
-        $stmt->bind_param('iis', $branchId, $userId, $today);
+        $stmt->bind_param('iss', $branchId, $userId, $today);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
         $stmt->close();
@@ -167,8 +167,8 @@ try {
 
     // auth
     $branchId = (int)($_SESSION['acc_no'] ?? 0);
-    $userId   = (int)($_SESSION['user_id_crm'] ?? ($_SESSION['id'] ?? 0));
-    if ($branchId <= 0 || $userId <= 0) {
+    $userId   = (string)($_SESSION['user_id_crm'] ?? ($_SESSION['id'] ?? '0'));
+    if ($branchId <= 0 || $userId === '0' || $userId === '') {
         throw new Exception('Not authenticated (branch/user missing).');
     }
 
@@ -305,7 +305,7 @@ try {
 
             $stmt = $conn->prepare("SELECT COUNT(*) AS c FROM attendance_shift WHERE branch_id=? AND user_id=?");
             if (!$stmt) throw new Exception('Prepare failed (count hist): ' . $conn->error);
-            $stmt->bind_param('ii', $branchId, $userId);
+            $stmt->bind_param('is', $branchId, $userId);
             $stmt->execute();
             $total = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
             $stmt->close();
@@ -317,7 +317,7 @@ try {
                 ORDER BY work_date DESC
                 LIMIT ? OFFSET ?");
             if (!$stmt) throw new Exception('Prepare failed (hist): ' . $conn->error);
-            $stmt->bind_param('iiii', $branchId, $userId, $limit, $offset);
+            $stmt->bind_param('isii', $branchId, $userId, $limit, $offset);
             $stmt->execute();
             $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
             $stmt->close();
