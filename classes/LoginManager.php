@@ -10,9 +10,14 @@ class LoginManager {
     private $conn;
 
     public function __construct() {
-        $this->conn = getDatabaseConnection();
-        if ($this->conn->connect_error) {
-            $_SESSION['login_error'] = "Database connection failed.";
+        try {
+            $this->conn = getDatabaseConnection();
+            if ($this->conn->connect_error) {
+                $_SESSION['login_error'] = "Database connection failed.";
+                $this->redirectToLogin();
+            }
+        } catch (Throwable $e) {
+            $_SESSION['login_error'] = "Database error: " . $e->getMessage();
             $this->redirectToLogin();
         }
     }
