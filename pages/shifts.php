@@ -341,6 +341,7 @@ require_login();
                     return Math.max(0, base - brk);
                 })();
 
+                return `
         <tr class="hover:bg-slate-50/80 transition-colors group">
           <td class="py-4 pl-6 pr-4 text-slate-700 font-medium">${fmtDateTZ(r.work_date)}</td>
           <td class="py-4 pr-4 mono text-slate-600 group-hover:text-slate-900">${fmtTimeTZ(r.time_in_ts)}</td>
