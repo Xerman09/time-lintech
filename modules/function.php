@@ -380,13 +380,13 @@ function getUsername($redirectPath = 'signin.php')
     // Return acc_no if valid
     return $_SESSION['username'];
 }
-?>
-<?php function color_block($color)
+
+function color_block($color)
 {
     echo "<div class='color-block' style='background: #$color ;'></div>";
-} ?>
+}
 
-<?php function dashboard_stat($id, $title, $classes ='')
+function dashboard_stat($id, $title, $classes ='')
 { ?>
     <div class="stats-content <?= $classes ?>">
         <div class="number" id="<?= $id ?>">
@@ -395,9 +395,8 @@ function getUsername($redirectPath = 'signin.php')
             <?= $title ?>
         </div>
     </div>
-<?php } ?>
+<?php } 
 
-<?php
 /**
  * Retrieve the current session's branch and user ID.
  * 
@@ -424,4 +423,3 @@ function getSessionBranchAndUser(): array
         'user_id' => $userId
     ];
 }
-?>
