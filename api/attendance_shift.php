@@ -158,6 +158,12 @@ try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $conn->set_charset('utf8mb4');
 
+    // Auto-fix local database schemas if they haven't been updated yet
+    @$conn->query("ALTER TABLE attendance_shift MODIFY user_id VARCHAR(20) NOT NULL");
+    @$conn->query("ALTER TABLE attendance_shift MODIFY created_by VARCHAR(20) NULL");
+    @$conn->query("ALTER TABLE attendance_shift MODIFY updated_by VARCHAR(20) NULL");
+    @$conn->query("ALTER TABLE user_weekly_schedule MODIFY user_id VARCHAR(20) NOT NULL");
+
     // get branch from session FIRST
     $branchIdSess = (int)($_SESSION['acc_no'] ?? 0);
 
@@ -227,7 +233,7 @@ try {
                     SET time_in=?, updated_at=NOW(), updated_by=?
                     WHERE id=? LIMIT 1");
                 if (!$stmt) throw new Exception('Prepare failed (time_in): ' . $conn->error);
-                $stmt->bind_param('sii', $now, $userId, $row['id']);
+                $stmt->bind_param('ssi', $now, $userId, $row['id']);
                 $stmt->execute();
                 $stmt->close();
             }
@@ -241,7 +247,7 @@ try {
                     SET break_in=?, break_out=NULL, updated_at=NOW(), updated_by=?
                     WHERE id=? LIMIT 1");
                 if (!$stmt) throw new Exception('Prepare failed (break_in): ' . $conn->error);
-                $stmt->bind_param('sii', $now, $userId, $row['id']);
+                $stmt->bind_param('ssi', $now, $userId, $row['id']);
                 $stmt->execute();
                 $stmt->close();
             }
@@ -255,7 +261,7 @@ try {
                     SET break_out=?, updated_at=NOW(), updated_by=?
                     WHERE id=? LIMIT 1");
                 if (!$stmt) throw new Exception('Prepare failed (break_out): ' . $conn->error);
-                $stmt->bind_param('sii', $now, $userId, $row['id']);
+                $stmt->bind_param('ssi', $now, $userId, $row['id']);
                 $stmt->execute();
                 $stmt->close();
             }
@@ -269,7 +275,7 @@ try {
                         SET break_out=?, time_out=?, updated_at=NOW(), updated_by=?
                         WHERE id=? LIMIT 1");
                     if (!$stmt) throw new Exception('Prepare failed (time_out auto break_out): ' . $conn->error);
-                    $stmt->bind_param('ssii', $now, $now, $userId, $row['id']);
+                    $stmt->bind_param('sssi', $now, $now, $userId, $row['id']);
                     $stmt->execute();
                     $stmt->close();
                 } else {
@@ -277,7 +283,7 @@ try {
                         SET time_out=?, updated_at=NOW(), updated_by=?
                         WHERE id=? LIMIT 1");
                     if (!$stmt) throw new Exception('Prepare failed (time_out): ' . $conn->error);
-                    $stmt->bind_param('sii', $now, $userId, $row['id']);
+                    $stmt->bind_param('ssi', $now, $userId, $row['id']);
                     $stmt->execute();
                     $stmt->close();
                 }
