@@ -29,6 +29,25 @@
     <meta property="twitter:image" content="https://time.usintellix.com/images/logo.png">
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://time.usintellix.com/" />
+    
+    <!-- Structured Data (JSON-LD) to help Google understand the brand -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Click in usintellix",
+      "operatingSystem": "Web",
+      "applicationCategory": "BusinessApplication",
+      "description": "Efficient and modern System Time In Time Out. Manage employee shifts, track attendance, and streamline workforce management.",
+      "url": "https://time.usintellix.com/",
+      "provider": {
+        "@type": "Organization",
+        "name": "usintellix",
+        "url": "https://time.usintellix.com/"
+      }
+    }
+    </script>
     <link href="<?= $parent ?>assets/css/styles.css?key=<?= time(); ?>" type="text/css" rel="stylesheet" />
     <link href="<?= $parent ?>assets/css/boxicons/boxicons.min.css?key=<?= time(); ?>" rel="stylesheet">
     <link href="<?= $parent ?>assets/css/sidebar_and_navbar.css?key=<?= time(); ?>" type="text/css" rel="stylesheet" />
