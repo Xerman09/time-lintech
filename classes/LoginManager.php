@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 $parent = '../';
 require_once $parent . 'modules/function.php';
 require_once $parent . 'modules/db_connect.php';
