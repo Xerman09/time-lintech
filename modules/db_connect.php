@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../vendor/autoload.php';
 
 function getDatabaseConnection() {
-    $host = 'localhost';
+    $host = 'wpu.phr.mybluehost.me';
     $user = 'wpuphrmy_time';
     $pass = 'Erman@090645';
     $name = 'wpuphrmy_shift';
