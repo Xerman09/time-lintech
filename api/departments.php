@@ -152,8 +152,8 @@ try {
                     $response['data'] = ['id' => $id, 'mode' => 'update'];
                 } else {
                     // Insert
-                    $sql = "INSERT INTO departments (branch_id, dept_name, created_at, created_by)
-                VALUES (?, ?, NOW(), ?)";
+                    $sql = "INSERT INTO departments (branch_id, dept_code, dept_name, created_at, created_by)
+                VALUES (?, '', ?, NOW(), ?)";
                     $stmt = $conn->prepare($sql);
                     if (!$stmt) throw new Exception('Prepare failed (ins): ' . $conn->error);
                     $stmt->bind_param('isi', $branchId, $dept_name, $userId);
