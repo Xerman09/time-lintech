@@ -39,14 +39,11 @@
                     aria-labelledby="userBtn"
                     class="menu-transition origin-top-right absolute right-0 mt-3 w-64 rounded-2xl border border-slate-100 bg-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] opacity-0 scale-95 invisible overflow-hidden">
                     <div class="p-2">
-                        <a href="#" class="menu-item flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-600 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
+                        <a href="<?= $parent ?>pages/profile.php" class="menu-item flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-600 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
                             <i class="fa-regular fa-user text-indigo-500"></i> Profile
                         </a>
-                        <a href="#" class="menu-item flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-600 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
-                            <i class="fa-solid fa-chart-line text-indigo-500"></i> Analytics
-                        </a>
-                        <a href="#" class="menu-item flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-600 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
-                            <i class="fa-solid fa-gear text-indigo-500"></i> Settings & Privacy
+                        <a href="<?= $parent ?>pages/change_password.php" class="menu-item flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-600 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
+                            <i class="fa-solid fa-key text-indigo-500"></i> Change Password
                         </a>
                         <div class="my-2 border-t border-slate-100"></div>
                         <a href="<?= $parent ?>logout.php" class="menu-item flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-rose-600 rounded-xl hover:bg-rose-50 transition-colors">
