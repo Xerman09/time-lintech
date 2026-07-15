@@ -345,9 +345,8 @@ function canAccess(array $allowedRoles): bool
         <div class="spinner"></div>
         <p><?= $label ?></p>
     </div>
-<?php } ?>
+<?php } 
 
-<?php
 function acc_no($redirectPath = 'signin.php')
 {
     if (!isset($_SESSION['business_info']['acc_no']) || empty($_SESSION['business_info']['acc_no'])) {
@@ -363,8 +362,7 @@ function acc_no($redirectPath = 'signin.php')
     // Return acc_no if valid
     return $_SESSION['business_info']['acc_no'];
 }
-?>
-<?php
+
 function getUsername($redirectPath = 'signin.php')
 {
     if (!isset($_SESSION['username']) || empty($_SESSION['username'])) {
