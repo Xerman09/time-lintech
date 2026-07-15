@@ -151,7 +151,7 @@ try {
      *   ...
      * ]
      */
-    function um_save_user_schedule(mysqli $conn, int $userId, array $scheduleRows): void
+    function um_save_user_schedule(mysqli $conn, string $userId, array $scheduleRows): void
     {
         // If no data passed, we'll still ensure 7 blank rows? Here: if empty, just delete.
         $conn->begin_transaction();
@@ -159,7 +159,7 @@ try {
             // Delete existing
             $del = $conn->prepare("DELETE FROM user_weekly_schedule WHERE user_id = ?");
             if (!$del) throw new Exception('Failed to prepare delete schedule: ' . $conn->error);
-            $del->bind_param('i', $userId);
+            $del->bind_param('s', $userId);
             $del->execute();
             $del->close();
 
@@ -182,7 +182,7 @@ try {
                     $timeOut  = um_normalize_time($row['time_out']  ?? null);
 
                     $ins->bind_param(
-                        'iiissss',
+                        'siissss',
                         $userId,
                         $dow,
                         $isRest,
