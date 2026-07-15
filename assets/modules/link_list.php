@@ -24,10 +24,11 @@
     <link rel="icon" type="image/x-icon" href="<?=$parent?>images/favicon.ico">
 
 
-<?php } ?>
-<?php function themecolor()
+<?php } 
+
+function themecolor()
 {
-    $theme = $_SESSION['business_info']['theme'];
+    $theme = isset($_SESSION['business_info']['theme']) ? $_SESSION['business_info']['theme'] : 'blue';
     if ($theme == 'red') {
         $root =  '
             --bg-primary: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%);

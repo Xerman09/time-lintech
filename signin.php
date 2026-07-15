@@ -1,10 +1,11 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 $parent = '';
 $dir = '';
 require_once $parent . 'modules/function.php';
 include_once $parent . 'assets/modules/link_list.php';
-
-session_start();
 $error = '';
 if (isset($_SESSION['login_error'])) {
   $error = $_SESSION['login_error'];
