@@ -38,14 +38,14 @@ try {
      * Strategy: millisecond timestamp + 3 random digits, then verify uniqueness.
      * Fits in 64-bit signed integer; ensure DB column is BIGINT/INT as needed.
      */
-    $makeUserId = static function (mysqli $conn): int {
+    $makeUserId = static function (mysqli $conn): string {
         while (true) {
             $ms   = (int)round(microtime(true) * 1000);               // e.g., 1731041234567
             $rand = random_int(100, 999);                              // 3 digits
-            $candidate = (int)($ms * 1000 + $rand);                    // e.g., 1731041234567999
+            $candidate = (string)($ms * 1000 + $rand);                 // e.g., '1731041234567999'
 
             $stmt = $conn->prepare("SELECT 1 FROM `users` WHERE `user_id`=? LIMIT 1");
-            $stmt->bind_param('i', $candidate);
+            $stmt->bind_param('s', $candidate);
             $stmt->execute();
             $exists = (bool)$stmt->get_result()->fetch_row();
             $stmt->close();
@@ -339,7 +339,7 @@ try {
                 if (is_array($decoded)) $input = $decoded;
             }
 
-            $userId     = isset($input['user_id']) ? (int)$input['user_id'] : 0;
+            $userId     = isset($input['user_id']) ? (string)$input['user_id'] : '0';
             $username   = trim((string)($input['username'] ?? ''));
             $email      = trim((string)($input['email'] ?? ''));
             $status     = (string)($input['status'] ?? '1'); // users.status is varchar in your table
@@ -349,6 +349,16 @@ try {
             $lastName   = trim((string)($input['last_name'] ?? ''));
             $firstName  = trim((string)($input['first_name'] ?? ''));
             $middleName = trim((string)($input['middle_name'] ?? ''));
+            $suffix     = trim((string)($input['suffix'] ?? ''));
+            $sex        = trim((string)($input['sex'] ?? ''));
+            $birthday   = trim((string)($input['birthday'] ?? ''));
+            if ($birthday === '') {
+                $birthday = '1970-01-01'; // Default valid date for MySQL strict mode
+            }
+            $birthplace = trim((string)($input['birthplace'] ?? ''));
+            $civilStatus = trim((string)($input['civil_status'] ?? ''));
+            $address    = trim((string)($input['address'] ?? ''));
+            $image      = trim((string)($input['image'] ?? ''));
 
             // extra info (stored in user_information)
             $contact    = trim((string)($input['contact_number'] ?? ''));
@@ -375,9 +385,9 @@ try {
             if ($status === '') $status = '1';
 
             // Duplicate checks (per branch)
-            if ($userId > 0) {
+            if ($userId !== '0') {
                 $stmt = $conn->prepare("SELECT user_id FROM users WHERE acc_no=? AND username=? AND user_id<>?");
-                $stmt->bind_param('isi', $branchId, $username, $userId);
+                $stmt->bind_param('iss', $branchId, $username, $userId);
                 $stmt->execute();
                 $dup = $stmt->get_result()->fetch_assoc();
                 $stmt->close();
@@ -385,7 +395,7 @@ try {
 
                 if ($email !== '') {
                     $stmt = $conn->prepare("SELECT user_id FROM users WHERE acc_no=? AND email=? AND user_id<>?");
-                    $stmt->bind_param('isi', $branchId, $email, $userId);
+                    $stmt->bind_param('iss', $branchId, $email, $userId);
                     $stmt->execute();
                     $dup = $stmt->get_result()->fetch_assoc();
                     $stmt->close();
@@ -411,10 +421,10 @@ try {
 
             $conn->begin_transaction();
 
-            if ($userId > 0) {
+            if ($userId !== '0') {
                 // --------- UPDATE (preserve role/position if absent in UI) ---------
                 $q = $conn->prepare("SELECT role, position, theme FROM users WHERE user_id=? AND acc_no=?");
-                $q->bind_param('ii', $userId, $branchId);
+                $q->bind_param('si', $userId, $branchId);
                 $q->execute();
                 $cur = $q->get_result()->fetch_assoc();
                 $q->close();
@@ -433,7 +443,7 @@ try {
                     if ($departmentId === null) {
                         $null = null;
                         $stmt->bind_param(
-                            'ssssssssisssii',
+                            'ssssssssissssi',
                             $username,
                             $email,
                             $lastName,
@@ -451,7 +461,7 @@ try {
                         );
                     } else {
                         $stmt->bind_param(
-                            'ssssssssisssii',
+                            'ssssssssissssi',
                             $username,
                             $email,
                             $lastName,
@@ -478,7 +488,7 @@ try {
                     if ($departmentId === null) {
                         $null = null;
                         $stmt->bind_param(
-                            'ssssssssisiii',
+                            'ssssssssisssi',
                             $username,
                             $email,
                             $lastName,
@@ -495,7 +505,7 @@ try {
                         );
                     } else {
                         $stmt->bind_param(
-                            'ssssssssisiii',
+                            'ssssssssisssi',
                             $username,
                             $email,
                             $lastName,
@@ -515,27 +525,27 @@ try {
                 $stmt->execute();
                 $stmt->close();
 
-                // Upsert child profile (FK uses INT now)
+                // Check if user_information row exists
                 $sel = $conn->prepare("SELECT user_id FROM `user_information` WHERE user_id=? LIMIT 1");
-                $sel->bind_param('i', $userId);
+                $sel->bind_param('s', $userId);
                 $sel->execute();
                 $exists = $sel->get_result()->fetch_assoc();
                 $sel->close();
 
                 if ($exists) {
                     $sql = "UPDATE `user_information`
-                            SET last_name=?, first_name=?, middle_name=?, contact_number=?, email=?
+                            SET last_name=?, first_name=?, middle_name=?, suffix=?, sex=?, birthday=?, birthplace=?, civil_status=?, address=?, contact_number=?, email=?, image=?
                             WHERE user_id=?";
                     $si = $conn->prepare($sql);
-                    $si->bind_param('sssssi', $lastName, $firstName, $middleName, $contact, $email, $userId);
+                    $si->bind_param('sssssssssssss', $lastName, $firstName, $middleName, $suffix, $sex, $birthday, $birthplace, $civilStatus, $address, $contact, $email, $image, $userId);
                     $si->execute();
                     $si->close();
                 } else {
                     $sql = "INSERT INTO `user_information`
-                            (user_id, last_name, first_name, middle_name, contact_number, email)
-                            VALUES (?, ?, ?, ?, ?, ?)";
+                            (user_id, last_name, first_name, middle_name, suffix, sex, birthday, birthplace, civil_status, address, contact_number, email, image)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
                     $si = $conn->prepare($sql);
-                    $si->bind_param('isssss', $userId, $lastName, $firstName, $middleName, $contact, $email);
+                    $si->bind_param('sssssssssssss', $userId, $lastName, $firstName, $middleName, $suffix, $sex, $birthday, $birthplace, $civilStatus, $address, $contact, $email, $image);
                     $si->execute();
                     $si->close();
                 }
@@ -556,7 +566,7 @@ try {
                 $position = 'user';
                 $theme    = $defaultTheme;
 
-                $newId = $makeUserId($conn); // INT
+                $newId = $makeUserId($conn); // STRING
 
                 $sql = "INSERT INTO `users`
                         (user_id, acc_no, username, email, last_name, first_name, middle_name, password,
@@ -567,7 +577,7 @@ try {
                 if ($departmentId === null) {
                     $null = null;
                     $stmt->bind_param(
-                        'iissssssssiiss',
+                        'sissssssssiiss',
                         $newId,
                         $branchId,
                         $username,
@@ -585,7 +595,7 @@ try {
                     );
                 } else {
                     $stmt->bind_param(
-                        'iissssssssiiss',
+                        'sissssssssiiss',
                         $newId,
                         $branchId,
                         $username,
@@ -606,10 +616,11 @@ try {
                 $stmt->close();
 
                 // child info row
-                $sql = "INSERT INTO `user_information` (user_id, last_name, first_name, middle_name, contact_number, email)
-                        VALUES (?, ?, ?, ?, ?, ?)";
+                $sql = "INSERT INTO `user_information` 
+                        (user_id, last_name, first_name, middle_name, suffix, sex, birthday, birthplace, civil_status, address, contact_number, email, image)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
                 $s2 = $conn->prepare($sql);
-                $s2->bind_param('isssss', $newId, $lastName, $firstName, $middleName, $contact, $email);
+                $s2->bind_param('sssssssssssss', $newId, $lastName, $firstName, $middleName, $suffix, $sex, $birthday, $birthplace, $civilStatus, $address, $contact, $email, $image);
                 $s2->execute();
                 $s2->close();
 
