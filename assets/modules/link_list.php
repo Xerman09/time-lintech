@@ -56,7 +56,7 @@
     <link href="<?= $parent ?>assets/css/media_query.css?key=<?= time(); ?>" type="text/css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
     <!-- ICON -->
-    <link rel="icon" type="image/x-icon" href="<?=$parent?>images/favicon.ico">
+    <link rel="icon" type="image/x-icon" href="<?=$parent?>images/favicon.ico?v=<?= time(); ?>">
 
 
 <?php } 
