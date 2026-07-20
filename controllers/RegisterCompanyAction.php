@@ -89,8 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_company'])) {
         // Create the user associated with this business account
         $user_id = date('Ymd') . rand(10000, 99999);
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-        $user_role = 'Admin';
-        $user_pos = 'Admin';
+        $user_role = 'admin';
+        $user_pos = 'admin';
         $l_name = 'Admin';
         $f_name = 'Admin';
         $m_name = '';
@@ -106,6 +106,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_company'])) {
                 error_log("Failed to insert user: " . $user_stmt->error);
             }
             $user_stmt->close();
+        }
+
+        // Create the user_information record
+        $user_info_stmt = $conn->prepare("INSERT INTO user_information (user_id, last_name, first_name, middle_name, suffix, sex, birthday, birthplace, civil_status, address, contact_number, email, image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        if ($user_info_stmt) {
+            $suffix = '';
+            $sex = 'Not Specified';
+            $birthday = '1970-01-01';
+            $birthplace = '';
+            $civil_status = 'Not Specified';
+            $address = '';
+            $contact_number = '';
+            $user_image = '';
+            
+            $user_info_stmt->bind_param("sssssssssssss", $user_id, $l_name, $f_name, $m_name, $suffix, $sex, $birthday, $birthplace, $civil_status, $address, $contact_number, $email, $user_image);
+            if (!$user_info_stmt->execute()) {
+                error_log("Failed to insert user_information: " . $user_info_stmt->error);
+            }
+            $user_info_stmt->close();
         }
 
         $_SESSION['register_company_success'] = "Company account requested successfully. Please wait for approval.";
