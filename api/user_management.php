@@ -577,7 +577,7 @@ try {
                 if ($departmentId === null) {
                     $null = null;
                     $stmt->bind_param(
-                        'sissssssssiiss',
+                        'sissssssssisss',
                         $newId,
                         $branchId,
                         $username,
@@ -595,7 +595,7 @@ try {
                     );
                 } else {
                     $stmt->bind_param(
-                        'sissssssssiiss',
+                        'sissssssssisss',
                         $newId,
                         $branchId,
                         $username,

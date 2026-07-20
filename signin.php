@@ -150,6 +150,13 @@ if (isset($_SESSION['user_id'])) {
           <button class="w-full h-12 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-semibold text-[15px] shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all duration-200 active:scale-[0.98]" type="submit" name="submit" value="SIGN IN">
             Sign In
           </button>
+          
+          <div class="mt-4 text-center">
+            <span class="text-sm text-slate-500">Don't have a company account?</span>
+            <a href="register_company.php" class="block w-full h-12 mt-2 flex items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[15px] shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98]">
+              Register Company
+            </a>
+          </div>
         </form>
       </div>
     </section>

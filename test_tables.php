@@ -1,7 +1,9 @@
 <?php
 require 'c:\xampp\htdocs\time\modules\db_connect.php';
 $conn = getDatabaseConnection();
-$res = $conn->query('SHOW TABLES');
-while($row = $res->fetch_row()){
-    echo $row[0] . "\n";
+$res = $conn->query('ALTER TABLE users MODIFY created_by VARCHAR(50) NULL');
+if($conn->error) {
+    echo "Error: " . $conn->error . "\n";
+} else {
+    echo "Success!\n";
 }

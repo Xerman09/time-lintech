@@ -128,10 +128,10 @@ if (!function_exists('sidebar')):
    * Render the sidebar
    * @param string    $activePage e.g. 'dashboard.ecommerce' or 'calendar'
    * @param ?callable $builderFn function(SidebarBuilder $b, string $DIR): void
-   * @param string    $brandTitle Brand text (default CRM)
+   * @param string    $brandTitle Brand text (default SHIFT)
    * @param string    $brandImg   Path to logo
    */
-  function sidebar(string $activePage = '', ?callable $builderFn = null, string $brandTitle = 'CRM', string $brandImg = 'images/logo.png')
+  function sidebar(string $activePage = '', ?callable $builderFn = null, string $brandTitle = 'SHIFT', string $brandImg = 'images/logo.png')
   {
     if (session_status() !== PHP_SESSION_ACTIVE) {
       @session_start();
