@@ -164,8 +164,11 @@ if (!function_exists('sidebar')):
           ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
                     ->link('report', 'Attendance Report', 'fa-solid fa-list', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
           ->link('report', 'Employee Record Report', 'fa-solid fa-list', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
-          ->link('report', 'Todays Report', 'fa-solid fa-list', 'pages/attendance_report_today.php', '', ['superadmin', 'admin'])
-          ;
+          ->link('report', 'Todays Report', 'fa-solid fa-list', 'pages/attendance_report_today.php', '', ['superadmin', 'admin']);
+
+        // ADMINISTRATION
+        $b->section('ADMINISTRATION')
+          ->link('companies', 'Companies Management', 'fa-solid fa-building', 'pages/companies.php', '', ['superadmin']);
       };
     }
 

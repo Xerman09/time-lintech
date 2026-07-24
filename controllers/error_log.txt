@@ -1,0 +1,5 @@
+[2026-07-24 16:56:17] MySQL server has gone away
+#0 C:\xampp\htdocs\time\classes\LoginManager.php(46): mysqli->prepare('\n            SE...')
+#1 C:\xampp\htdocs\time\classes\LoginManager.php(157): LoginManager->handleLoginRequest()
+#2 C:\xampp\htdocs\time\controllers\LoginAction.php(10): require_once('C:\\xampp\\htdocs...')
+#3 {main}

@@ -72,8 +72,16 @@ class LoginManager {
             }
 
             // 🚫 Check business status
-            if ($user['business_status'] === 'inactive') {
-                $_SESSION['login_error'] = "Business account is inactive.";
+            if ($user['business_status'] !== 'active') {
+                $statusMsg = 'inactive';
+                if ($user['business_status'] === 'pending') {
+                    $statusMsg = 'pending approval';
+                } elseif ($user['business_status'] === 'rejected') {
+                    $statusMsg = 'rejected';
+                } elseif ($user['business_status'] === 'shutdown') {
+                    $statusMsg = 'shut down';
+                }
+                $_SESSION['login_error'] = "Business account is {$statusMsg}.";
                 $this->redirectToLogin();
             }
 
