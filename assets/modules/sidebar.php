@@ -162,7 +162,8 @@ if (!function_exists('sidebar')):
           ->link('user', 'User Management', 'fa-solid fa-users', 'pages/users.php', '', ['superadmin', 'admin'])
           ->link('department', 'Department Management', 'fa-solid fa-building-user', 'pages/departments.php', '', ['superadmin', 'admin'])
           ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
-                    ->link('report', 'Attendance Report', 'fa-solid fa-list', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
+          ->link('leave_requests', 'Leave Requests', 'fa-solid fa-calendar-minus', 'pages/leave_requests.php')
+          ->link('report', 'Attendance Report', 'fa-solid fa-list', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
           ->link('report', 'Employee Record Report', 'fa-solid fa-list', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
           ->link('report', 'Todays Report', 'fa-solid fa-list', 'pages/attendance_report_today.php', '', ['superadmin', 'admin']);
 
