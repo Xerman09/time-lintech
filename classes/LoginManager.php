@@ -24,13 +24,8 @@ class LoginManager {
 
     private function updateLastLogin($userId) {
         $lastLogin = date('Y-m-d H:i:s');
-        $stmt = $this->conn->prepare("UPDATE users SET last_login = ? WHERE user_id = ?");
-        if (!$stmt) {
-            throw new Exception("Failed to prepare update statement: " . $this->conn->error);
-        }
-        $stmt->bind_param("si", $lastLogin, $userId);
-        $stmt->execute();
-        $stmt->close();
+        $safeUserId = $this->conn->real_escape_string($userId);
+        $this->conn->query("UPDATE users SET last_login = '$lastLogin' WHERE user_id = '$safeUserId'");
     }
 
     public function handleLoginRequest() {
@@ -136,20 +131,15 @@ class LoginManager {
     }
 
     private function handleRememberMe($userId) {
+        $safeUserId = $this->conn->real_escape_string($userId);
         if (isset($_POST['remember_me'])) {
             $token = bin2hex(random_bytes(32));
             setcookie('remember_me', $token, time() + (86400 * 30), "/", "", false, true); // 30 days, HTTP-only
-
-            $update = $this->conn->prepare("UPDATE users SET remember_token = ? WHERE user_id = ?");
-            $update->bind_param("si", $token, $userId);
-            $update->execute();
-            $update->close();
+            $safeToken = $this->conn->real_escape_string($token);
+            $this->conn->query("UPDATE users SET remember_token = '$safeToken' WHERE user_id = '$safeUserId'");
         } else {
             setcookie('remember_me', '', time() - 3600, "/", "", false, true);
-            $update = $this->conn->prepare("UPDATE users SET remember_token = NULL WHERE user_id = ?");
-            $update->bind_param("i", $userId);
-            $update->execute();
-            $update->close();
+            $this->conn->query("UPDATE users SET remember_token = NULL WHERE user_id = '$safeUserId'");
         }
     }
 
