@@ -1,7 +1,19 @@
 <?php
 
 declare(strict_types=1);
-header('Content-Type: application/json');
+
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '*';
+header("Access-Control-Allow-Origin: $origin");
+header('Access-Control-Allow-Credentials: true');
+header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Accept');
+header('Content-Type: application/json; charset=utf-8');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
 session_start();
 
 require_once __DIR__ . '/../modules/db_connect.php';
@@ -32,12 +44,12 @@ function fetchBranchTimezone(mysqli $conn, int $branchId): ?string
 function fallbackTimezoneForBranch(int $branchId): string
 {
     $map = [
-        // 👇 Add your real Illinois branch IDs here
+        // Add your real Illinois branch IDs here
+        1   => 'America/Chicago', // User's branch ID
         999 => 'America/Chicago', // sample Illinois branch
-        // 2  => 'America/Chicago',
     ];
     if (isset($map[$branchId])) return $map[$branchId];
-    return 'Asia/Manila';
+    return 'America/Chicago'; // Changed default to America/Chicago as requested
 }
 
 /** Pick timezone with priority: ?tz override (safe list) > DB > fallback map > default */
@@ -123,9 +135,9 @@ function computeWorkedSeconds(?array $row, ?int $nowTs = null): int
 }
 
 /** Get/create today's row */
-function getTodayRow(mysqli $conn, int $branchId, string $userId, bool $createIfMissing = false): ?array
+function getTodayRow(mysqli $conn, int $branchId, string $userId, bool $createIfMissing = false, ?string $workDate = null): ?array
 {
-    $today = todayLocal();
+    $today = $workDate ?? todayLocal();
 
     $stmt = $conn->prepare("SELECT * FROM attendance_shift WHERE branch_id=? AND user_id=? AND work_date=?");
     if (!$stmt) throw new Exception('Prepare failed (get today): ' . $conn->error);
@@ -216,10 +228,17 @@ try {
                 throw new Exception('Invalid punch type.');
             }
 
-            $row = getTodayRow($conn, $branchId, $userId, true);
-            if (!$row) throw new Exception('Cannot create today record.');
+            $clientTs = isset($_POST['timestamp']) ? (int)$_POST['timestamp'] : null;
+            if ($clientTs && $clientTs > 0) {
+                $now = date('Y-m-d H:i:s', $clientTs);
+                $workDate = date('Y-m-d', $clientTs);
+            } else {
+                $now = nowLocal();
+                $workDate = todayLocal();
+            }
 
-            $now = nowLocal();
+            $row = getTodayRow($conn, $branchId, $userId, true, $workDate);
+            if (!$row) throw new Exception('Cannot create today record.');
 
             $ti = $row['time_in'];
             $bi = $row['break_in'];
