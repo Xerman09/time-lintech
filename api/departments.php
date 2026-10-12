@@ -11,12 +11,15 @@ $response = ['success' => false, 'data' => null, 'error' => null];
 try {
     $branchId = (int)($_SESSION['acc_no'] ?? 0);
     if ($branchId <= 0) throw new Exception('Branch missing.');
-    $userId = (int)($_SESSION['user_id_crm'] ?? ($_SESSION['id'] ?? 0));
+    $userId = (string)($_SESSION['user_id_crm'] ?? ($_SESSION['id'] ?? '0'));
 
     $action = $_GET['action'] ?? $_POST['action'] ?? '';
     if (!$action) throw new Exception('Action required.');
 
     $conn = getDatabaseConnection();
+    @$conn->query("ALTER TABLE departments MODIFY created_by VARCHAR(50) NULL");
+    @$conn->query("ALTER TABLE departments MODIFY updated_by VARCHAR(50) NULL");
+    @$conn->query("ALTER TABLE departments MODIFY deleted_by VARCHAR(50) NULL");
 
     switch ($action) {
         /* ---------------- LIST ---------------- */
@@ -143,7 +146,7 @@ try {
                 WHERE id = ? AND branch_id = ? AND deleted_at IS NULL";
                     $stmt = $conn->prepare($sql);
                     if (!$stmt) throw new Exception('Prepare failed (upd): ' . $conn->error);
-                    $stmt->bind_param('siii', $dept_name, $userId, $id, $branchId);
+                    $stmt->bind_param('ssii', $dept_name, $userId, $id, $branchId);
                     $stmt->execute();
                     if ($stmt->affected_rows < 0) throw new Exception('Update failed.');
                     $stmt->close();
@@ -156,7 +159,7 @@ try {
                 VALUES (?, '', ?, NOW(), ?)";
                     $stmt = $conn->prepare($sql);
                     if (!$stmt) throw new Exception('Prepare failed (ins): ' . $conn->error);
-                    $stmt->bind_param('isi', $branchId, $dept_name, $userId);
+                    $stmt->bind_param('iss', $branchId, $dept_name, $userId);
                     $stmt->execute();
                     if ($stmt->affected_rows <= 0) throw new Exception('Insert failed.');
                     $newId = $stmt->insert_id;
@@ -177,7 +180,7 @@ try {
                               SET deleted_at = NOW(), deleted_by = ?
                               WHERE id = ? AND branch_id = ? AND deleted_at IS NULL");
                 if (!$stmt) throw new Exception('Prepare failed (del): ' . $conn->error);
-                $stmt->bind_param('iii', $userId, $id, $branchId);
+                $stmt->bind_param('sii', $userId, $id, $branchId);
                 $stmt->execute();
                 if ($stmt->affected_rows <= 0) throw new Exception('Delete failed or already deleted.');
                 $stmt->close();

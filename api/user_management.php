@@ -23,7 +23,7 @@ $res = ['success' => false, 'data' => null, 'error' => null];
 try {
     $branchId = (int)($_SESSION['acc_no'] ?? 0);
     if ($branchId <= 0) throw new Exception('Branch missing.');
-    $actorId  = (int)($_SESSION['user_id_crm'] ?? ($_SESSION['id'] ?? 0));
+    $actorId  = (string)($_SESSION['user_id_crm'] ?? ($_SESSION['id'] ?? '0'));
 
     $action = $_GET['action'] ?? $_POST['action'] ?? '';
     if (!$action) throw new Exception('Action required.');
@@ -31,6 +31,9 @@ try {
     $conn = getDatabaseConnection();
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $conn->set_charset('utf8mb4');
+
+    // Auto-fix users table schema if created_by is still INT
+    @$conn->query("ALTER TABLE users MODIFY created_by VARCHAR(50) NULL");
 
     // ---------- Helpers ----------
     $validEmail = static function (string $email): bool {
