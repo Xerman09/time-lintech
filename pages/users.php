@@ -236,11 +236,43 @@ require_login();
 
             <main class="flex-1 main-body">
                 <div class="mx-auto max-w-7xl px-4 py-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <h1 class="text-2xl font-semibold">User Management</h1>
-                        <button id="addBtn" class="btn btn-primary">
-                            <i class="fa fa-plus mr-2"></i> Add User
-                        </button>
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <h1 class="text-2xl font-semibold">User Management</h1>
+                            <span id="geoGlobalStats" class="pill badge-geo-off text-xs font-semibold">
+                                <i class="fa fa-location-dot"></i> Location Check: —
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="stopAllGeoBtn" class="btn bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm !py-2 !px-3.5" title="Stop geolocation checking for ALL users">
+                                <i class="fa fa-ban mr-1.5"></i> Stop All Location Check
+                            </button>
+                            <button type="button" id="enableAllGeoBtn" class="btn bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm !py-2 !px-3.5" title="Enable geolocation checking for ALL users">
+                                <i class="fa fa-location-dot mr-1.5"></i> Enable All Location Check
+                            </button>
+                            <button id="addBtn" class="btn btn-primary text-sm !py-2.5">
+                                <i class="fa fa-plus mr-2"></i> Add User
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Selected Users Bulk Bar -->
+                    <div id="selectedBulkBar" class="hidden mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2 text-sm font-semibold text-indigo-900">
+                            <i class="fa fa-check-double text-indigo-600"></i>
+                            <span id="selectedCountLabel">0 users selected</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="stopSelectedGeoBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
+                                <i class="fa fa-ban"></i> Stop Location Check for Selected
+                            </button>
+                            <button type="button" id="enableSelectedGeoBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
+                                <i class="fa fa-location-dot"></i> Enable Location Check for Selected
+                            </button>
+                            <button type="button" id="clearSelectionBtn" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium">
+                                Clear
+                            </button>
+                        </div>
                     </div>
 
                     <section class="card">
@@ -268,6 +300,9 @@ require_login();
                                 <table class="table w-full">
                                     <thead>
                                         <tr>
+                                            <th class="w-10 text-center">
+                                                <input type="checkbox" id="selectAllUsers" class="h-4 w-4 rounded border-slate-300 cursor-pointer" title="Select all on this page" />
+                                            </th>
                                             <th class="w-20">
                                                 <span id="sort-user_id" class="sort-btn">
                                                     ID <span class="sort-arrow"><i class="fa fa-sort"></i></span>
@@ -296,7 +331,7 @@ require_login();
                                                     Status <span class="sort-arrow"><i class="fa fa-sort"></i></span>
                                                 </span>
                                             </th>
-                                            <th class="w-44">
+                                            <th class="w-52">
                                                 <span id="sort-track_location" class="sort-btn">
                                                     Geolocation Area <span class="sort-arrow"><i class="fa fa-sort"></i></span>
                                                 </span>
@@ -306,7 +341,7 @@ require_login();
                                     </thead>
                                     <tbody id="usersTbody">
                                         <tr>
-                                            <td colspan="10" class="text-center text-slate-500 py-8">Loading…</td>
+                                            <td colspan="11" class="text-center text-slate-500 py-8">Loading…</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -1131,48 +1166,71 @@ require_login();
                 `../api/user_management.php?action=list&q=${encodeURIComponent(searchTerm)}&page=${currentPage}` +
                 `&limit=${pageSize}&sort_by=${encodeURIComponent(sortBy)}&sort_dir=${encodeURIComponent(sortDir)}`;
             tbody.innerHTML =
-                `<tr><td colspan="10" class="text-center text-slate-500 py-8">Loading…</td></tr>`;
+                `<tr><td colspan="11" class="text-center text-slate-500 py-8">Loading…</td></tr>`;
             try {
                 const res = await fetch(url);
                 const json = await res.json();
                 if (!json.success) throw new Error(json.error || 'Failed to load');
 
-                const { items, page, pages, total } = json.data;
+                const { items, page, pages, total, geo_enabled_count } = json.data;
                 currentPage = page;
                 totalPages = pages;
                 totalItems = total;
 
+                const geoStatsEl = document.getElementById('geoGlobalStats');
+                if (geoStatsEl) {
+                    const gCount = Number(geo_enabled_count ?? 0);
+                    geoStatsEl.className = gCount > 0 ? 'pill badge-geo-on text-xs font-semibold' : 'pill badge-geo-off text-xs font-semibold';
+                    geoStatsEl.innerHTML = `<i class="fa fa-location-dot"></i> Location Check Active: ${gCount} / ${total}`;
+                }
+
                 if (!items.length) {
                     tbody.innerHTML =
-                        `<tr><td colspan="10" class="text-center text-slate-500 py-8">No records found.</td></tr>`;
+                        `<tr><td colspan="11" class="text-center text-slate-500 py-8">No records found.</td></tr>`;
                 } else {
                     tbody.innerHTML = items.map(row => {
+                        const uidStr = String(row.user_id);
+                        const isChecked = selectedUserIds.has(uidStr) ? 'checked' : '';
                         const name = [row.last_name, row.first_name, row.middle_name].filter(Boolean).join(', ');
                         const badge = row.status === '1'
                             ? `<span class="pill badge-active">Active</span>`
                             : `<span class="pill badge-inactive">Inactive</span>`;
                         const geoOn = Number(row.track_location ?? 0) === 1;
                         const radius = Number(row.geo_radius || 100);
+                        const hasArea = row.geo_lat != null && row.geo_lng != null && row.geo_lat !== '' && row.geo_lng !== '';
                         const areaText = row.geo_address
                             ? row.geo_address
-                            : (row.geo_lat && row.geo_lng ? `${Number(row.geo_lat).toFixed(4)}, ${Number(row.geo_lng).toFixed(4)}` : 'No area set');
+                            : (hasArea ? `${Number(row.geo_lat).toFixed(4)}, ${Number(row.geo_lng).toFixed(4)}` : 'No area set');
                         const geoBadge = geoOn
-                            ? `<div class="flex flex-col gap-0.5">
-                                 <div><span class="pill badge-geo-on"><i class="fa fa-location-dot"></i> ${radius}m radius</span></div>
-                                 <span class="text-xs text-slate-500 truncate max-w-[160px]" title="${escapeHtml(areaText)}">${escapeHtml(areaText)}</span>
+                            ? `<div class="flex flex-col gap-1">
+                                 <div class="flex items-center gap-1.5 flex-wrap">
+                                   <span class="pill badge-geo-on"><i class="fa fa-location-dot"></i> ${radius}m</span>
+                                   <button type="button" class="px-2 py-0.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors" title="Stop location check for this user" onclick="toggleUserLocation('${uidStr}', 0)">
+                                     <i class="fa fa-ban"></i> Stop
+                                   </button>
+                                 </div>
+                                 <span class="text-xs text-slate-500 truncate max-w-[170px]" title="${escapeHtml(areaText)}">${escapeHtml(areaText)}</span>
                                </div>`
-                            : `<span class="pill badge-geo-off"><i class="fa fa-location-dot opacity-50"></i> Off</span>`;
+                            : `<div class="flex items-center gap-1.5">
+                                 <span class="pill badge-geo-off"><i class="fa fa-location-dot opacity-50"></i> Stopped</span>
+                                 <button type="button" class="px-2 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors" title="Enable location check for this user" onclick="toggleUserLocation('${uidStr}', 1)">
+                                   <i class="fa fa-check"></i> Enable
+                                 </button>
+                               </div>`;
                         const geoBtnClass = geoOn
                             ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
                             : 'bg-slate-300 hover:bg-slate-400 text-slate-700';
                         const geoBtnTitle = geoOn
-                            ? `Geolocation Area: ${areaText} (${radius}m) — Click to configure`
-                            : 'Select Geolocation Area before Time In';
+                            ? `Geolocation Area: ${areaText} (${radius}m) — Click to configure map area`
+                            : 'Configure Geolocation Area on Map';
                         const dept = row.department_name
                             ? escapeHtml(row.department_name)
                             : '<span class="text-slate-400">—</span>';
                         return `
             <tr>
+              <td class="text-center">
+                <input type="checkbox" class="user-row-check h-4 w-4 rounded border-slate-300 cursor-pointer" data-uid="${uidStr}" ${isChecked} />
+              </td>
               <td class="text-slate-500">${row.user_id}</td>
               <td class="font-medium">${escapeHtml(row.username)}</td>
               <td>${escapeHtml(row.email || '')}</td>
@@ -1203,6 +1261,7 @@ require_login();
                     }).join('');
                 }
 
+                bindRowSelectionEvents();
                 pageIndicator.textContent = `${currentPage} / ${totalPages || 1}`;
                 resultInfo.textContent = items.length
                     ? `Showing ${(page - 1) * pageSize + 1}–${(page - 1) * pageSize + items.length} of ${total} entries`
@@ -1212,11 +1271,134 @@ require_login();
                 updateSortHeaderStyles();
             } catch (e) {
                 tbody.innerHTML =
-                    `<tr><td colspan="10" class="text-center text-red-600 py-8">${e.message}</td></tr>`;
+                    `<tr><td colspan="11" class="text-center text-red-600 py-8">${e.message}</td></tr>`;
                 pageIndicator.textContent = '—';
                 resultInfo.textContent = '';
             }
         }
+
+        // Selection & Bulk Location Controls
+        const selectedUserIds = new Set();
+        const selectAllUsersEl = document.getElementById('selectAllUsers');
+        const selectedBulkBar = document.getElementById('selectedBulkBar');
+        const selectedCountLabel = document.getElementById('selectedCountLabel');
+        const stopSelectedGeoBtn = document.getElementById('stopSelectedGeoBtn');
+        const enableSelectedGeoBtn = document.getElementById('enableSelectedGeoBtn');
+        const clearSelectionBtn = document.getElementById('clearSelectionBtn');
+        const stopAllGeoBtn = document.getElementById('stopAllGeoBtn');
+        const enableAllGeoBtn = document.getElementById('enableAllGeoBtn');
+
+        function updateSelectionBarUI() {
+            const count = selectedUserIds.size;
+            if (count > 0) {
+                selectedBulkBar.classList.remove('hidden');
+                selectedCountLabel.textContent = `${count} user${count === 1 ? '' : 's'} selected`;
+            } else {
+                selectedBulkBar.classList.add('hidden');
+            }
+            const pageChecks = [...document.querySelectorAll('.user-row-check')];
+            if (selectAllUsersEl) {
+                selectAllUsersEl.checked = pageChecks.length > 0 && pageChecks.every(c => c.checked);
+            }
+        }
+
+        function bindRowSelectionEvents() {
+            document.querySelectorAll('.user-row-check').forEach(chk => {
+                chk.addEventListener('change', () => {
+                    const uid = chk.dataset.uid;
+                    if (!uid) return;
+                    if (chk.checked) selectedUserIds.add(uid);
+                    else selectedUserIds.delete(uid);
+                    updateSelectionBarUI();
+                });
+            });
+            updateSelectionBarUI();
+        }
+
+        if (selectAllUsersEl) {
+            selectAllUsersEl.addEventListener('change', () => {
+                const checked = selectAllUsersEl.checked;
+                document.querySelectorAll('.user-row-check').forEach(chk => {
+                    chk.checked = checked;
+                    const uid = chk.dataset.uid;
+                    if (!uid) return;
+                    if (checked) selectedUserIds.add(uid);
+                    else selectedUserIds.delete(uid);
+                });
+                updateSelectionBarUI();
+            });
+        }
+
+        if (clearSelectionBtn) {
+            clearSelectionBtn.addEventListener('click', () => {
+                selectedUserIds.clear();
+                document.querySelectorAll('.user-row-check').forEach(c => c.checked = false);
+                updateSelectionBarUI();
+            });
+        }
+
+        async function toggleUserLocation(id, state) {
+            try {
+                const fd = new FormData();
+                fd.append('action', 'toggle_location');
+                fd.append('id', id);
+                if (state !== undefined && state !== null) {
+                    fd.append('state', String(state));
+                }
+                const res = await fetch(`../api/user_management.php?action=toggle_location`, {
+                    method: 'POST',
+                    body: fd
+                });
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Failed to update location check');
+                await loadUsers();
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+        window.toggleUserLocation = toggleUserLocation;
+
+        async function bulkUpdateLocation(mode, newState) {
+            if (mode === 'all') {
+                const msg = newState === 0
+                    ? 'Stop geolocation checking before Time In for ALL users?'
+                    : 'Enable geolocation checking before Time In for ALL users?';
+                if (!confirm(msg)) return;
+            } else if (mode === 'selected') {
+                if (selectedUserIds.size === 0) return alert('Please select at least one user.');
+                const msg = newState === 0
+                    ? `Stop geolocation checking for ${selectedUserIds.size} selected user(s)?`
+                    : `Enable geolocation checking for ${selectedUserIds.size} selected user(s)?`;
+                if (!confirm(msg)) return;
+            }
+
+            try {
+                const fd = new FormData();
+                fd.append('action', 'bulk_location');
+                fd.append('mode', mode);
+                fd.append('track_location', String(newState));
+                if (mode === 'selected') {
+                    fd.append('user_ids', JSON.stringify([...selectedUserIds]));
+                }
+                const res = await fetch(`../api/user_management.php?action=bulk_location`, {
+                    method: 'POST',
+                    body: fd
+                });
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Bulk update failed');
+                if (mode === 'selected') {
+                    selectedUserIds.clear();
+                }
+                await loadUsers();
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        if (stopAllGeoBtn) stopAllGeoBtn.addEventListener('click', () => bulkUpdateLocation('all', 0));
+        if (enableAllGeoBtn) enableAllGeoBtn.addEventListener('click', () => bulkUpdateLocation('all', 1));
+        if (stopSelectedGeoBtn) stopSelectedGeoBtn.addEventListener('click', () => bulkUpdateLocation('selected', 0));
+        if (enableSelectedGeoBtn) enableSelectedGeoBtn.addEventListener('click', () => bulkUpdateLocation('selected', 1));
 
         // Actions
         async function editUser(id, initialTab = 'info') {

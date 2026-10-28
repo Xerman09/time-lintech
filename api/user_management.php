@@ -325,11 +325,19 @@ try {
             $stmt->close();
 
             $res['success'] = true;
+            // Count how many users in this branch currently have track_location = 1
+            $stmtGeo = $conn->prepare("SELECT COUNT(*) AS gc FROM users WHERE acc_no=? AND track_location=1");
+            $stmtGeo->bind_param('i', $branchId);
+            $stmtGeo->execute();
+            $geoEnabledCount = (int)($stmtGeo->get_result()->fetch_assoc()['gc'] ?? 0);
+            $stmtGeo->close();
+
             $res['data'] = [
-                'items' => $rows,
-                'page'  => $page,
-                'pages' => max(1, $pages),
-                'total' => $total
+                'items'             => $rows,
+                'page'              => $page,
+                'pages'             => max(1, $pages),
+                'total'             => $total,
+                'geo_enabled_count' => $geoEnabledCount
             ];
             break;
         }
@@ -695,13 +703,68 @@ try {
             $row = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if (!$row) throw new Exception('Not found.');
-            $newVal = ((int)($row['track_location'] ?? 0) === 1) ? 0 : 1;
+            if (isset($_POST['state']) && $_POST['state'] !== '') {
+                $newVal = ((int)$_POST['state'] === 1) ? 1 : 0;
+            } else {
+                $newVal = ((int)($row['track_location'] ?? 0) === 1) ? 0 : 1;
+            }
             $stmt = $conn->prepare("UPDATE users SET track_location=? WHERE user_id=? AND acc_no=?");
             $stmt->bind_param('isi', $newVal, $id, $branchId);
             $stmt->execute();
             $stmt->close();
             $res['success'] = true;
             $res['data'] = ['user_id' => $id, 'track_location' => $newVal];
+            break;
+        }
+
+        // --------- Bulk enable / stop geolocation checking (all or selected users) ---------
+        case 'bulk_location': {
+            $input = $_POST;
+            if (empty($input) && ($raw = file_get_contents('php://input'))) {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) $input = $decoded;
+            }
+
+            $mode     = strtolower(trim((string)($input['mode'] ?? 'all'))); // 'all' | 'selected'
+            $newState = !empty($input['track_location']) && (string)$input['track_location'] !== '0' ? 1 : 0;
+
+            if ($mode === 'selected') {
+                $rawIds = $input['user_ids'] ?? [];
+                if (is_string($rawIds)) {
+                    $dec = json_decode($rawIds, true);
+                    $rawIds = is_array($dec) ? $dec : array_filter(array_map('trim', explode(',', $rawIds)));
+                }
+                if (!is_array($rawIds) || empty($rawIds)) {
+                    throw new Exception('Please select at least one user.');
+                }
+                $cleanIds = array_values(array_filter(array_map('strval', $rawIds), fn($v) => $v !== '' && $v !== '0'));
+                if (empty($cleanIds)) {
+                    throw new Exception('No valid users selected.');
+                }
+
+                $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
+                $sql = "UPDATE users SET track_location=? WHERE acc_no=? AND user_id IN ($placeholders)";
+                $stmt = $conn->prepare($sql);
+                $types = 'ii' . str_repeat('s', count($cleanIds));
+                $params = array_merge([$newState, $branchId], $cleanIds);
+                $stmt->bind_param($types, ...$params);
+                $stmt->execute();
+                $affected = $stmt->affected_rows;
+                $stmt->close();
+            } else {
+                $stmt = $conn->prepare("UPDATE users SET track_location=? WHERE acc_no=?");
+                $stmt->bind_param('ii', $newState, $branchId);
+                $stmt->execute();
+                $affected = $stmt->affected_rows;
+                $stmt->close();
+            }
+
+            $res['success'] = true;
+            $res['data'] = [
+                'mode'           => $mode,
+                'track_location' => $newState,
+                'updated_count'  => $affected
+            ];
             break;
         }
 
