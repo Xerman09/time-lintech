@@ -1,9 +1,18 @@
 <?php
 require_once __DIR__ . '/modules/db_connect.php';
 
+$isCli = (php_sapi_name() === 'cli');
+$nl = $isCli ? PHP_EOL : "<br>\n";
+
 try {
+    // Delete the lock file so ensureDatabaseSchemaUpToDate() forces a fresh check
+    $lockFile = __DIR__ . '/uploads/.db_schema_version.lock';
+    if (is_file($lockFile)) {
+        @unlink($lockFile);
+    }
+
     $conn = getDatabaseConnection();
-    
+
     $queries = [
         "CREATE TABLE IF NOT EXISTS `calendar_schedules` (
             `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -14,7 +23,7 @@ try {
             `is_rest_day` TINYINT(1) DEFAULT 0,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )",
-        
+
         "CREATE TABLE IF NOT EXISTS `holidays` (
             `id` INT AUTO_INCREMENT PRIMARY KEY,
             `holiday_date` DATE NOT NULL,
@@ -23,7 +32,7 @@ try {
             `department_id` INT NULL,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )",
-        
+
         "CREATE TABLE IF NOT EXISTS `department_rules` (
             `department_id` INT PRIMARY KEY,
             `is_open_schedule` TINYINT(1) DEFAULT 0,
@@ -32,7 +41,7 @@ try {
             `overtime_end_time` TIME NULL,
             `max_overtime_hours` DECIMAL(5,2) DEFAULT 0.00
         )",
-        
+
         "CREATE TABLE IF NOT EXISTS `overtime_requests` (
             `id` INT AUTO_INCREMENT PRIMARY KEY,
             `user_id` INT NOT NULL,
@@ -40,7 +49,7 @@ try {
             `status` ENUM('Pending', 'Approved', 'Denied') DEFAULT 'Pending',
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )",
-        
+
         "CREATE TABLE IF NOT EXISTS `available_shifts` (
             `id` INT AUTO_INCREMENT PRIMARY KEY,
             `shift_name` VARCHAR(255) NOT NULL,
@@ -51,7 +60,7 @@ try {
             `department_id` INT NULL,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )",
-        
+
         "CREATE TABLE IF NOT EXISTS `shift_claims` (
             `id` INT AUTO_INCREMENT PRIMARY KEY,
             `available_shift_id` INT NOT NULL,
@@ -63,15 +72,47 @@ try {
 
     foreach ($queries as $query) {
         if ($conn->query($query) === TRUE) {
-            echo "Successfully ran query.<br>";
+            echo "Successfully ran table query.{$nl}";
         } else {
-            echo "Error running query: " . $conn->error . "<br>";
+            echo "Error running query: " . $conn->error . $nl;
         }
     }
-    
-    echo "<h2>Migration completed!</h2>";
+
+    // Ensure Geolocation columns on `users` and `attendance_shift`
+    $columnsToAdd = [
+        'users' => [
+            'track_location' => 'TINYINT(1) NOT NULL DEFAULT 0',
+            'geo_lat'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'geo_lng'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'geo_radius'     => 'INT NOT NULL DEFAULT 100',
+            'geo_address'    => 'VARCHAR(500) NULL DEFAULT NULL',
+        ],
+        'attendance_shift' => [
+            'time_in_lat'      => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'time_in_lng'      => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'time_in_accuracy' => 'DECIMAL(10, 2) NULL DEFAULT NULL',
+            'time_in_address'  => 'VARCHAR(500) NULL DEFAULT NULL',
+        ],
+    ];
+
+    foreach ($columnsToAdd as $table => $cols) {
+        foreach ($cols as $col => $def) {
+            $check = $conn->query("SHOW COLUMNS FROM `{$table}` LIKE '{$col}'");
+            if ($check && $check->num_rows === 0) {
+                if ($conn->query("ALTER TABLE `{$table}` ADD COLUMN `{$col}` {$def}") === TRUE) {
+                    echo "Added column `{$table}`.`{$col}`.{$nl}";
+                } else {
+                    echo "Error adding `{$table}`.`{$col}`: " . $conn->error . $nl;
+                }
+            } else {
+                echo "Column `{$table}`.`{$col}` already exists (skipped).{$nl}";
+            }
+        }
+    }
+
+    echo ($isCli ? "=== Migration completed! ===" : "<h2>Migration completed!</h2>") . $nl;
 
 } catch (Exception $e) {
-    echo "Connection failed: " . $e->getMessage();
+    echo "Connection failed: " . $e->getMessage() . $nl;
 }
 ?>

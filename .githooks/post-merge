@@ -1,0 +1,15 @@
+#!/bin/sh
+# Automatically run database migrations after `git pull`
+echo "Running automatic database migration after git pull..."
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+if command -v php >/dev/null 2>&1; then
+    php "$REPO_ROOT/database_migration_v2.php"
+elif [ -x "/c/xampp/php/php.exe" ]; then
+    "/c/xampp/php/php.exe" "$REPO_ROOT/database_migration_v2.php"
+elif [ -x "C:/xampp/php/php.exe" ]; then
+    "C:/xampp/php/php.exe" "$REPO_ROOT/database_migration_v2.php"
+else
+    echo "PHP CLI not found in PATH; database will auto-migrate on next web page load via modules/db_connect.php."
+fi
+

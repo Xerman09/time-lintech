@@ -6,6 +6,153 @@ require_once __DIR__ . '/../vendor/autoload.php';
 $dotenv = Dotenv\Dotenv::createImmutable(__DIR__ . '/../');
 $dotenv->safeLoad();
 
+/**
+ * Automatically applies schema updates whenever new code is pulled from GitHub.
+ * Uses a lightweight hash lock file so migrations only run once per code update.
+ */
+function ensureDatabaseSchemaUpToDate(mysqli $conn): void
+{
+    static $checkedInRequest = false;
+    if ($checkedInRequest) {
+        return;
+    }
+    $checkedInRequest = true;
+
+    $schemaVersion = '2026-10-29-geo-v2';
+    $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
+
+    // Fast path: if lock file already matches current version & DB name, skip
+    $dbName = $_ENV['DB_NAME'] ?? 'time';
+    $expectedToken = $dbName . ':' . $schemaVersion;
+    if (is_file($lockFile) && trim((string)@file_get_contents($lockFile)) === $expectedToken) {
+        return;
+    }
+
+    try {
+        // 1. Ensure core tables from v2 migration exist
+        $tableQueries = [
+            "CREATE TABLE IF NOT EXISTS `calendar_schedules` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `user_id` INT NOT NULL,
+                `schedule_date` DATE NOT NULL,
+                `start_time` TIME NOT NULL,
+                `end_time` TIME NOT NULL,
+                `is_rest_day` TINYINT(1) DEFAULT 0,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )",
+            "CREATE TABLE IF NOT EXISTS `holidays` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `holiday_date` DATE NOT NULL,
+                `holiday_name` VARCHAR(255) NOT NULL,
+                `type` ENUM('Regular', 'Working') NOT NULL,
+                `department_id` INT NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )",
+            "CREATE TABLE IF NOT EXISTS `department_rules` (
+                `department_id` INT PRIMARY KEY,
+                `is_open_schedule` TINYINT(1) DEFAULT 0,
+                `overtime_allowed` TINYINT(1) DEFAULT 0,
+                `overtime_start_time` TIME NULL,
+                `overtime_end_time` TIME NULL,
+                `max_overtime_hours` DECIMAL(5,2) DEFAULT 0.00
+            )",
+            "CREATE TABLE IF NOT EXISTS `overtime_requests` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `user_id` INT NOT NULL,
+                `date` DATE NOT NULL,
+                `status` ENUM('Pending', 'Approved', 'Denied') DEFAULT 'Pending',
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )",
+            "CREATE TABLE IF NOT EXISTS `available_shifts` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `shift_name` VARCHAR(255) NOT NULL,
+                `schedule_date` DATE NOT NULL,
+                `start_time` TIME NOT NULL,
+                `end_time` TIME NOT NULL,
+                `max_users` INT NULL COMMENT 'NULL means no limitation',
+                `department_id` INT NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )",
+            "CREATE TABLE IF NOT EXISTS `shift_claims` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `available_shift_id` INT NOT NULL,
+                `user_id` INT NOT NULL,
+                `status` ENUM('Claimed', 'Assigned') DEFAULT 'Claimed',
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )"
+        ];
+
+        foreach ($tableQueries as $q) {
+            try {
+                @$conn->query($q);
+            } catch (\Throwable $ignored) {
+            }
+        }
+
+        // 2. Ensure column type fixes
+        $alterModifyQueries = [
+            "ALTER TABLE `users` MODIFY `created_by` VARCHAR(50) NULL",
+            "ALTER TABLE `attendance_shift` MODIFY `user_id` VARCHAR(20) NOT NULL",
+            "ALTER TABLE `attendance_shift` MODIFY `created_by` VARCHAR(20) NULL",
+            "ALTER TABLE `attendance_shift` MODIFY `updated_by` VARCHAR(20) NULL",
+            "ALTER TABLE `user_weekly_schedule` MODIFY `user_id` VARCHAR(20) NOT NULL",
+            "ALTER TABLE `departments` MODIFY `created_by` VARCHAR(50) NULL",
+            "ALTER TABLE `departments` MODIFY `updated_by` VARCHAR(50) NULL",
+            "ALTER TABLE `departments` MODIFY `deleted_by` VARCHAR(50) NULL",
+        ];
+        foreach ($alterModifyQueries as $q) {
+            try {
+                @$conn->query($q);
+            } catch (\Throwable $ignored) {
+            }
+        }
+
+        // 3. Ensure Geolocation Area columns on `users`
+        $userColumns = [
+            'track_location' => 'TINYINT(1) NOT NULL DEFAULT 0',
+            'geo_lat'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'geo_lng'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'geo_radius'     => 'INT NOT NULL DEFAULT 100',
+            'geo_address'    => 'VARCHAR(500) NULL DEFAULT NULL',
+        ];
+        foreach ($userColumns as $col => $def) {
+            try {
+                $check = $conn->query("SHOW COLUMNS FROM `users` LIKE '{$col}'");
+                if ($check && $check->num_rows === 0) {
+                    $conn->query("ALTER TABLE `users` ADD COLUMN `{$col}` {$def}");
+                }
+            } catch (\Throwable $ignored) {
+            }
+        }
+
+        // 4. Ensure Time-In GPS columns on `attendance_shift`
+        $shiftColumns = [
+            'time_in_lat'      => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'time_in_lng'      => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'time_in_accuracy' => 'DECIMAL(10, 2) NULL DEFAULT NULL',
+            'time_in_address'  => 'VARCHAR(500) NULL DEFAULT NULL',
+        ];
+        foreach ($shiftColumns as $col => $def) {
+            try {
+                $check = $conn->query("SHOW COLUMNS FROM `attendance_shift` LIKE '{$col}'");
+                if ($check && $check->num_rows === 0) {
+                    $conn->query("ALTER TABLE `attendance_shift` ADD COLUMN `{$col}` {$def}");
+                }
+            } catch (\Throwable $ignored) {
+            }
+        }
+
+        // Write version lock file so subsequent requests are instant
+        $lockDir = dirname($lockFile);
+        if (!is_dir($lockDir)) {
+            @mkdir($lockDir, 0775, true);
+        }
+        @file_put_contents($lockFile, $expectedToken);
+    } catch (\Throwable $ignored) {
+        // Never block app connection if migration check encounters a non-fatal issue
+    }
+}
+
 function getDatabaseConnection() {
     $host = $_ENV['DB_HOST'] ?? 'localhost';
     $user = $_ENV['DB_USER'] ?? 'root';
@@ -17,5 +164,8 @@ function getDatabaseConnection() {
     if ($conn->connect_error) {
         throw new Exception("Connection failed: " . $conn->connect_error);
     }
+
+    ensureDatabaseSchemaUpToDate($conn);
+
     return $conn;
 }

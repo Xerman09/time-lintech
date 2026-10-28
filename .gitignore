@@ -1,2 +1,3 @@
 .env
 modules/.env
+uploads/.db_schema_version.lock
