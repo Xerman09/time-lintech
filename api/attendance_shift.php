@@ -98,20 +98,25 @@ function rowToDto(?array $row): ?array
 {
     if (!$row) return null;
     return [
-        'id'           => (int)$row['id'],
-        'branch_id'    => (int)$row['branch_id'],
-        'user_id'      => (string)$row['user_id'],
-        'work_date'    => $row['work_date'],
-        'time_in'      => $row['time_in'],
-        'break_in'     => $row['break_in'],
-        'break_out'    => $row['break_out'],
-        'time_out'     => $row['time_out'],
+        'id'               => (int)$row['id'],
+        'branch_id'        => (int)$row['branch_id'],
+        'user_id'          => (string)$row['user_id'],
+        'work_date'        => $row['work_date'],
+        'time_in'          => $row['time_in'],
+        'break_in'         => $row['break_in'],
+        'break_out'        => $row['break_out'],
+        'time_out'         => $row['time_out'],
+
+        'time_in_lat'      => isset($row['time_in_lat']) && $row['time_in_lat'] !== null ? (float)$row['time_in_lat'] : null,
+        'time_in_lng'      => isset($row['time_in_lng']) && $row['time_in_lng'] !== null ? (float)$row['time_in_lng'] : null,
+        'time_in_accuracy' => isset($row['time_in_accuracy']) && $row['time_in_accuracy'] !== null ? (float)$row['time_in_accuracy'] : null,
+        'time_in_address'  => $row['time_in_address'] ?? null,
 
         // epoch (seconds) in the server tz context
-        'time_in_ts'   => tsOrNull($row['time_in']),
-        'break_in_ts'  => tsOrNull($row['break_in']),
-        'break_out_ts' => tsOrNull($row['break_out']),
-        'time_out_ts'  => tsOrNull($row['time_out']),
+        'time_in_ts'       => tsOrNull($row['time_in']),
+        'break_in_ts'      => tsOrNull($row['break_in']),
+        'break_out_ts'     => tsOrNull($row['break_out']),
+        'time_out_ts'      => tsOrNull($row['time_out']),
     ];
 }
 
@@ -132,6 +137,49 @@ function computeWorkedSeconds(?array $row, ?int $nowTs = null): int
         if ($bo > $bi) $breakDur = $bo - $bi;
     }
     return max(0, $base - $breakDur);
+}
+
+/** Haversine distance in meters between two lat/lng points */
+function computeDistanceMeters(float $lat1, float $lng1, float $lat2, float $lng2): float
+{
+    $earthRadius = 6371000.0; // meters
+    $dLat = deg2rad($lat2 - $lat1);
+    $dLng = deg2rad($lng2 - $lng1);
+    $a = sin($dLat / 2) * sin($dLat / 2)
+       + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
+       * sin($dLng / 2) * sin($dLng / 2);
+    $c = 2 * atan2(sqrt($a), sqrt(max(0.0, 1.0 - $a)));
+    return $earthRadius * $c;
+}
+
+/** Fetch user's geolocation area configuration */
+function getUserGeoConfig(mysqli $conn, int $branchId, string $userId): array
+{
+    $default = [
+        'track_location' => 0,
+        'geo_lat'        => null,
+        'geo_lng'        => null,
+        'geo_radius'     => 100,
+        'geo_address'    => null,
+    ];
+    try {
+        $stmt = $conn->prepare("SELECT track_location, geo_lat, geo_lng, geo_radius, geo_address FROM users WHERE user_id=? AND acc_no=? LIMIT 1");
+        if (!$stmt) return $default;
+        $stmt->bind_param('si', $userId, $branchId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if (!$row) return $default;
+        return [
+            'track_location' => (int)($row['track_location'] ?? 0) === 1 ? 1 : 0,
+            'geo_lat'        => isset($row['geo_lat']) && $row['geo_lat'] !== null ? (float)$row['geo_lat'] : null,
+            'geo_lng'        => isset($row['geo_lng']) && $row['geo_lng'] !== null ? (float)$row['geo_lng'] : null,
+            'geo_radius'     => max(10, (int)($row['geo_radius'] ?? 100)),
+            'geo_address'    => $row['geo_address'] ?? null,
+        ];
+    } catch (\Throwable $e) {
+        return $default;
+    }
 }
 
 /** Get/create today's row */
@@ -171,10 +219,47 @@ try {
     $conn->set_charset('utf8mb4');
 
     // Auto-fix local database schemas if they haven't been updated yet
-    @$conn->query("ALTER TABLE attendance_shift MODIFY user_id VARCHAR(20) NOT NULL");
-    @$conn->query("ALTER TABLE attendance_shift MODIFY created_by VARCHAR(20) NULL");
-    @$conn->query("ALTER TABLE attendance_shift MODIFY updated_by VARCHAR(20) NULL");
-    @$conn->query("ALTER TABLE user_weekly_schedule MODIFY user_id VARCHAR(20) NOT NULL");
+    try {
+        @$conn->query("ALTER TABLE attendance_shift MODIFY user_id VARCHAR(20) NOT NULL");
+        @$conn->query("ALTER TABLE attendance_shift MODIFY created_by VARCHAR(20) NULL");
+        @$conn->query("ALTER TABLE attendance_shift MODIFY updated_by VARCHAR(20) NULL");
+        @$conn->query("ALTER TABLE user_weekly_schedule MODIFY user_id VARCHAR(20) NOT NULL");
+    } catch (\Throwable $ignored) {
+    }
+
+    // Ensure geolocation columns exist on users and attendance_shift
+    $userGeoCols = [
+        'track_location' => 'TINYINT(1) NOT NULL DEFAULT 0',
+        'geo_lat'        => 'DECIMAL(10, 7) NULL',
+        'geo_lng'        => 'DECIMAL(10, 7) NULL',
+        'geo_radius'     => 'INT NOT NULL DEFAULT 100',
+        'geo_address'    => 'VARCHAR(500) NULL',
+    ];
+    foreach ($userGeoCols as $colName => $colDef) {
+        try {
+            $c = $conn->query("SHOW COLUMNS FROM `users` LIKE '{$colName}'");
+            if ($c && $c->num_rows === 0) {
+                $conn->query("ALTER TABLE `users` ADD COLUMN `{$colName}` {$colDef}");
+            }
+        } catch (\Throwable $ignored) {
+        }
+    }
+
+    $geoCols = [
+        'time_in_lat'      => 'DECIMAL(10, 7) NULL',
+        'time_in_lng'      => 'DECIMAL(10, 7) NULL',
+        'time_in_accuracy' => 'DECIMAL(10, 2) NULL',
+        'time_in_address'  => 'VARCHAR(500) NULL',
+    ];
+    foreach ($geoCols as $colName => $colDef) {
+        try {
+            $c = $conn->query("SHOW COLUMNS FROM `attendance_shift` LIKE '{$colName}'");
+            if ($c && $c->num_rows === 0) {
+                $conn->query("ALTER TABLE `attendance_shift` ADD COLUMN `{$colName}` {$colDef}");
+            }
+        } catch (\Throwable $ignored) {
+        }
+    }
 
     // get branch from session FIRST
     $branchIdSess = (int)($_SESSION['acc_no'] ?? 0);
@@ -193,6 +278,9 @@ try {
     $action = $_GET['action'] ?? $_POST['action'] ?? '';
     if (!$action) throw new Exception('Action required.');
 
+    $geoConfig = getUserGeoConfig($conn, $branchId, $userId);
+    $trackLocation = $geoConfig['track_location'];
+
     switch ($action) {
         case 'status': {
             $row = getTodayRow($conn, $branchId, $userId, true);
@@ -201,12 +289,14 @@ try {
 
             $response['success'] = true;
             $response['data'] = [
-                'tz_name'     => $tzMeta['name'],
-                'tz_offset'   => $tzMeta['offset_min'], // minutes
-                'server_time' => $nowEpoch,
-                'today'       => todayLocal(),
-                'record'      => rowToDto($row),
-                'worked_sec'  => $worked,
+                'tz_name'        => $tzMeta['name'],
+                'tz_offset'      => $tzMeta['offset_min'], // minutes
+                'server_time'    => $nowEpoch,
+                'today'          => todayLocal(),
+                'track_location' => $trackLocation,
+                'geo_config'     => $geoConfig,
+                'record'         => rowToDto($row),
+                'worked_sec'     => $worked,
             ];
             break;
         }
@@ -248,11 +338,42 @@ try {
             if ($type === 'time_in') {
                 if ($ti) throw new Exception('Already tagged Time In.');
                 if ($to) throw new Exception('Already finished the shift.');
+
+                $rawLat  = $_POST['latitude']  ?? $_GET['latitude']  ?? null;
+                $rawLng  = $_POST['longitude'] ?? $_GET['longitude'] ?? null;
+                $rawAcc  = $_POST['accuracy']  ?? $_GET['accuracy']  ?? null;
+                $rawAddr = $_POST['address']   ?? $_GET['address']   ?? null;
+
+                $lat  = ($rawLat !== null && $rawLat !== '' && is_numeric($rawLat)) ? (float)$rawLat : null;
+                $lng  = ($rawLng !== null && $rawLng !== '' && is_numeric($rawLng)) ? (float)$rawLng : null;
+                $acc  = ($rawAcc !== null && $rawAcc !== '' && is_numeric($rawAcc)) ? (float)$rawAcc : null;
+                $addr = ($rawAddr !== null && trim((string)$rawAddr) !== '') ? mb_substr(trim((string)$rawAddr), 0, 500) : null;
+
+                if ($trackLocation === 1) {
+                    if ($lat === null || $lng === null || $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
+                        throw new Exception('Geolocation tracking is required before you can Time In. Please track your location first.');
+                    }
+
+                    if ($geoConfig['geo_lat'] !== null && $geoConfig['geo_lng'] !== null) {
+                        $dist = computeDistanceMeters($lat, $lng, (float)$geoConfig['geo_lat'], (float)$geoConfig['geo_lng']);
+                        $allowedRadius = max(10, (int)$geoConfig['geo_radius']);
+                        if ($dist > $allowedRadius) {
+                            $targetLabel = $geoConfig['geo_address'] ?: ($geoConfig['geo_lat'] . ', ' . $geoConfig['geo_lng']);
+                            throw new Exception(sprintf(
+                                'Outside allowed Time-In area. You are %dm away from "%s" (allowed radius: %dm).',
+                                (int)round($dist),
+                                $targetLabel,
+                                $allowedRadius
+                            ));
+                        }
+                    }
+                }
+
                 $stmt = $conn->prepare("UPDATE attendance_shift
-                    SET time_in=?, updated_at=NOW(), updated_by=?
+                    SET time_in=?, time_in_lat=?, time_in_lng=?, time_in_accuracy=?, time_in_address=?, updated_at=NOW(), updated_by=?
                     WHERE id=? LIMIT 1");
                 if (!$stmt) throw new Exception('Prepare failed (time_in): ' . $conn->error);
-                $stmt->bind_param('ssi', $now, $userId, $row['id']);
+                $stmt->bind_param('sdddssi', $now, $lat, $lng, $acc, $addr, $userId, $row['id']);
                 $stmt->execute();
                 $stmt->close();
             }
@@ -313,12 +434,14 @@ try {
 
             $response['success'] = true;
             $response['data'] = [
-                'tz_name'     => $tzMeta['name'],
-                'tz_offset'   => $tzMeta['offset_min'],
-                'server_time' => time(),
-                'today'       => todayLocal(),
-                'record'      => rowToDto($row),
-                'worked_sec'  => $worked,
+                'tz_name'        => $tzMeta['name'],
+                'tz_offset'      => $tzMeta['offset_min'],
+                'server_time'    => time(),
+                'today'          => todayLocal(),
+                'track_location' => $trackLocation,
+                'geo_config'     => $geoConfig,
+                'record'         => rowToDto($row),
+                'worked_sec'     => $worked,
             ];
             break;
         }

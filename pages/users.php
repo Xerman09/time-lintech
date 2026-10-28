@@ -18,6 +18,8 @@ require_login();
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <style>
         .main-body {
@@ -91,6 +93,10 @@ require_login();
             border-radius: 999px;
             padding: 3px 10px;
             font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
         }
 
         .badge-active {
@@ -103,6 +109,16 @@ require_login();
             color: #991b1b;
         }
 
+        .badge-geo-on {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .badge-geo-off {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
         .icon-btn {
             display: inline-flex;
             align-items: center;
@@ -110,6 +126,7 @@ require_login();
             width: 38px;
             height: 38px;
             border-radius: 50%;
+            transition: transform .12s ease, box-shadow .12s ease;
         }
 
         .icon-btn:hover {
@@ -200,6 +217,14 @@ require_login();
         .tab-icon {
             margin-right: 0.35rem;
         }
+
+        #geoMap {
+            width: 100%;
+            height: 280px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            z-index: 1;
+        }
     </style>
 </head>
 
@@ -271,12 +296,17 @@ require_login();
                                                     Status <span class="sort-arrow"><i class="fa fa-sort"></i></span>
                                                 </span>
                                             </th>
-                                            <th class="w-44 text-center">Actions</th>
+                                            <th class="w-44">
+                                                <span id="sort-track_location" class="sort-btn">
+                                                    Geolocation Area <span class="sort-arrow"><i class="fa fa-sort"></i></span>
+                                                </span>
+                                            </th>
+                                            <th class="w-52 text-center">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody id="usersTbody">
                                         <tr>
-                                            <td colspan="9" class="text-center text-slate-500 py-8">Loading…</td>
+                                            <td colspan="10" class="text-center text-slate-500 py-8">Loading…</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -304,8 +334,8 @@ require_login();
     <!-- Modal -->
     <div id="userModal" class="fixed inset-0 z-50 hidden">
         <div id="modalBackdrop" class="absolute inset-0 modal-backdrop"></div>
-        <div class="absolute inset-0 flex items-start md:items-center justify-center p-4 md:p-6">
-            <div id="modalPanel" class="w-full max-w-3xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 modal-enter">
+        <div class="absolute inset-0 flex items-start md:items-center justify-center p-4 md:p-6 overflow-y-auto">
+            <div id="modalPanel" class="w-full max-w-3xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 modal-enter my-auto">
                 <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                     <h3 id="modalTitle" class="text-lg font-semibold">Add User</h3>
                     <button id="closeModalBtn" class="text-slate-500 hover:text-slate-700 p-2">
@@ -323,6 +353,9 @@ require_login();
                         </button>
                         <button type="button" class="tab-btn" data-tab="schedule">
                             <i class="fa fa-calendar-days tab-icon"></i> Schedule
+                        </button>
+                        <button type="button" class="tab-btn" data-tab="location">
+                            <i class="fa fa-location-dot tab-icon"></i> Geolocation Area
                         </button>
                     </div>
 
@@ -381,6 +414,19 @@ require_login();
                                     <option value="1">Active</option>
                                     <option value="0">Inactive</option>
                                 </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm mb-1">Time-In Geolocation</label>
+                                <button type="button" id="openGeoTabBtn" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-sm font-medium transition-colors hover:border-indigo-300">
+                                    <span class="flex items-center gap-2 truncate">
+                                        <i id="infoGeoIcon" class="fa fa-location-dot text-slate-400"></i>
+                                        <span id="infoGeoSummary" class="truncate">Configure Area</span>
+                                    </span>
+                                    <span id="infoGeoBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-semibold shrink-0">Off</span>
+                                </button>
+                                <p class="text-xs text-slate-500 mt-1">
+                                    Click to select which area the user must be in to Time In.
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -504,6 +550,79 @@ require_login();
                         </div>
                     </div>
 
+                    <!-- Tab: Geolocation Area -->
+                    <div id="tab-location" class="space-y-4 hidden">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                            <div>
+                                <h4 class="font-semibold text-sm text-slate-800">Require Geolocation Area Before Time In</h4>
+                                <p class="text-xs text-slate-500">
+                                    When enabled, the user must be within the selected map area &amp; radius to Time In.
+                                </p>
+                            </div>
+                            <div>
+                                <input type="hidden" id="trackLocation" value="0" />
+                                <button type="button" id="trackLocationBtn" class="px-4 py-2 rounded-xl border text-sm font-semibold transition-colors flex items-center gap-2">
+                                    <i id="trackLocationIcon" class="fa fa-location-dot"></i>
+                                    <span id="trackLocationLabel">Track Location: OFF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Search / Current GPS bar -->
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <div class="relative flex-1">
+                                <input type="text" id="geoSearchInput" class="input pl-9 !py-2 text-sm" placeholder="Search address, building, or city to locate on map..." />
+                                <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            </div>
+                            <button type="button" id="geoSearchBtn" class="btn btn-light !py-2 text-sm">
+                                Search Area
+                            </button>
+                            <button type="button" id="geoMyLocBtn" class="btn btn-light !py-2 text-sm inline-flex items-center justify-center gap-1.5" title="Center map on your current GPS location">
+                                <i class="fa fa-location-crosshairs text-indigo-600"></i> My Location
+                            </button>
+                        </div>
+
+                        <!-- Map -->
+                        <div>
+                            <div id="geoMap"></div>
+                            <p class="text-xs text-slate-500 mt-1.5">
+                                <i class="fa fa-circle-info text-indigo-500 mr-1"></i>
+                                Click anywhere on the map or drag the pin to select the allowed Time-In area. The blue circle shows the allowed radius.
+                            </p>
+                        </div>
+
+                        <!-- Area details & Radius -->
+                        <div class="grid md:grid-cols-12 gap-3">
+                            <div class="md:col-span-6">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Selected Area Name / Address</label>
+                                <input type="text" id="geoAddress" class="input !py-2 text-sm" placeholder="e.g., Main Office, Chicago IL" />
+                            </div>
+                            <div class="md:col-span-3">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Latitude</label>
+                                <input type="number" step="any" id="geoLat" class="input !py-2 text-sm" placeholder="e.g. 41.8781" />
+                            </div>
+                            <div class="md:col-span-3">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Longitude</label>
+                                <input type="number" step="any" id="geoLng" class="input !py-2 text-sm" placeholder="e.g. -87.6298" />
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-semibold text-slate-600 whitespace-nowrap">Allowed Radius (meters):</label>
+                                <input type="number" id="geoRadius" min="10" max="50000" step="10" value="100" class="input !py-1.5 !px-3 w-28 text-sm font-semibold" />
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-xs text-slate-400 mr-1">Presets:</span>
+                                <button type="button" class="radius-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200" data-radius="50">50m</button>
+                                <button type="button" class="radius-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200" data-radius="100">100m</button>
+                                <button type="button" class="radius-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200" data-radius="250">250m</button>
+                                <button type="button" class="radius-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200" data-radius="500">500m</button>
+                                <button type="button" class="radius-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200" data-radius="1000">1km</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="pt-4 grid grid-cols-2 gap-3">
                         <button type="submit" class="btn btn-primary">Save</button>
                         <button type="button" id="resetBtn" class="btn btn-light">Reset</button>
@@ -538,7 +657,8 @@ require_login();
         const hdrEmail = document.getElementById('sort-email');
         const hdrDept = document.getElementById('sort-dept_name');
         const hdrStatus = document.getElementById('sort-status');
-        const allHdrs = [hdrId, hdrUsername, hdrEmail, hdrDept, hdrStatus];
+        const hdrGeo = document.getElementById('sort-track_location');
+        const allHdrs = [hdrId, hdrUsername, hdrEmail, hdrDept, hdrStatus, hdrGeo];
 
         // Modal + form
         const modal = document.getElementById('userModal');
@@ -558,15 +678,240 @@ require_login();
         const middleName = document.getElementById('middleName');
         const departmentId = document.getElementById('departmentId');
         const status = document.getElementById('status');
+
+        // Geolocation elements
+        const trackLocation = document.getElementById('trackLocation');
+        const trackLocationBtn = document.getElementById('trackLocationBtn');
+        const trackLocationIcon = document.getElementById('trackLocationIcon');
+        const trackLocationLabel = document.getElementById('trackLocationLabel');
+        const openGeoTabBtn = document.getElementById('openGeoTabBtn');
+        const infoGeoIcon = document.getElementById('infoGeoIcon');
+        const infoGeoSummary = document.getElementById('infoGeoSummary');
+        const infoGeoBadge = document.getElementById('infoGeoBadge');
+
+        const geoSearchInput = document.getElementById('geoSearchInput');
+        const geoSearchBtn = document.getElementById('geoSearchBtn');
+        const geoMyLocBtn = document.getElementById('geoMyLocBtn');
+        const geoAddress = document.getElementById('geoAddress');
+        const geoLat = document.getElementById('geoLat');
+        const geoLng = document.getElementById('geoLng');
+        const geoRadius = document.getElementById('geoRadius');
+        const radiusPresets = document.querySelectorAll('.radius-preset');
+
         const resetBtn = document.getElementById('resetBtn');
         const togglePwd = document.getElementById('togglePwd');
         const pwdReq = document.getElementById('pwdReq');
         const pwdHint = document.getElementById('pwdHint');
 
+        // Default map coordinates (Chicago, IL / configurable)
+        const DEFAULT_LAT = 41.878113;
+        const DEFAULT_LNG = -87.629799;
+
+        let geoMap = null;
+        let geoMarker = null;
+        let geoCircle = null;
+
+        function initGeoMap() {
+            if (geoMap) return;
+            geoMap = L.map('geoMap', { zoomControl: true }).setView([DEFAULT_LAT, DEFAULT_LNG], 15);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(geoMap);
+
+            geoMarker = L.marker([DEFAULT_LAT, DEFAULT_LNG], { draggable: true }).addTo(geoMap);
+            geoCircle = L.circle([DEFAULT_LAT, DEFAULT_LNG], {
+                radius: Number(geoRadius.value || 100),
+                color: '#4f46e5',
+                fillColor: '#6366f1',
+                fillOpacity: 0.18,
+                weight: 2
+            }).addTo(geoMap);
+
+            geoMap.on('click', (e) => {
+                setGeoPin(e.latlng.lat, e.latlng.lng, true, true);
+            });
+
+            geoMarker.on('dragend', () => {
+                const pos = geoMarker.getLatLng();
+                setGeoPin(pos.lat, pos.lng, false, true);
+            });
+        }
+
+        async function reverseGeocodeArea(lat, lng) {
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=17&addressdetails=1`, {
+                    headers: { 'Accept-Language': 'en' }
+                });
+                if (!res.ok) return;
+                const j = await res.json();
+                if (j && j.display_name) {
+                    geoAddress.value = j.display_name;
+                    updateInfoGeoSummary();
+                }
+            } catch (e) {
+                console.warn('Reverse geocode error:', e);
+            }
+        }
+
+        function setGeoPin(lat, lng, pan = true, fetchAddress = false) {
+            initGeoMap();
+            const nLat = Number(lat);
+            const nLng = Number(lng);
+            if (isNaN(nLat) || isNaN(nLng)) return;
+
+            geoLat.value = nLat.toFixed(6);
+            geoLng.value = nLng.toFixed(6);
+            geoMarker.setLatLng([nLat, nLng]);
+            geoCircle.setLatLng([nLat, nLng]);
+            geoCircle.setRadius(Number(geoRadius.value || 100));
+
+            if (pan) {
+                geoMap.setView([nLat, nLng], Math.max(geoMap.getZoom(), 15));
+            }
+            if (fetchAddress) {
+                reverseGeocodeArea(nLat, nLng);
+            }
+            updateInfoGeoSummary();
+        }
+
+        function updateInfoGeoSummary() {
+            const isOn = trackLocation.value === '1';
+            const r = Number(geoRadius.value || 100);
+            const addr = geoAddress.value.trim();
+            const hasCoords = geoLat.value !== '' && geoLng.value !== '';
+
+            if (isOn) {
+                trackLocationBtn.className = 'px-4 py-2 rounded-xl border border-indigo-300 bg-indigo-600 text-white text-sm font-semibold transition-colors flex items-center gap-2 shadow-sm';
+                trackLocationIcon.className = 'fa fa-location-dot text-white';
+                trackLocationLabel.textContent = 'Track Location: ON';
+
+                infoGeoIcon.className = 'fa fa-location-dot text-indigo-600';
+                infoGeoSummary.textContent = addr ? addr : (hasCoords ? `${Number(geoLat.value).toFixed(4)}, ${Number(geoLng.value).toFixed(4)}` : 'Select Area on Map');
+                infoGeoBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-indigo-600 text-white font-semibold shrink-0';
+                infoGeoBadge.textContent = `${r}m`;
+            } else {
+                trackLocationBtn.className = 'px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold transition-colors flex items-center gap-2';
+                trackLocationIcon.className = 'fa fa-location-dot text-slate-400';
+                trackLocationLabel.textContent = 'Track Location: OFF';
+
+                infoGeoIcon.className = 'fa fa-location-dot text-slate-400';
+                infoGeoSummary.textContent = addr ? addr : 'Configure Area';
+                infoGeoBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-semibold shrink-0';
+                infoGeoBadge.textContent = 'Off';
+            }
+        }
+
+        function setTrackLocationUI(enabled) {
+            const isOn = Number(enabled) === 1;
+            trackLocation.value = isOn ? '1' : '0';
+            if (isOn && (geoLat.value === '' || geoLng.value === '')) {
+                setGeoPin(DEFAULT_LAT, DEFAULT_LNG, true, true);
+            }
+            updateInfoGeoSummary();
+        }
+
+        trackLocationBtn.addEventListener('click', () => {
+            const next = trackLocation.value === '1' ? 0 : 1;
+            setTrackLocationUI(next);
+        });
+
+        openGeoTabBtn.addEventListener('click', () => {
+            activateTab('location');
+        });
+
+        geoRadius.addEventListener('input', () => {
+            const r = Math.max(10, Number(geoRadius.value || 100));
+            if (geoCircle) geoCircle.setRadius(r);
+            updateInfoGeoSummary();
+        });
+
+        geoAddress.addEventListener('input', updateInfoGeoSummary);
+
+        [geoLat, geoLng].forEach(inp => {
+            inp.addEventListener('change', () => {
+                const lat = parseFloat(geoLat.value);
+                const lng = parseFloat(geoLng.value);
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    setGeoPin(lat, lng, true, false);
+                }
+            });
+        });
+
+        radiusPresets.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const r = Number(btn.dataset.radius || 100);
+                geoRadius.value = String(r);
+                if (geoCircle) geoCircle.setRadius(r);
+                updateInfoGeoSummary();
+            });
+        });
+
+        async function searchLocationOnMap() {
+            const q = geoSearchInput.value.trim();
+            if (!q) return;
+            geoSearchBtn.disabled = true;
+            geoSearchBtn.textContent = 'Searching…';
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`, {
+                    headers: { 'Accept-Language': 'en' }
+                });
+                const list = await res.json();
+                if (!Array.isArray(list) || !list.length) {
+                    alert('No matching location found. Try a more specific address or city.');
+                    return;
+                }
+                const hit = list[0];
+                const lat = parseFloat(hit.lat);
+                const lng = parseFloat(hit.lon);
+                geoAddress.value = hit.display_name || q;
+                setGeoPin(lat, lng, true, false);
+                if (trackLocation.value !== '1') {
+                    setTrackLocationUI(1);
+                }
+            } catch (e) {
+                alert('Failed to search location.');
+            } finally {
+                geoSearchBtn.disabled = false;
+                geoSearchBtn.textContent = 'Search Area';
+            }
+        }
+
+        geoSearchBtn.addEventListener('click', searchLocationOnMap);
+        geoSearchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchLocationOnMap();
+            }
+        });
+
+        geoMyLocBtn.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                alert('Geolocation is not supported by your browser.');
+                return;
+            }
+            geoMyLocBtn.disabled = true;
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    geoMyLocBtn.disabled = false;
+                    setGeoPin(pos.coords.latitude, pos.coords.longitude, true, true);
+                    if (trackLocation.value !== '1') {
+                        setTrackLocationUI(1);
+                    }
+                },
+                (err) => {
+                    geoMyLocBtn.disabled = false;
+                    alert('Could not get your current location: ' + (err.message || 'Permission denied'));
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+
         // Tabs
         const tabButtons = document.querySelectorAll('.tab-btn');
         const tabInfo = document.getElementById('tab-info');
         const tabSchedule = document.getElementById('tab-schedule');
+        const tabLocation = document.getElementById('tab-location');
 
         function activateTab(name) {
             tabButtons.forEach(btn => {
@@ -575,6 +920,19 @@ require_login();
             });
             tabInfo.classList.toggle('hidden', name !== 'info');
             tabSchedule.classList.toggle('hidden', name !== 'schedule');
+            tabLocation.classList.toggle('hidden', name !== 'location');
+
+            if (name === 'location') {
+                initGeoMap();
+                setTimeout(() => {
+                    geoMap.invalidateSize();
+                    const lat = parseFloat(geoLat.value);
+                    const lng = parseFloat(geoLng.value);
+                    if (!isNaN(lat) && !isNaN(lng)) {
+                        geoMap.setView([lat, lng], Math.max(geoMap.getZoom(), 15));
+                    }
+                }, 150);
+            }
         }
 
         tabButtons.forEach(btn => {
@@ -664,15 +1022,20 @@ require_login();
             middleName.value = '';
             departmentId.value = '';
             status.value = '1';
+            geoSearchInput.value = '';
+            geoAddress.value = '';
+            geoLat.value = '';
+            geoLng.value = '';
+            geoRadius.value = '100';
+            setTrackLocationUI(0);
             pwdReq.classList.remove('hidden');
             clearScheduleForm();
             activateTab('info');
             username.focus();
         }
 
-        function openModal(titleText) {
+        function openModal(titleText, initialTab = 'info') {
             modalTitle.textContent = titleText;
-            activateTab('info');
             modal.classList.remove('hidden');
             modalPanel.classList.remove('modal-exit', 'modal-exit-active');
             modalPanel.classList.add('modal-enter');
@@ -681,6 +1044,7 @@ require_login();
             const isEdit = !!userId.value;
             pwdReq.classList.toggle('hidden', isEdit);
             pwdHint.textContent = isEdit ? 'Leave blank to keep current password.' : 'Required for new users.';
+            activateTab(initialTab);
         }
 
         function closeModal() {
@@ -698,7 +1062,7 @@ require_login();
         });
         addBtn.addEventListener('click', () => {
             resetForm();
-            openModal('Add User');
+            openModal('Add User', 'info');
         });
         togglePwd.addEventListener('click', () => {
             const isPw = password.getAttribute('type') === 'password';
@@ -719,17 +1083,19 @@ require_login();
         }
 
         function updateSortHeaderStyles() {
-            allHdrs.forEach(h => h.classList.remove('sort-active'));
+            allHdrs.forEach(h => h && h.classList.remove('sort-active'));
             const map = {
                 'user_id': hdrId,
                 'username': hdrUsername,
                 'email': hdrEmail,
                 'dept_name': hdrDept,
-                'status': hdrStatus
+                'status': hdrStatus,
+                'track_location': hdrGeo
             };
             const active = map[sortBy];
             if (active) active.classList.add('sort-active');
             allHdrs.forEach(el => {
+                if (!el) return;
                 const icon = el.querySelector('.sort-arrow i');
                 if (!icon) return;
                 icon.className = (el === active)
@@ -742,6 +1108,7 @@ require_login();
         hdrEmail.addEventListener('click', () => toggleSort('email'));
         hdrDept.addEventListener('click', () => toggleSort('dept_name'));
         hdrStatus.addEventListener('click', () => toggleSort('status'));
+        hdrGeo.addEventListener('click', () => toggleSort('track_location'));
 
         // Data loaders
         async function loadDepartments() {
@@ -764,7 +1131,7 @@ require_login();
                 `../api/user_management.php?action=list&q=${encodeURIComponent(searchTerm)}&page=${currentPage}` +
                 `&limit=${pageSize}&sort_by=${encodeURIComponent(sortBy)}&sort_dir=${encodeURIComponent(sortDir)}`;
             tbody.innerHTML =
-                `<tr><td colspan="9" class="text-center text-slate-500 py-8">Loading…</td></tr>`;
+                `<tr><td colspan="10" class="text-center text-slate-500 py-8">Loading…</td></tr>`;
             try {
                 const res = await fetch(url);
                 const json = await res.json();
@@ -777,13 +1144,30 @@ require_login();
 
                 if (!items.length) {
                     tbody.innerHTML =
-                        `<tr><td colspan="9" class="text-center text-slate-500 py-8">No records found.</td></tr>`;
+                        `<tr><td colspan="10" class="text-center text-slate-500 py-8">No records found.</td></tr>`;
                 } else {
                     tbody.innerHTML = items.map(row => {
                         const name = [row.last_name, row.first_name, row.middle_name].filter(Boolean).join(', ');
                         const badge = row.status === '1'
                             ? `<span class="pill badge-active">Active</span>`
                             : `<span class="pill badge-inactive">Inactive</span>`;
+                        const geoOn = Number(row.track_location ?? 0) === 1;
+                        const radius = Number(row.geo_radius || 100);
+                        const areaText = row.geo_address
+                            ? row.geo_address
+                            : (row.geo_lat && row.geo_lng ? `${Number(row.geo_lat).toFixed(4)}, ${Number(row.geo_lng).toFixed(4)}` : 'No area set');
+                        const geoBadge = geoOn
+                            ? `<div class="flex flex-col gap-0.5">
+                                 <div><span class="pill badge-geo-on"><i class="fa fa-location-dot"></i> ${radius}m radius</span></div>
+                                 <span class="text-xs text-slate-500 truncate max-w-[160px]" title="${escapeHtml(areaText)}">${escapeHtml(areaText)}</span>
+                               </div>`
+                            : `<span class="pill badge-geo-off"><i class="fa fa-location-dot opacity-50"></i> Off</span>`;
+                        const geoBtnClass = geoOn
+                            ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                            : 'bg-slate-300 hover:bg-slate-400 text-slate-700';
+                        const geoBtnTitle = geoOn
+                            ? `Geolocation Area: ${areaText} (${radius}m) — Click to configure`
+                            : 'Select Geolocation Area before Time In';
                         const dept = row.department_name
                             ? escapeHtml(row.department_name)
                             : '<span class="text-slate-400">—</span>';
@@ -797,12 +1181,16 @@ require_login();
               <td>${escapeHtml(row.position || '')}</td>
               <td>${dept}</td>
               <td>${badge}</td>
+              <td>${geoBadge}</td>
               <td class="text-center">
                 <div class="inline-flex gap-2">
+                  <button class="icon-btn ${geoBtnClass}" title="${escapeHtml(geoBtnTitle)}" onclick="editUser('${row.user_id}', 'location')">
+                    <i class="fa fa-location-dot"></i>
+                  </button>
                   <button class="icon-btn bg-amber-500 hover:bg-amber-600 text-white" title="Toggle Status" onclick="toggleStatus('${row.user_id}')">
                     <i class="fa fa-toggle-on"></i>
                   </button>
-                  <button class="icon-btn bg-blue-500 hover:bg-blue-600 text-white"  title="Edit" onclick="editUser('${row.user_id}')">
+                  <button class="icon-btn bg-blue-500 hover:bg-blue-600 text-white"  title="Edit" onclick="editUser('${row.user_id}', 'info')">
                     <i class="fa fa-pen"></i>
                   </button>
                   <button class="icon-btn bg-red-500 hover:bg-red-600 text-white"   title="Delete" onclick="deleteUser('${row.user_id}')">
@@ -824,14 +1212,14 @@ require_login();
                 updateSortHeaderStyles();
             } catch (e) {
                 tbody.innerHTML =
-                    `<tr><td colspan="9" class="text-center text-red-600 py-8">${e.message}</td></tr>`;
+                    `<tr><td colspan="10" class="text-center text-red-600 py-8">${e.message}</td></tr>`;
                 pageIndicator.textContent = '—';
                 resultInfo.textContent = '';
             }
         }
 
         // Actions
-        async function editUser(id) {
+        async function editUser(id, initialTab = 'info') {
             try {
                 const res = await fetch(`../api/user_management.php?action=get&id=${encodeURIComponent(id)}`);
                 const json = await res.json();
@@ -848,9 +1236,20 @@ require_login();
                 departmentId.value = row.department_id ?? '';
                 password.value = '';
 
+                geoRadius.value = row.geo_radius ? String(row.geo_radius) : '100';
+                geoAddress.value = row.geo_address ?? '';
+
+                const hasCoords = row.geo_lat != null && row.geo_lng != null && row.geo_lat !== '' && row.geo_lng !== '';
+                if (hasCoords) {
+                    setGeoPin(parseFloat(row.geo_lat), parseFloat(row.geo_lng), true, false);
+                } else {
+                    setGeoPin(DEFAULT_LAT, DEFAULT_LNG, true, false);
+                }
+                setTrackLocationUI(row.track_location ?? 0);
+
                 applyScheduleToForm(row.schedule || []);
 
-                openModal('Edit User');
+                openModal('Edit User', initialTab);
             } catch (e) {
                 alert(e.message);
             }
@@ -913,14 +1312,22 @@ require_login();
             const _first = firstName.value.trim();
             const _middle = middleName.value.trim();
             const _status = status.value;
+            const _trackLoc = trackLocation.value === '1' ? '1' : '0';
             const _dept = departmentId.value;
 
             if (!_username) {
                 alert('Username is required.');
+                activateTab('info');
                 return;
             }
             if (!uid && _password.trim() === '') {
                 alert('Password is required for new users.');
+                activateTab('info');
+                return;
+            }
+            if (_trackLoc === '1' && (geoLat.value.trim() === '' || geoLng.value.trim() === '')) {
+                alert('Please select a target area on the map for Geolocation Tracking.');
+                activateTab('location');
                 return;
             }
 
@@ -932,6 +1339,11 @@ require_login();
             pl.append('first_name', _first);
             pl.append('middle_name', _middle);
             pl.append('status', _status);
+            pl.append('track_location', _trackLoc);
+            pl.append('geo_lat', geoLat.value.trim());
+            pl.append('geo_lng', geoLng.value.trim());
+            pl.append('geo_radius', geoRadius.value.trim() || '100');
+            pl.append('geo_address', geoAddress.value.trim());
             if (_dept !== '') pl.append('department_id', _dept);
 
             // Weekly schedule

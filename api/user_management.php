@@ -33,7 +33,28 @@ try {
     $conn->set_charset('utf8mb4');
 
     // Auto-fix users table schema if created_by is still INT
-    @$conn->query("ALTER TABLE users MODIFY created_by VARCHAR(50) NULL");
+    try {
+        @$conn->query("ALTER TABLE users MODIFY created_by VARCHAR(50) NULL");
+    } catch (\Throwable $ignored) {
+    }
+
+    // Ensure geolocation columns exist on users table
+    $userGeoCols = [
+        'track_location' => 'TINYINT(1) NOT NULL DEFAULT 0',
+        'geo_lat'        => 'DECIMAL(10, 7) NULL',
+        'geo_lng'        => 'DECIMAL(10, 7) NULL',
+        'geo_radius'     => 'INT NOT NULL DEFAULT 100',
+        'geo_address'    => 'VARCHAR(500) NULL',
+    ];
+    foreach ($userGeoCols as $colName => $colDef) {
+        try {
+            $colCheck = $conn->query("SHOW COLUMNS FROM `users` LIKE '{$colName}'");
+            if ($colCheck && $colCheck->num_rows === 0) {
+                $conn->query("ALTER TABLE `users` ADD COLUMN `{$colName}` {$colDef}");
+            }
+        } catch (\Throwable $ignored) {
+        }
+    }
 
     // ---------- Helpers ----------
     $validEmail = static function (string $email): bool {
@@ -106,7 +127,7 @@ try {
      * Get weekly schedule for a user.
      * Returns array with 7 items (day_of_week 1..7).
      */
-    function um_get_user_schedule(mysqli $conn, int $userId): array
+    function um_get_user_schedule(mysqli $conn, string $userId): array
     {
         $stmt = $conn->prepare("
             SELECT
@@ -123,7 +144,7 @@ try {
         if (!$stmt) {
             throw new Exception('Failed to prepare get schedule: ' . $conn->error);
         }
-        $stmt->bind_param('i', $userId);
+        $stmt->bind_param('s', $userId);
         $stmt->execute();
         $res = $stmt->get_result();
 
@@ -245,7 +266,7 @@ try {
             $sortDir  = strtolower($_GET['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
             $offset   = ($page - 1) * $limit;
 
-            $allowedSort = ['user_id', 'username', 'email', 'role', 'position', 'status', 'dept_name', 'created_at'];
+            $allowedSort = ['user_id', 'username', 'email', 'role', 'position', 'status', 'track_location', 'dept_name', 'created_at'];
             if (!in_array($sortBy, $allowedSort, true)) $sortBy = 'user_id';
             $sortCol = ($sortBy === 'dept_name') ? 'd.dept_name' : 'u.' . $sortBy;
 
@@ -263,10 +284,11 @@ try {
                     d.dept_name   LIKE CONCAT('%', ?, '%') OR
                     u.role        LIKE CONCAT('%', ?, '%') OR
                     u.position    LIKE CONCAT('%', ?, '%') OR
-                    u.status      LIKE CONCAT('%', ?, '%')
+                    u.status      LIKE CONCAT('%', ?, '%') OR
+                    u.geo_address LIKE CONCAT('%', ?, '%')
                 )";
-                $params = array_merge($params, array_fill(0, 9, $q));
-                $types .= str_repeat('s', 9);
+                $params = array_merge($params, array_fill(0, 10, $q));
+                $types .= str_repeat('s', 10);
             }
 
             // Count
@@ -284,7 +306,9 @@ try {
 
             // Data
             $sql = "SELECT
-                        u.user_id, u.username, u.email, u.role, u.position, u.status, u.department_id, u.created_at,
+                        u.user_id, u.username, u.email, u.role, u.position, u.status,
+                        u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
+                        u.department_id, u.created_at,
                         u.last_name, u.first_name, u.middle_name,
                         d.dept_name AS department_name
                     FROM users u
@@ -312,17 +336,19 @@ try {
 
         // --------- Get ---------
         case 'get': {
-            $id = (int)($_GET['id'] ?? 0);
-            if ($id <= 0) throw new Exception('Invalid ID.');
+            $id = trim((string)($_GET['id'] ?? ''));
+            if ($id === '' || $id === '0') throw new Exception('Invalid ID.');
             $sql = "SELECT
-                        u.user_id, u.acc_no, u.username, u.email, u.role, u.position, u.status, u.department_id,
+                        u.user_id, u.acc_no, u.username, u.email, u.role, u.position, u.status,
+                        u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
+                        u.department_id,
                         u.last_name, u.first_name, u.middle_name,
                         d.dept_name AS department_name
                     FROM users u
                     LEFT JOIN departments d ON d.id = u.department_id
                     WHERE u.user_id=? AND u.acc_no=?";
             $stmt = $conn->prepare($sql);
-            $stmt->bind_param('ii', $id, $branchId);
+            $stmt->bind_param('si', $id, $branchId);
             $stmt->execute();
             $row = $stmt->get_result()->fetch_assoc();
             $stmt->close();
@@ -331,7 +357,7 @@ try {
             // Optional: bring contact from user_information
             $info = ['contact_number' => null];
             $s2 = $conn->prepare("SELECT contact_number, email FROM user_information WHERE user_id=? LIMIT 1");
-            $s2->bind_param('i', $id);
+            $s2->bind_param('s', $id);
             $s2->execute();
             if ($r2 = $s2->get_result()->fetch_assoc()) $info = $r2;
             $s2->close();
@@ -358,6 +384,22 @@ try {
             $username   = trim((string)($input['username'] ?? ''));
             $email      = trim((string)($input['email'] ?? ''));
             $status     = (string)($input['status'] ?? '1'); // users.status is varchar in your table
+            $trackLocation = !empty($input['track_location']) && (string)$input['track_location'] !== '0' ? 1 : 0;
+
+            $rawLat     = $input['geo_lat'] ?? null;
+            $rawLng     = $input['geo_lng'] ?? null;
+            $rawRadius  = $input['geo_radius'] ?? 100;
+            $rawGeoAddr = trim((string)($input['geo_address'] ?? ''));
+
+            $geoLat     = ($rawLat !== null && $rawLat !== '' && is_numeric($rawLat)) ? (float)$rawLat : null;
+            $geoLng     = ($rawLng !== null && $rawLng !== '' && is_numeric($rawLng)) ? (float)$rawLng : null;
+            $geoRadius  = max(10, min(50000, (int)($rawRadius ?: 100)));
+            $geoAddress = $rawGeoAddr !== '' ? mb_substr($rawGeoAddr, 0, 500) : null;
+
+            if ($trackLocation === 1 && ($geoLat === null || $geoLng === null)) {
+                throw new Exception('Please select a target area on the map when Geolocation Tracking is enabled.');
+            }
+
             $password   = isset($input['password']) ? (string)$input['password'] : null;
 
             // Names live in users per your structure
@@ -451,91 +493,66 @@ try {
                     $pwdHash = $hashPassword($password);
                     $sql = "UPDATE `users`
                             SET username=?, email=?, last_name=?, first_name=?, middle_name=?,
-                                role=?, position=?, status=?, department_id=?, password=?, theme=?,
+                                role=?, position=?, status=?,
+                                track_location=?, geo_lat=?, geo_lng=?, geo_radius=?, geo_address=?,
+                                department_id=?, password=?, theme=?,
                                 created_by=?, created_date=created_date
                             WHERE user_id=? AND acc_no=?";
                     $stmt = $conn->prepare($sql);
-                    if ($departmentId === null) {
-                        $null = null;
-                        $stmt->bind_param(
-                            'ssssssssissssi',
-                            $username,
-                            $email,
-                            $lastName,
-                            $firstName,
-                            $middleName,
-                            $role,
-                            $position,
-                            $status,
-                            $null,
-                            $pwdHash,
-                            $theme,
-                            $actorId,
-                            $userId,
-                            $branchId
-                        );
-                    } else {
-                        $stmt->bind_param(
-                            'ssssssssissssi',
-                            $username,
-                            $email,
-                            $lastName,
-                            $firstName,
-                            $middleName,
-                            $role,
-                            $position,
-                            $status,
-                            $departmentId,
-                            $pwdHash,
-                            $theme,
-                            $actorId,
-                            $userId,
-                            $branchId
-                        );
-                    }
+                    $deptParam = $departmentId;
+                    $stmt->bind_param(
+                        'ssssssssiddisissssi',
+                        $username,
+                        $email,
+                        $lastName,
+                        $firstName,
+                        $middleName,
+                        $role,
+                        $position,
+                        $status,
+                        $trackLocation,
+                        $geoLat,
+                        $geoLng,
+                        $geoRadius,
+                        $geoAddress,
+                        $deptParam,
+                        $pwdHash,
+                        $theme,
+                        $actorId,
+                        $userId,
+                        $branchId
+                    );
                 } else {
                     $sql = "UPDATE `users`
                             SET username=?, email=?, last_name=?, first_name=?, middle_name=?,
-                                role=?, position=?, status=?, department_id=?, theme=?,
+                                role=?, position=?, status=?,
+                                track_location=?, geo_lat=?, geo_lng=?, geo_radius=?, geo_address=?,
+                                department_id=?, theme=?,
                                 created_by=?, created_date=created_date
                             WHERE user_id=? AND acc_no=?";
                     $stmt = $conn->prepare($sql);
-                    if ($departmentId === null) {
-                        $null = null;
-                        $stmt->bind_param(
-                            'ssssssssisssi',
-                            $username,
-                            $email,
-                            $lastName,
-                            $firstName,
-                            $middleName,
-                            $role,
-                            $position,
-                            $status,
-                            $null,
-                            $theme,
-                            $actorId,
-                            $userId,
-                            $branchId
-                        );
-                    } else {
-                        $stmt->bind_param(
-                            'ssssssssisssi',
-                            $username,
-                            $email,
-                            $lastName,
-                            $firstName,
-                            $middleName,
-                            $role,
-                            $position,
-                            $status,
-                            $departmentId,
-                            $theme,
-                            $actorId,
-                            $userId,
-                            $branchId
-                        );
-                    }
+                    $deptParam = $departmentId;
+                    $stmt->bind_param(
+                        'ssssssssiddisisssi',
+                        $username,
+                        $email,
+                        $lastName,
+                        $firstName,
+                        $middleName,
+                        $role,
+                        $position,
+                        $status,
+                        $trackLocation,
+                        $geoLat,
+                        $geoLng,
+                        $geoRadius,
+                        $geoAddress,
+                        $deptParam,
+                        $theme,
+                        $actorId,
+                        $userId,
+                        $branchId
+                    );
                 }
                 $stmt->execute();
                 $stmt->close();
@@ -586,47 +603,32 @@ try {
                 $sql = "INSERT INTO `users`
                         (user_id, acc_no, username, email, last_name, first_name, middle_name, password,
                          role, position, department_id, created_date, created_by, remember_token, rfid,
-                         status, theme, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, NULL, NULL, ?, ?, NOW())";
+                         status, track_location, geo_lat, geo_lng, geo_radius, geo_address, theme, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, NOW())";
                 $stmt = $conn->prepare($sql);
-                if ($departmentId === null) {
-                    $null = null;
-                    $stmt->bind_param(
-                        'sissssssssisss',
-                        $newId,
-                        $branchId,
-                        $username,
-                        $email,
-                        $lastName,
-                        $firstName,
-                        $middleName,
-                        $pwdHash,
-                        $role,
-                        $position,
-                        $null,
-                        $actorId,
-                        $status,
-                        $theme
-                    );
-                } else {
-                    $stmt->bind_param(
-                        'sissssssssisss',
-                        $newId,
-                        $branchId,
-                        $username,
-                        $email,
-                        $lastName,
-                        $firstName,
-                        $middleName,
-                        $pwdHash,
-                        $role,
-                        $position,
-                        $departmentId,
-                        $actorId,
-                        $status,
-                        $theme
-                    );
-                }
+                $deptParam = $departmentId;
+                $stmt->bind_param(
+                    'sissssssssisssiddiss',
+                    $newId,
+                    $branchId,
+                    $username,
+                    $email,
+                    $lastName,
+                    $firstName,
+                    $middleName,
+                    $pwdHash,
+                    $role,
+                    $position,
+                    $deptParam,
+                    $actorId,
+                    $status,
+                    $trackLocation,
+                    $geoLat,
+                    $geoLng,
+                    $geoRadius,
+                    $geoAddress,
+                    $theme
+                );
                 $stmt->execute();
                 $stmt->close();
 
@@ -652,10 +654,10 @@ try {
 
         // --------- Delete (soft via status='0') ---------
         case 'delete': {
-            $id = (int)($_POST['id'] ?? ($_GET['id'] ?? 0));
-            if ($id <= 0) throw new Exception('Invalid ID.');
+            $id = trim((string)($_POST['id'] ?? ($_GET['id'] ?? '')));
+            if ($id === '' || $id === '0') throw new Exception('Invalid ID.');
             $stmt = $conn->prepare("UPDATE users SET status='0' WHERE user_id=? AND acc_no=?");
-            $stmt->bind_param('ii', $id, $branchId);
+            $stmt->bind_param('si', $id, $branchId);
             $stmt->execute();
             if ($stmt->affected_rows <= 0) throw new Exception('Delete failed or already inactive.');
             $stmt->close();
@@ -665,21 +667,41 @@ try {
 
         // --------- Toggle status ---------
         case 'toggle_status': {
-            $id = (int)($_POST['id'] ?? 0);
-            if ($id <= 0) throw new Exception('Invalid ID.');
+            $id = trim((string)($_POST['id'] ?? ''));
+            if ($id === '' || $id === '0') throw new Exception('Invalid ID.');
             $stmt = $conn->prepare("SELECT status FROM users WHERE user_id=? AND acc_no=?");
-            $stmt->bind_param('ii', $id, $branchId);
+            $stmt->bind_param('si', $id, $branchId);
             $stmt->execute();
             $row = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if (!$row) throw new Exception('Not found.');
             $newStatus = ($row['status'] === '1') ? '0' : '1';
             $stmt = $conn->prepare("UPDATE users SET status=? WHERE user_id=? AND acc_no=?");
-            $stmt->bind_param('sii', $newStatus, $id, $branchId);
+            $stmt->bind_param('ssi', $newStatus, $id, $branchId);
             $stmt->execute();
             $stmt->close();
             $res['success'] = true;
             $res['data'] = ['user_id' => $id, 'status' => $newStatus];
+            break;
+        }
+
+        // --------- Toggle or Save geolocation settings ---------
+        case 'toggle_location': {
+            $id = trim((string)($_POST['id'] ?? ''));
+            if ($id === '' || $id === '0') throw new Exception('Invalid ID.');
+            $stmt = $conn->prepare("SELECT track_location, geo_lat, geo_lng FROM users WHERE user_id=? AND acc_no=?");
+            $stmt->bind_param('si', $id, $branchId);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            if (!$row) throw new Exception('Not found.');
+            $newVal = ((int)($row['track_location'] ?? 0) === 1) ? 0 : 1;
+            $stmt = $conn->prepare("UPDATE users SET track_location=? WHERE user_id=? AND acc_no=?");
+            $stmt->bind_param('isi', $newVal, $id, $branchId);
+            $stmt->execute();
+            $stmt->close();
+            $res['success'] = true;
+            $res['data'] = ['user_id' => $id, 'track_location' => $newVal];
             break;
         }
 
