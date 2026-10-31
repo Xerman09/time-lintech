@@ -107,6 +107,21 @@ try {
     // ---------- WEEKLY SCHEDULE HELPERS ----------
 
     /**
+     * Compute distance in meters between two lat/lng coordinates (Haversine formula).
+     */
+    function um_distance_meters(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371000.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) * sin($dLat / 2)
+           + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
+           * sin($dLng / 2) * sin($dLng / 2);
+        $c = 2 * atan2(sqrt($a), sqrt(max(0.0, 1.0 - $a)));
+        return $earthRadius * $c;
+    }
+
+    /**
      * Normalize "HH:MM" -> "HH:MM:SS" or NULL.
      */
     function um_normalize_time(?string $time): ?string
@@ -764,6 +779,186 @@ try {
                 'mode'           => $mode,
                 'track_location' => $newState,
                 'updated_count'  => $affected
+            ];
+            break;
+        }
+
+        // --------- Historical Time-In Location Logs ---------
+        case 'location_logs': {
+            $userIdFilter = trim((string)($_GET['user_id'] ?? ''));
+            $from         = trim((string)($_GET['from'] ?? ''));
+            $to           = trim((string)($_GET['to'] ?? ''));
+            $q            = trim((string)($_GET['q'] ?? ''));
+            $onlyWithLoc  = (int)($_GET['with_location'] ?? 0); // 1 = only with GPS
+            $page         = max(1, (int)($_GET['page'] ?? 1));
+            $limit        = min(100, max(1, (int)($_GET['limit'] ?? 15)));
+            $offset       = ($page - 1) * $limit;
+            $format       = strtolower(trim((string)($_GET['format'] ?? 'json')));
+
+            $where = "WHERE a.branch_id = ? AND a.time_in IS NOT NULL";
+            $params = [$branchId];
+            $types  = 'i';
+
+            if ($userIdFilter !== '' && $userIdFilter !== '0') {
+                $where .= " AND a.user_id = ?";
+                $params[] = $userIdFilter;
+                $types   .= 's';
+            }
+
+            if ($from !== '') {
+                $where .= " AND a.work_date >= ?";
+                $params[] = $from;
+                $types   .= 's';
+            }
+            if ($to !== '') {
+                $where .= " AND a.work_date <= ?";
+                $params[] = $to;
+                $types   .= 's';
+            }
+            if ($onlyWithLoc === 1) {
+                $where .= " AND a.time_in_lat IS NOT NULL AND a.time_in_lng IS NOT NULL";
+            }
+
+            if ($q !== '') {
+                $where .= " AND (
+                    u.username LIKE CONCAT('%', ?, '%') OR
+                    ui.first_name LIKE CONCAT('%', ?, '%') OR
+                    ui.last_name LIKE CONCAT('%', ?, '%') OR
+                    a.time_in_address LIKE CONCAT('%', ?, '%') OR
+                    u.geo_address LIKE CONCAT('%', ?, '%')
+                )";
+                $params = array_merge($params, array_fill(0, 5, $q));
+                $types .= str_repeat('s', 5);
+            }
+
+            // Count query
+            $sqlCount = "
+                SELECT COUNT(*) AS c
+                FROM attendance_shift a
+                JOIN users u ON u.user_id = a.user_id AND u.acc_no = a.branch_id
+                LEFT JOIN user_information ui ON ui.user_id = a.user_id
+                $where
+            ";
+            $stmt = $conn->prepare($sqlCount);
+            $stmt->bind_param($types, ...$params);
+            $stmt->execute();
+            $total = (int)($stmt->get_result()->fetch_assoc()['c'] ?? 0);
+            $stmt->close();
+
+            $pages = (int)ceil($total / $limit);
+
+            // Fetch query
+            $sql = "
+                SELECT
+                    a.id, a.user_id, a.branch_id, a.work_date, a.time_in, a.time_out,
+                    a.time_in_lat, a.time_in_lng, a.time_in_accuracy, a.time_in_address,
+                    u.username, u.role, u.position,
+                    u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
+                    TRIM(
+                        CONCAT(
+                            COALESCE(ui.first_name, ''),
+                            CASE WHEN COALESCE(ui.middle_name, '') <> '' THEN CONCAT(' ', ui.middle_name) ELSE '' END,
+                            CASE WHEN COALESCE(ui.last_name, '') <> '' THEN CONCAT(' ', ui.last_name) ELSE '' END,
+                            CASE WHEN COALESCE(ui.suffix, '') <> '' THEN CONCAT(' ', ui.suffix) ELSE '' END
+                        )
+                    ) AS full_name
+                FROM attendance_shift a
+                JOIN users u ON u.user_id = a.user_id AND u.acc_no = a.branch_id
+                LEFT JOIN user_information ui ON ui.user_id = a.user_id
+                $where
+                ORDER BY a.work_date DESC, a.time_in DESC
+                LIMIT ? OFFSET ?
+            ";
+
+            $stmt = $conn->prepare($sql);
+            $types2 = $types . 'ii';
+            $params2 = array_merge($params, [$limit, $offset]);
+            $stmt->bind_param($types2, ...$params2);
+            $stmt->execute();
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+
+            $items = [];
+            foreach ($rows as $r) {
+                $hasInLoc = ($r['time_in_lat'] !== null && $r['time_in_lng'] !== null);
+                $hasTarget = ($r['geo_lat'] !== null && $r['geo_lng'] !== null);
+                $dist = null;
+                $withinArea = null;
+
+                if ($hasInLoc && $hasTarget) {
+                    $dist = round(um_distance_meters(
+                        (float)$r['time_in_lat'],
+                        (float)$r['time_in_lng'],
+                        (float)$r['geo_lat'],
+                        (float)$r['geo_lng']
+                    ), 1);
+                    $allowedRadius = max(10, (int)($r['geo_radius'] ?: 100));
+                    $withinArea = ($dist <= $allowedRadius);
+                }
+
+                $fullName = trim((string)($r['full_name'] ?? ''));
+                if ($fullName === '') $fullName = $r['username'] ?: ('User #' . $r['user_id']);
+
+                $items[] = [
+                    'id'               => (int)$r['id'],
+                    'user_id'          => (string)$r['user_id'],
+                    'username'         => (string)$r['username'],
+                    'full_name'        => $fullName,
+                    'role'             => (string)$r['role'],
+                    'position'         => (string)$r['position'],
+                    'work_date'        => (string)$r['work_date'],
+                    'time_in'          => (string)$r['time_in'],
+                    'time_out'         => $r['time_out'],
+                    'time_in_lat'      => $r['time_in_lat'] !== null ? (float)$r['time_in_lat'] : null,
+                    'time_in_lng'      => $r['time_in_lng'] !== null ? (float)$r['time_in_lng'] : null,
+                    'time_in_accuracy' => $r['time_in_accuracy'] !== null ? (float)$r['time_in_accuracy'] : null,
+                    'time_in_address'  => $r['time_in_address'],
+                    'target_lat'       => $r['geo_lat'] !== null ? (float)$r['geo_lat'] : null,
+                    'target_lng'       => $r['geo_lng'] !== null ? (float)$r['geo_lng'] : null,
+                    'target_radius'    => $r['geo_radius'] !== null ? (int)$r['geo_radius'] : 100,
+                    'target_address'   => $r['geo_address'],
+                    'distance_meters'  => $dist,
+                    'within_area'      => $withinArea,
+                    'has_location'     => $hasInLoc,
+                ];
+            }
+
+            if ($format === 'csv') {
+                header('Content-Type: text/csv; charset=utf-8');
+                $fname = sprintf("time_in_location_logs_%s.csv", date('Y-m-d_His'));
+                header('Content-Disposition: attachment; filename="' . $fname . '"');
+                $out = fopen('php://output', 'w');
+                fputcsv($out, ['ID', 'User ID', 'Username', 'Full Name', 'Work Date', 'Time In', 'Latitude', 'Longitude', 'Accuracy (m)', 'Recorded Address', 'Target Lat', 'Target Lng', 'Target Radius (m)', 'Target Address', 'Distance (m)', 'Within Area']);
+                foreach ($items as $it) {
+                    fputcsv($out, [
+                        $it['id'],
+                        $it['user_id'],
+                        $it['username'],
+                        $it['full_name'],
+                        $it['work_date'],
+                        $it['time_in'],
+                        $it['time_in_lat'] ?? '',
+                        $it['time_in_lng'] ?? '',
+                        $it['time_in_accuracy'] ?? '',
+                        $it['time_in_address'] ?? '',
+                        $it['target_lat'] ?? '',
+                        $it['target_lng'] ?? '',
+                        $it['target_radius'] ?? '',
+                        $it['target_address'] ?? '',
+                        $it['distance_meters'] ?? '',
+                        $it['within_area'] === null ? 'N/A' : ($it['within_area'] ? 'Yes' : 'No')
+                    ]);
+                }
+                fclose($out);
+                exit;
+            }
+
+            $res['success'] = true;
+            $res['data'] = [
+                'items' => $items,
+                'page'  => $page,
+                'pages' => max(1, $pages),
+                'total' => $total
             ];
             break;
         }

@@ -218,6 +218,14 @@ require_login();
             margin-right: 0.35rem;
         }
 
+        #locationLogsMap {
+            width: 100%;
+            height: 320px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            z-index: 1;
+        }
+
         #geoMap {
             width: 100%;
             height: 280px;
@@ -249,6 +257,9 @@ require_login();
                             </button>
                             <button type="button" id="enableAllGeoBtn" class="btn bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm !py-2 !px-3.5" title="Enable geolocation checking for ALL users">
                                 <i class="fa fa-location-dot mr-1.5"></i> Enable All Location Check
+                            </button>
+                            <button type="button" id="viewLocationLogsBtn" class="btn bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-sm !py-2 !px-3.5" onclick="openLocationLogs()" title="View historical location logs of employee clock-ins">
+                                <i class="fa fa-clock-rotate-left mr-1.5 text-teal-600"></i> Location History Logs
                             </button>
                             <button id="addBtn" class="btn btn-primary text-sm !py-2.5">
                                 <i class="fa fa-plus mr-2"></i> Add User
@@ -663,6 +674,130 @@ require_login();
                         <button type="button" id="resetBtn" class="btn btn-light">Reset</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    
+    <!-- Location History Logs Modal -->
+    <div id="locationLogsModal" class="fixed inset-0 z-50 hidden">
+        <div id="locationLogsBackdrop" class="absolute inset-0 modal-backdrop"></div>
+        <div class="absolute inset-0 flex items-start md:items-center justify-center p-3 md:p-6 overflow-y-auto">
+            <div id="locationLogsPanel" class="w-full max-w-6xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 modal-enter my-auto flex flex-col max-h-[92vh]">
+                <!-- Modal Header -->
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/60 rounded-t-2xl">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-teal-600 flex items-center justify-center text-lg">
+                            <i class="fa fa-clock-rotate-left"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800">Time-In Geolocation Historical Logs</h3>
+                            <p class="text-xs text-slate-500">Historical records of where employees clocked in, coordinates, geofence compliance, and map</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="exportLogsCsvBtn" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                            <i class="fa fa-file-csv"></i> Export CSV
+                        </button>
+                        <button type="button" id="closeLocationLogsBtn" class="text-slate-400 hover:text-slate-600 p-2 rounded-lg hover:bg-slate-100 transition">
+                            <i class="fa fa-times text-lg"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body (Scrollable) -->
+                <div class="p-5 overflow-y-auto space-y-4 flex-1">
+                    <!-- Filters Toolbar -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-wrap items-center gap-3 text-sm">
+                        <div class="flex-1 min-w-[180px]">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Employee</label>
+                            <select id="logUserFilter" class="input !py-1.5 text-xs bg-white">
+                                <option value="">All Employees</option>
+                            </select>
+                        </div>
+                        <div class="w-36">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">From Date</label>
+                            <input type="date" id="logDateFrom" class="input !py-1.5 text-xs bg-white" />
+                        </div>
+                        <div class="w-36">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">To Date</label>
+                            <input type="date" id="logDateTo" class="input !py-1.5 text-xs bg-white" />
+                        </div>
+                        <div class="flex-1 min-w-[160px]">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Search Keyword</label>
+                            <div class="relative">
+                                <input type="text" id="logSearchInput" placeholder="Name, address, coords..." class="input !py-1.5 pl-8 text-xs bg-white" />
+                                <i class="fa fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 pt-5">
+                            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="logOnlyWithGps" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" checked />
+                                <span>With GPS Only</span>
+                            </label>
+                        </div>
+                        <div class="flex items-center gap-2 pt-5">
+                            <button type="button" id="logApplyFiltersBtn" class="px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition">
+                                <i class="fa fa-filter"></i> Filter
+                            </button>
+                            <button type="button" id="logResetFiltersBtn" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium transition">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Map Container -->
+                    <div class="rounded-xl border border-slate-200 overflow-hidden shadow-sm relative">
+                        <div class="bg-slate-100 px-3.5 py-2 border-b border-slate-200 flex items-center justify-between text-xs font-medium text-slate-700">
+                            <span class="inline-flex items-center gap-1.5">
+                                <i class="fa fa-map-location-dot text-teal-600"></i> Interactive Clock-In History Map
+                            </span>
+                            <div class="flex items-center gap-3 text-[11px] text-slate-500">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Inside Geofence</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Outside Geofence</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span> Standard Punch</span>
+                            </div>
+                        </div>
+                        <div id="locationLogsMap"></div>
+                    </div>
+
+                    <!-- Logs Table -->
+                    <div class="rounded-xl border border-slate-200 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="table w-full text-xs">
+                                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200 font-semibold">
+                                    <tr>
+                                        <th class="py-2.5 px-3">Date / Time In</th>
+                                        <th class="py-2.5 px-3">Employee</th>
+                                        <th class="py-2.5 px-3">Punch Location & Address</th>
+                                        <th class="py-2.5 px-3">Target Geofence Area</th>
+                                        <th class="py-2.5 px-3">Status / Distance</th>
+                                        <th class="py-2.5 px-3 text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="locationLogsTbody" class="divide-y divide-slate-100">
+                                    <tr>
+                                        <td colspan="6" class="text-center py-8 text-slate-400">Loading location history…</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination Footer -->
+                        <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                            <span id="logSummaryText">Showing 0 logs</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="logPrevBtn" class="btn btn-light !py-1 !px-2.5 text-xs">
+                                    <i class="fa fa-chevron-left mr-1"></i> Prev
+                                </button>
+                                <span id="logPageIndicator" class="font-medium text-slate-700">1 / 1</span>
+                                <button type="button" id="logNextBtn" class="btn btn-light !py-1 !px-2.5 text-xs">
+                                    Next <i class="fa fa-chevron-right ml-1"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1574,6 +1709,329 @@ require_login();
                 loadUsers();
             }, 250);
         });
+
+        
+        // ======= Location History Logs Modal Logic =======
+        const locationLogsModal = document.getElementById('locationLogsModal');
+        const locationLogsBackdrop = document.getElementById('locationLogsBackdrop');
+        const locationLogsPanel = document.getElementById('locationLogsPanel');
+        const closeLocationLogsBtn = document.getElementById('closeLocationLogsBtn');
+        const exportLogsCsvBtn = document.getElementById('exportLogsCsvBtn');
+        const logUserFilter = document.getElementById('logUserFilter');
+        const logDateFrom = document.getElementById('logDateFrom');
+        const logDateTo = document.getElementById('logDateTo');
+        const logSearchInput = document.getElementById('logSearchInput');
+        const logOnlyWithGps = document.getElementById('logOnlyWithGps');
+        const logApplyFiltersBtn = document.getElementById('logApplyFiltersBtn');
+        const logResetFiltersBtn = document.getElementById('logResetFiltersBtn');
+        const locationLogsTbody = document.getElementById('locationLogsTbody');
+        const logSummaryText = document.getElementById('logSummaryText');
+        const logPageIndicator = document.getElementById('logPageIndicator');
+        const logPrevBtn = document.getElementById('logPrevBtn');
+        const logNextBtn = document.getElementById('logNextBtn');
+
+        let logsCurrentPage = 1;
+        let logsTotalPages = 1;
+        let logsLimit = 15;
+        let logsMap = null;
+        let logsMarkerLayer = null;
+        let logsTargetCircleLayer = null;
+        let cachedLogItems = [];
+
+        function initLogsMap() {
+            if (logsMap) return;
+            const container = document.getElementById('locationLogsMap');
+            if (!container) return;
+            logsMap = L.map('locationLogsMap').setView([DEFAULT_LAT, DEFAULT_LNG], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(logsMap);
+            logsMarkerLayer = L.layerGroup().addTo(logsMap);
+            logsTargetCircleLayer = L.layerGroup().addTo(logsMap);
+        }
+
+        async function populateLogUserDropdown() {
+            try {
+                if (logUserFilter.options.length > 1) return;
+                const res = await fetch(`../api/user_management.php?action=list&page=1&limit=500`);
+                const json = await res.json();
+                if (json.success && Array.isArray(json.data.items)) {
+                    json.data.items.forEach(u => {
+                        const opt = document.createElement('option');
+                        opt.value = u.user_id;
+                        const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username;
+                        opt.textContent = `${name} (@${u.username}) [ID: ${u.user_id}]`;
+                        logUserFilter.appendChild(opt);
+                    });
+                }
+            } catch (e) {
+                console.error('Error populating user filter', e);
+            }
+        }
+
+        async function openLocationLogs(userId = '') {
+            await populateLogUserDropdown();
+            if (userId) {
+                logUserFilter.value = String(userId);
+            }
+            locationLogsModal.classList.remove('hidden');
+            locationLogsPanel.classList.remove('modal-exit', 'modal-exit-active');
+            locationLogsPanel.classList.add('modal-enter');
+            requestAnimationFrame(() => locationLogsPanel.classList.add('modal-enter-active'));
+            setTimeout(() => locationLogsPanel.classList.remove('modal-enter', 'modal-enter-active'), 130);
+
+            initLogsMap();
+            setTimeout(() => {
+                if (logsMap) logsMap.invalidateSize();
+            }, 250);
+
+            logsCurrentPage = 1;
+            await fetchLocationLogs(1);
+        }
+        window.openLocationLogs = openLocationLogs;
+
+        function closeLocationLogs() {
+            locationLogsPanel.classList.add('modal-exit');
+            requestAnimationFrame(() => locationLogsPanel.classList.add('modal-exit-active'));
+            setTimeout(() => {
+                locationLogsPanel.classList.remove('modal-exit', 'modal-exit-active');
+                locationLogsModal.classList.add('hidden');
+            }, 130);
+        }
+        if (locationLogsBackdrop) locationLogsBackdrop.addEventListener('click', closeLocationLogs);
+        if (closeLocationLogsBtn) closeLocationLogsBtn.addEventListener('click', closeLocationLogs);
+
+        function buildLogQueryParams(page = 1, format = 'json') {
+            const params = new URLSearchParams();
+            params.set('action', 'location_logs');
+            params.set('page', String(page));
+            params.set('limit', String(logsLimit));
+            params.set('format', format);
+
+            const uid = logUserFilter.value.trim();
+            if (uid) params.set('user_id', uid);
+            const from = logDateFrom.value.trim();
+            if (from) params.set('from', from);
+            const to = logDateTo.value.trim();
+            if (to) params.set('to', to);
+            const q = logSearchInput.value.trim();
+            if (q) params.set('q', q);
+            if (logOnlyWithGps.checked) params.set('with_location', '1');
+            return params;
+        }
+
+        async function fetchLocationLogs(page = 1) {
+            logsCurrentPage = page;
+            locationLogsTbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400"><i class="fa fa-spinner fa-spin mr-2"></i>Loading location history…</td></tr>`;
+
+            try {
+                const params = buildLogQueryParams(page, 'json');
+                const res = await fetch(`../api/user_management.php?${params.toString()}`);
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Failed to load location logs');
+
+                const data = json.data || {};
+                cachedLogItems = data.items || [];
+                logsTotalPages = data.pages || 1;
+                renderLocationLogsTable(cachedLogItems);
+                renderLocationLogsMap(cachedLogItems);
+
+                const total = data.total || 0;
+                logPageIndicator.textContent = `${logsCurrentPage} / ${logsTotalPages || 1}`;
+                logSummaryText.textContent = cachedLogItems.length
+                    ? `Showing ${(logsCurrentPage - 1) * logsLimit + 1}–${(logsCurrentPage - 1) * logsLimit + cachedLogItems.length} of ${total} logs`
+                    : `Showing 0 of ${total} logs`;
+
+                logPrevBtn.disabled = logsCurrentPage <= 1;
+                logNextBtn.disabled = logsCurrentPage >= logsTotalPages;
+            } catch (e) {
+                locationLogsTbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-rose-600">${escapeHtml(e.message)}</td></tr>`;
+                logSummaryText.textContent = 'Error loading logs';
+            }
+        }
+
+        function renderLocationLogsTable(items) {
+            if (!items.length) {
+                locationLogsTbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">No clock-in location logs found matching current filters.</td></tr>`;
+                return;
+            }
+
+            locationLogsTbody.innerHTML = items.map((r, idx) => {
+                const hasGps = r.time_in_lat != null && r.time_in_lng != null;
+                const lat = hasGps ? Number(r.time_in_lat).toFixed(5) : null;
+                const lng = hasGps ? Number(r.time_in_lng).toFixed(5) : null;
+                const acc = r.time_in_accuracy ? `±${Math.round(r.time_in_accuracy)}m` : '';
+
+                let statusBadge = '';
+                if (r.within_area === true) {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                        <i class="fa fa-circle-check text-emerald-600"></i> Inside (${r.distance_meters != null ? r.distance_meters + 'm' : 'OK'})
+                    </span>`;
+                } else if (r.within_area === false) {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800">
+                        <i class="fa fa-circle-xmark text-rose-600"></i> Outside (${r.distance_meters != null ? r.distance_meters + 'm' : 'Alert'})
+                    </span>`;
+                } else if (hasGps) {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">
+                        <i class="fa fa-location-dot text-slate-500"></i> Recorded (No geofence)
+                    </span>`;
+                } else {
+                    statusBadge = `<span class="text-slate-400 text-[11px]">No GPS</span>`;
+                }
+
+                const targetInfo = (r.target_lat != null && r.target_lng != null)
+                    ? `<div class="text-[11px] text-slate-600">
+                         <div class="font-medium truncate max-w-[200px]" title="${escapeHtml(r.target_address || '')}">${escapeHtml(r.target_address || `${Number(r.target_lat).toFixed(4)}, ${Number(r.target_lng).toFixed(4)}`)}</div>
+                         <div class="text-slate-400 text-[10px]">Radius: ${r.target_radius || 100}m</div>
+                       </div>`
+                    : `<span class="text-slate-400 text-[11px]">—</span>`;
+
+                const locText = hasGps
+                    ? `<div class="text-[11px]">
+                         <div class="font-medium text-slate-800 truncate max-w-[220px]" title="${escapeHtml(r.time_in_address || '')}">${escapeHtml(r.time_in_address || `${lat}, ${lng}`)}</div>
+                         <div class="text-slate-500 text-[10px] mono">${lat}, ${lng} ${acc ? `<span class="text-slate-400">(${acc})</span>` : ''}</div>
+                       </div>`
+                    : `<span class="text-slate-400 text-[11px]">No GPS coordinates captured</span>`;
+
+                const actionBtns = hasGps
+                    ? `<div class="inline-flex items-center gap-1.5">
+                         <button type="button" class="px-2 py-1 rounded bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[11px] font-medium inline-flex items-center gap-1 transition" onclick="focusLogOnMap(${idx})">
+                           <i class="fa fa-location-crosshairs"></i> Map
+                         </button>
+                         <a href="https://www.google.com/maps?q=${r.time_in_lat},${r.time_in_lng}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] inline-flex items-center gap-1 transition" title="Open Google Maps">
+                           <i class="fa fa-arrow-up-right-from-square text-[10px]"></i>
+                         </a>
+                       </div>`
+                    : `<span class="text-slate-300 text-xs">—</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-2.5 px-3">
+                            <div class="font-medium text-slate-800">${escapeHtml(r.work_date)}</div>
+                            <div class="text-slate-500 text-[11px] mono">${escapeHtml(r.time_in || '—')}</div>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <div class="font-semibold text-slate-800">${escapeHtml(r.full_name)}</div>
+                            <div class="text-slate-400 text-[11px]">@${escapeHtml(r.username)} &bull; ${escapeHtml(r.role || 'user')}</div>
+                        </td>
+                        <td class="py-2.5 px-3">${locText}</td>
+                        <td class="py-2.5 px-3">${targetInfo}</td>
+                        <td class="py-2.5 px-3">${statusBadge}</td>
+                        <td class="py-2.5 px-3 text-center">${actionBtns}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderLocationLogsMap(items) {
+            if (!logsMap || !logsMarkerLayer) return;
+            logsMarkerLayer.clearLayers();
+            logsTargetCircleLayer.clearLayers();
+
+            const validCoords = [];
+
+            items.forEach((r, idx) => {
+                if (r.time_in_lat == null || r.time_in_lng == null) return;
+                const lat = Number(r.time_in_lat);
+                const lng = Number(r.time_in_lng);
+                validCoords.push([lat, lng]);
+
+                let markerColor = '#4f46e5'; // indigo
+                let statusText = 'Clock-In Recorded';
+                if (r.within_area === true) {
+                    markerColor = '#10b981'; // emerald
+                    statusText = `Inside Target Geofence (${r.distance_meters != null ? r.distance_meters + 'm away' : 'Compliant'})`;
+                } else if (r.within_area === false) {
+                    markerColor = '#ef4444'; // rose
+                    statusText = `Outside Target Geofence (${r.distance_meters != null ? r.distance_meters + 'm away' : 'Breach'})`;
+                }
+
+                // If user has a target area, draw subtle circle
+                if (r.target_lat != null && r.target_lng != null) {
+                    L.circle([Number(r.target_lat), Number(r.target_lng)], {
+                        radius: Number(r.target_radius || 100),
+                        color: '#6366f1',
+                        fillColor: '#818cf8',
+                        fillOpacity: 0.12,
+                        weight: 1.5,
+                        dashArray: '3, 4'
+                    }).addTo(logsTargetCircleLayer);
+                }
+
+                const marker = L.circleMarker([lat, lng], {
+                    radius: 7,
+                    fillColor: markerColor,
+                    color: '#ffffff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.9
+                }).addTo(logsMarkerLayer);
+
+                const popupHtml = `
+                    <div class="text-xs p-1 space-y-1.5" style="min-width: 200px;">
+                        <div class="font-bold text-slate-800 text-sm">${escapeHtml(r.full_name)} (@${escapeHtml(r.username)})</div>
+                        <div class="text-slate-600"><i class="fa fa-calendar-day mr-1 text-slate-400"></i> ${escapeHtml(r.work_date)} at <b>${escapeHtml(r.time_in)}</b></div>
+                        <div class="text-slate-600"><i class="fa fa-location-dot mr-1 text-slate-400"></i> ${escapeHtml(r.time_in_address || `${lat.toFixed(5)}, ${lng.toFixed(5)}`)}</div>
+                        <div class="pt-1 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                            <span class="font-semibold" style="color:${markerColor};">${statusText}</span>
+                            <a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">Google Maps</a>
+                        </div>
+                    </div>
+                `;
+                marker.bindPopup(popupHtml);
+                r._marker = marker;
+            });
+
+            if (validCoords.length > 0) {
+                const bounds = L.latLngBounds(validCoords);
+                logsMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+            }
+        }
+
+        function focusLogOnMap(itemIndex) {
+            const r = cachedLogItems[itemIndex];
+            if (!r || r.time_in_lat == null || r.time_in_lng == null || !logsMap) return;
+            const lat = Number(r.time_in_lat);
+            const lng = Number(r.time_in_lng);
+            logsMap.setView([lat, lng], 16, { animate: true });
+            if (r._marker) {
+                r._marker.openPopup();
+            }
+        }
+        window.focusLogOnMap = focusLogOnMap;
+
+        // Filter event listeners
+        if (logApplyFiltersBtn) {
+            logApplyFiltersBtn.addEventListener('click', () => fetchLocationLogs(1));
+        }
+        if (logResetFiltersBtn) {
+            logResetFiltersBtn.addEventListener('click', () => {
+                logUserFilter.value = '';
+                logDateFrom.value = '';
+                logDateTo.value = '';
+                logSearchInput.value = '';
+                logOnlyWithGps.checked = true;
+                fetchLocationLogs(1);
+            });
+        }
+        if (logPrevBtn) {
+            logPrevBtn.addEventListener('click', () => {
+                if (logsCurrentPage > 1) fetchLocationLogs(logsCurrentPage - 1);
+            });
+        }
+        if (logNextBtn) {
+            logNextBtn.addEventListener('click', () => {
+                if (logsCurrentPage < logsTotalPages) fetchLocationLogs(logsCurrentPage + 1);
+            });
+        }
+        if (exportLogsCsvBtn) {
+            exportLogsCsvBtn.addEventListener('click', () => {
+                const params = buildLogQueryParams(1, 'csv');
+                window.location.href = `../api/user_management.php?${params.toString()}`;
+            });
+        }
+
 
         // init
         (async () => {

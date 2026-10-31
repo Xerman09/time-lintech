@@ -263,6 +263,10 @@ try {
                 'time_out_ts'   => tsOrNull($r['time_out']),
                 'worked_sec'    => $w,
                 'worked_hms'    => hms($w),
+                'time_in_lat'      => isset($r['time_in_lat']) && $r['time_in_lat'] !== null ? (float)$r['time_in_lat'] : null,
+                'time_in_lng'      => isset($r['time_in_lng']) && $r['time_in_lng'] !== null ? (float)$r['time_in_lng'] : null,
+                'time_in_accuracy' => isset($r['time_in_accuracy']) && $r['time_in_accuracy'] !== null ? (float)$r['time_in_accuracy'] : null,
+                'time_in_address'  => $r['time_in_address'] ?? null,
             ];
         }
 
@@ -293,11 +297,14 @@ try {
                 $dateTo
             ]);
             fputcsv($out, []);
-            fputcsv($out, ['Date', 'Time In', 'Break In', 'Break Out', 'Time Out', 'Worked (HMS)', 'Worked (sec)']);
+            fputcsv($out, ['Date', 'Time In', 'Time In Location', 'Time In Lat', 'Time In Lng', 'Break In', 'Break Out', 'Time Out', 'Worked (HMS)', 'Worked (sec)']);
             foreach ($items as $it) {
                 fputcsv($out, [
                     $it['work_date'],
                     $it['time_in'] ?: '',
+                    $it['time_in_address'] ?: '',
+                    $it['time_in_lat'] !== null ? $it['time_in_lat'] : '',
+                    $it['time_in_lng'] !== null ? $it['time_in_lng'] : '',
                     $it['break_in'] ?: '',
                     $it['break_out'] ?: '',
                     $it['time_out'] ?: '',

@@ -562,9 +562,13 @@ require_login();
             if (record && record.time_in_lat != null && record.time_in_lng != null) {
                 tiLocationBox.classList.remove('hidden');
                 const coords = `${Number(record.time_in_lat).toFixed(5)}, ${Number(record.time_in_lng).toFixed(5)}`;
-                tiLocationText.textContent = record.time_in_address
+                const addrLabel = record.time_in_address
                     ? `${record.time_in_address} (${coords})`
                     : coords;
+                tiLocationText.innerHTML = `<a href="https://www.google.com/maps?q=${encodeURIComponent(record.time_in_lat)},${encodeURIComponent(record.time_in_lng)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-indigo-700 hover:underline" title="View on Google Maps">
+                    <span>${escapeHtml(addrLabel)}</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[11px] opacity-70"></i>
+                </a>`;
             } else {
                 tiLocationBox.classList.add('hidden');
                 tiLocationText.textContent = '—';
@@ -658,10 +662,11 @@ require_login();
                 })();
 
                 const locHtml = (r.time_in_lat != null && r.time_in_lng != null)
-                    ? `<span class="inline-flex items-center gap-1 text-xs text-indigo-600" title="${escapeHtml(r.time_in_address || `${r.time_in_lat}, ${r.time_in_lng}`)}">
-                         <i class="fa-solid fa-location-dot"></i>
-                         <span class="truncate max-w-[160px]">${escapeHtml(r.time_in_address || `${Number(r.time_in_lat).toFixed(4)}, ${Number(r.time_in_lng).toFixed(4)}`)}</span>
-                       </span>`
+                    ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(r.time_in_lat)},${encodeURIComponent(r.time_in_lng)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs text-indigo-700 hover:text-indigo-900 bg-indigo-50/80 hover:bg-indigo-100/90 px-2 py-1 rounded-md transition" title="View Clock-In location on Google Maps: ${escapeHtml(r.time_in_address || `${r.time_in_lat}, ${r.time_in_lng}`)}">
+                         <i class="fa-solid fa-location-dot text-indigo-600"></i>
+                         <span class="truncate max-w-[150px] font-medium">${escapeHtml(r.time_in_address || `${Number(r.time_in_lat).toFixed(4)}, ${Number(r.time_in_lng).toFixed(4)}`)}</span>
+                         <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-60"></i>
+                       </a>`
                     : '<span class="text-slate-400">—</span>';
 
                 return `

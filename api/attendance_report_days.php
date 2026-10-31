@@ -191,6 +191,10 @@ function computeLateUndertime(
         'late_sec'      => $lateSec,
         'undertime_sec' => $undertimeSec,
         'late_absent'   => $lateAbsent,
+            'time_in_lat'      => isset($r['time_in_lat']) && $r['time_in_lat'] !== null ? (float)$r['time_in_lat'] : null,
+            'time_in_lng'      => isset($r['time_in_lng']) && $r['time_in_lng'] !== null ? (float)$r['time_in_lng'] : null,
+            'time_in_accuracy' => isset($r['time_in_accuracy']) && $r['time_in_accuracy'] !== null ? (float)$r['time_in_accuracy'] : null,
+            'time_in_address'  => $r['time_in_address'] ?? null,
     ];
 }
 
@@ -563,6 +567,9 @@ try {
             'Break (H:M:S)',
             'Break (Minutes)',
 
+            'Time In Location',
+            'Time In Lat',
+            'Time In Lng',
             'Status',
             'Timezone'
         ]);
@@ -605,7 +612,9 @@ try {
 
                 $it['break_hms'],
                 $breakMin,
-
+                $it['time_in_address'] ?: '',
+                $it['time_in_lat'] !== null ? $it['time_in_lat'] : '',
+                $it['time_in_lng'] !== null ? $it['time_in_lng'] : '',
                 $statusLabel,
                 $tzName
             ]);

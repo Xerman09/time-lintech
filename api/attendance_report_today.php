@@ -212,6 +212,10 @@ try {
 
             'worked_sec'    => $worked,
             'worked_hms'    => hms($worked),
+            'time_in_lat'      => isset($r['time_in_lat']) && $r['time_in_lat'] !== null ? (float)$r['time_in_lat'] : null,
+            'time_in_lng'      => isset($r['time_in_lng']) && $r['time_in_lng'] !== null ? (float)$r['time_in_lng'] : null,
+            'time_in_accuracy' => isset($r['time_in_accuracy']) && $r['time_in_accuracy'] !== null ? (float)$r['time_in_accuracy'] : null,
+            'time_in_address'  => $r['time_in_address'] ?? null,
         ];
     }
 
@@ -240,6 +244,9 @@ try {
             'Time Out',
             'Worked (HMS)',
             'Worked (sec)',
+            'Time In Address',
+            'Time In Lat',
+            'Time In Lng',
             'Timezone'
         ]);
         foreach ($items as $it) {
@@ -262,6 +269,9 @@ try {
 
                 $it['worked_hms'],
                 $it['worked_sec'],
+                $it['time_in_address'] ?: '',
+                $it['time_in_lat'] !== null ? $it['time_in_lat'] : '',
+                $it['time_in_lng'] !== null ? $it['time_in_lng'] : '',
                 $tzName
             ]);
         }
