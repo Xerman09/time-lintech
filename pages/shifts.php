@@ -243,7 +243,6 @@ require_login();
                                     <tr class="bg-slate-50/50 text-slate-500 border-b border-slate-100">
                                         <th class="py-4 pl-6 pr-4 font-semibold uppercase tracking-wider text-xs">Date</th>
                                         <th class="py-4 pr-4 font-semibold uppercase tracking-wider text-xs">Time In</th>
-                                        <th class="py-4 pr-4 font-semibold uppercase tracking-wider text-xs">Location</th>
                                         <th class="py-4 pr-4 font-semibold uppercase tracking-wider text-xs">Break In</th>
                                         <th class="py-4 pr-4 font-semibold uppercase tracking-wider text-xs">Break Out</th>
                                         <th class="py-4 pr-4 font-semibold uppercase tracking-wider text-xs">Time Out</th>
@@ -252,7 +251,7 @@ require_login();
                                 </thead>
                                 <tbody id="histBody" class="divide-y divide-slate-100">
                                     <tr>
-                                        <td colspan="7" class="py-8 text-slate-400 text-center">
+                                        <td colspan="6" class="py-8 text-slate-400 text-center">
                                             <i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Loading history…
                                         </td>
                                     </tr>
@@ -732,8 +731,12 @@ require_login();
                 dashArray: '5, 8'
             }).addTo(modalGeoMap);
 
-            const bounds = L.latLngBounds([[targetLat, targetLng], [userLat, userLng]]);
-            modalGeoMap.fitBounds(bounds, { padding: [35, 35], maxZoom: 15 });
+            if (targetLat === userLat && targetLng === userLng) {
+                modalGeoMap.setView([userLat, userLng], 15);
+            } else {
+                const bounds = L.latLngBounds([[targetLat, targetLng], [userLat, userLng]]);
+                modalGeoMap.fitBounds(bounds, { padding: [35, 35], maxZoom: 15 });
+            }
         }
 
         function showLocationAlertModal(opts) {
@@ -764,6 +767,44 @@ require_login();
 
             updateModalGeoMap(opts.targetLat, opts.targetLng, radius, opts.currentLat, opts.currentLng);
         }
+
+        function viewPunchLocation(lat, lng, address, workDate, timeIn) {
+            if (lat == null || lng == null) return;
+            const nLat = Number(lat);
+            const nLng = Number(lng);
+            const addr = address || `${nLat.toFixed(5)}, ${nLng.toFixed(5)}`;
+
+            openNoticeModal();
+            noticeTitle.textContent = 'Clock-In Location';
+            noticeSubtitle.textContent = `Recorded for ${workDate ? fmtDateTZ(workDate) : 'shift'} at ${timeIn || 'Time In'}`;
+
+            noticeIconContainer.className = 'w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center text-2xl shrink-0 shadow-sm relative';
+            noticeIcon.className = 'fa-solid fa-location-dot';
+            noticePulseRing.classList.add('hidden');
+
+            noticeLocationDetails.classList.remove('hidden');
+            noticeMessageCard.classList.add('hidden');
+
+            noticeDistanceVal.textContent = `${nLat.toFixed(4)}, ${nLng.toFixed(4)}`;
+            noticeDistanceSub.textContent = 'Punch GPS Coordinates';
+            noticeRadiusVal.textContent = 'Verified';
+            noticeRadiusSub.textContent = 'Recorded Time-In';
+
+            noticeTargetAddress.textContent = geoConfig?.geo_address || (geoConfig?.geo_lat ? `${Number(geoConfig.geo_lat).toFixed(4)}, ${Number(geoConfig.geo_lng).toFixed(4)}` : 'Company Workplace');
+            noticeCurrentAddress.textContent = addr;
+
+            noticeBtnRetry.classList.add('hidden');
+            noticeBtnMaps.classList.remove('hidden');
+            noticeBtnMaps.href = `https://www.google.com/maps?q=${nLat},${nLng}`;
+
+            if (geoConfig && geoConfig.geo_lat != null && geoConfig.geo_lng != null) {
+                updateModalGeoMap(Number(geoConfig.geo_lat), Number(geoConfig.geo_lng), geoConfig.geo_radius || 100, nLat, nLng);
+            } else {
+                updateModalGeoMap(nLat, nLng, 50, nLat, nLng);
+            }
+        }
+        window.viewPunchLocation = viewPunchLocation;
+
 
         if (noticeBtnRetry) {
             noticeBtnRetry.addEventListener('click', async () => {
@@ -1006,7 +1047,7 @@ require_login();
 
             const rows = json.data.items || [];
             if (!rows.length) {
-                histBody.innerHTML = `<tr><td colspan="7" class="py-6 text-slate-500 text-center">No history yet.</td></tr>`;
+                histBody.innerHTML = `<tr><td colspan="6" class="py-6 text-slate-500 text-center">No history yet.</td></tr>`;
                 return;
             }
 
@@ -1025,19 +1066,24 @@ require_login();
                     return Math.max(0, base - brk);
                 })();
 
-                const locHtml = (r.time_in_lat != null && r.time_in_lng != null)
-                    ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(r.time_in_lat)},${encodeURIComponent(r.time_in_lng)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs text-indigo-700 hover:text-indigo-900 bg-indigo-50/80 hover:bg-indigo-100/90 px-2 py-1 rounded-md transition" title="View Clock-In location on Google Maps: ${escapeHtml(r.time_in_address || `${r.time_in_lat}, ${r.time_in_lng}`)}">
-                         <i class="fa-solid fa-location-dot text-indigo-600"></i>
-                         <span class="truncate max-w-[150px] font-medium">${escapeHtml(r.time_in_address || `${Number(r.time_in_lat).toFixed(4)}, ${Number(r.time_in_lng).toFixed(4)}`)}</span>
-                         <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-60"></i>
-                       </a>`
-                    : '<span class="text-slate-400">—</span>';
+                const locBtn = (r.time_in_lat != null && r.time_in_lng != null)
+                    ? `<button type="button" 
+                               onclick="viewPunchLocation(${Number(r.time_in_lat)}, ${Number(r.time_in_lng)}, '${escapeHtml(r.time_in_address || '').replace(/'/g, "\\'")}', '${escapeHtml(r.work_date || '')}', '${escapeHtml(r.time_in || '')}')" 
+                               class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 hover:text-indigo-800 border border-indigo-200/70 transition shadow-xs active:scale-95 text-xs ml-1.5" 
+                               title="${escapeHtml(r.time_in_address ? `${r.time_in_address} (${r.time_in_lat}, ${r.time_in_lng})` : `${r.time_in_lat}, ${r.time_in_lng}`)} — Click to view location on map">
+                         <i class="fa-solid fa-location-dot text-[11px]"></i>
+                       </button>`
+                    : '';
 
                 return `
         <tr class="hover:bg-slate-50/80 transition-colors group">
           <td class="py-4 pl-6 pr-4 text-slate-700 font-medium">${fmtDateTZ(r.work_date)}</td>
-          <td class="py-4 pr-4 mono text-slate-600 group-hover:text-slate-900">${fmtTimeTZ(r.time_in_ts)}</td>
-          <td class="py-4 pr-4">${locHtml}</td>
+          <td class="py-4 pr-4 mono text-slate-600 group-hover:text-slate-900">
+            <div class="inline-flex items-center">
+              <span>${fmtTimeTZ(r.time_in_ts)}</span>
+              ${locBtn}
+            </div>
+          </td>
           <td class="py-4 pr-4 mono text-slate-600 group-hover:text-slate-900">${fmtTimeTZ(r.break_in_ts)}</td>
           <td class="py-4 pr-4 mono text-slate-600 group-hover:text-slate-900">${fmtTimeTZ(r.break_out_ts)}</td>
           <td class="py-4 pr-4 mono text-slate-600 group-hover:text-slate-900">${fmtTimeTZ(r.time_out_ts)}</td>
