@@ -159,7 +159,7 @@ $isAdmin = in_array($role, ['admin', 'superadmin']);
     </div>
 
     <!-- New Leave Modal -->
-    <div id="newLeaveModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
+    <div id="newLeaveModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-lg m-4">
             <form id="leaveForm" onsubmit="submitLeave(event)">
                 <div class="flex items-center justify-between p-5 border-b border-slate-100">

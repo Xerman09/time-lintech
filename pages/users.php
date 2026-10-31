@@ -378,7 +378,7 @@ require_login();
     </div>
 
     <!-- Modal -->
-    <div id="userModal" class="fixed inset-0 z-50 hidden">
+    <div id="userModal" class="fixed inset-0 z-[100] hidden">
         <div id="modalBackdrop" class="absolute inset-0 modal-backdrop"></div>
         <div class="absolute inset-0 flex items-start md:items-center justify-center p-4 md:p-6 overflow-y-auto">
             <div id="modalPanel" class="w-full max-w-3xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 modal-enter my-auto">
@@ -680,7 +680,7 @@ require_login();
 
     
     <!-- Location History Logs Modal -->
-    <div id="locationLogsModal" class="fixed inset-0 z-50 hidden">
+    <div id="locationLogsModal" class="fixed inset-0 z-[100] hidden">
         <div id="locationLogsBackdrop" class="absolute inset-0 modal-backdrop"></div>
         <div class="absolute inset-0 flex items-start md:items-center justify-center p-3 md:p-6 overflow-y-auto">
             <div id="locationLogsPanel" class="w-full max-w-6xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 modal-enter my-auto flex flex-col max-h-[92vh]">

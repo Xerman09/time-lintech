@@ -68,9 +68,10 @@ require_login();
         .modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, .55);
-            backdrop-filter: blur(2px);
-            display: none
+            background: rgba(15, 23, 42, .6);
+            backdrop-filter: blur(4px);
+            display: none;
+            z-index: 90;
         }
 
         .modal {
@@ -79,7 +80,9 @@ require_login();
             display: none;
             align-items: center;
             justify-content: center;
-            padding: 20px
+            padding: 20px;
+            z-index: 100;
+            overflow-y: auto;
         }
 
         .modal.show,
@@ -215,8 +218,8 @@ require_login();
     </div>
 
     <!-- MODAL -->
-    <div id="backdrop" class="modal-backdrop"></div>
-    <div id="modal" class="modal" aria-hidden="true">
+    <div id="backdrop" class="modal-backdrop z-[90]"></div>
+    <div id="modal" class="modal z-[100]" aria-hidden="true">
         <div class="modal-panel">
             <div class="modal-head">
                 <div>
@@ -303,6 +306,12 @@ require_login();
     <?= script_list() ?>
     <script>
         const API = '../api/employee_record_report.php';
+
+        function escapeHtml(s) {
+            return (s ?? '').toString().replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[m]));
+        }
 
         // --- Formatting helper: YYYY-MM-DD -> "NOV 11, 2025"
         function fmtDatePrettyYMD(ymd) {
@@ -567,7 +576,19 @@ require_login();
             recBody.innerHTML = rows.map(r => `
         <tr class="border-b border-slate-100">
           <td class="py-2 pr-4">${fmtDatePrettyYMD(r.work_date)}</td>
-          <td class="py-2 pr-4 mono">${fmtTimeOnly(r.time_in || '—')}</td>
+          <td class="py-2 pr-4 mono">
+            <div class="inline-flex items-center">
+              <span>${fmtTimeOnly(r.time_in || '—')}</span>
+              ${(r.time_in_lat != null && r.time_in_lng != null)
+                ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(r.time_in_lat)},${encodeURIComponent(r.time_in_lng)}" 
+                      target="_blank" rel="noopener noreferrer" 
+                      class="inline-flex items-center justify-center w-5 h-5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-600 hover:text-indigo-800 border border-indigo-200/70 ml-1.5 transition text-[10px]" 
+                      title="${escapeHtml(r.time_in_address || `${r.time_in_lat}, ${r.time_in_lng}`)} — View on Google Maps">
+                    <i class="fa-solid fa-location-dot"></i>
+                   </a>`
+                : ''}
+            </div>
+          </td>
           <td class="py-2 pr-4 mono">${fmtTimeOnly(r.break_in || '—')}</td>
           <td class="py-2 pr-4 mono">${fmtTimeOnly(r.break_out || '—')}</td>
           <td class="py-2 pr-4 mono">${fmtTimeOnly(r.time_out || '—')}</td>

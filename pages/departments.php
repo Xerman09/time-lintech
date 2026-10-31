@@ -220,7 +220,7 @@ require_login();
     </div>
 
     <!-- Modal -->
-    <div id="deptModal" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+    <div id="deptModal" class="fixed inset-0 z-[100] hidden" aria-hidden="true">
         <div id="modalBackdrop" class="absolute inset-0 modal-backdrop"></div>
 
         <div class="absolute inset-0 flex items-start md:items-center justify-center p-4 md:p-6">

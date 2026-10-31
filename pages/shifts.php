@@ -266,7 +266,7 @@ require_login();
 
     
     <!-- Geolocation / Alert Notification Modal -->
-    <div id="noticeModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+    <div id="noticeModal" class="fixed inset-0 z-[100] hidden" role="dialog" aria-modal="true">
         <div id="noticeModalBackdrop" class="fixed inset-0 modal-backdrop transition-opacity"></div>
         <div class="fixed inset-0 z-10 overflow-y-auto flex items-center justify-center p-4">
             <div id="noticeModalPanel" class="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all modal-enter my-auto">
