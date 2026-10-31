@@ -7,8 +7,9 @@ $dotenv = Dotenv\Dotenv::createImmutable(__DIR__ . '/../');
 $dotenv->safeLoad();
 
 /**
- * Automatically applies schema updates whenever new code is pulled from GitHub.
- * Uses a lightweight hash lock file so migrations only run once per code update.
+ * Automatically applies and verifies schema updates whenever new code is pulled from GitHub.
+ * Computes a hash of the migration files so any future git pull automatically triggers a check,
+ * and only writes the lock file after verifying all required columns exist in the database.
  */
 function ensureDatabaseSchemaUpToDate(mysqli $conn): void
 {
@@ -18,17 +19,25 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     }
     $checkedInRequest = true;
 
-    $schemaVersion = '2026-10-29-geo-v2';
+    $migrationFile = __DIR__ . '/../database_migration_v2.php';
+    $schemaHash = md5(
+        (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
+        ':' . (string)@md5_file(__FILE__) .
+        ':geo-v2'
+    );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
-    // Fast path: if lock file already matches current version & DB name, skip
+    // Fast path: if lock file already matches current file hash + DB host/name, skip
+    $dbHost = $_ENV['DB_HOST'] ?? 'localhost';
     $dbName = $_ENV['DB_NAME'] ?? 'time';
-    $expectedToken = $dbName . ':' . $schemaVersion;
+    $expectedToken = $dbHost . '/' . $dbName . ':' . $schemaHash;
     if (is_file($lockFile) && trim((string)@file_get_contents($lockFile)) === $expectedToken) {
         return;
     }
 
     try {
+        $allVerified = true;
+
         // 1. Ensure core tables from v2 migration exist
         $tableQueries = [
             "CREATE TABLE IF NOT EXISTS `calendar_schedules` (
@@ -121,7 +130,12 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 if ($check && $check->num_rows === 0) {
                     $conn->query("ALTER TABLE `users` ADD COLUMN `{$col}` {$def}");
                 }
-            } catch (\Throwable $ignored) {
+                $verify = $conn->query("SHOW COLUMNS FROM `users` LIKE '{$col}'");
+                if (!$verify || $verify->num_rows === 0) {
+                    $allVerified = false;
+                }
+            } catch (\Throwable $e) {
+                $allVerified = false;
             }
         }
 
@@ -138,16 +152,23 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 if ($check && $check->num_rows === 0) {
                     $conn->query("ALTER TABLE `attendance_shift` ADD COLUMN `{$col}` {$def}");
                 }
-            } catch (\Throwable $ignored) {
+                $verify = $conn->query("SHOW COLUMNS FROM `attendance_shift` LIKE '{$col}'");
+                if (!$verify || $verify->num_rows === 0) {
+                    $allVerified = false;
+                }
+            } catch (\Throwable $e) {
+                $allVerified = false;
             }
         }
 
-        // Write version lock file so subsequent requests are instant
-        $lockDir = dirname($lockFile);
-        if (!is_dir($lockDir)) {
-            @mkdir($lockDir, 0775, true);
+        // Only write version lock file if every required column is verified present
+        if ($allVerified) {
+            $lockDir = dirname($lockFile);
+            if (!is_dir($lockDir)) {
+                @mkdir($lockDir, 0775, true);
+            }
+            @file_put_contents($lockFile, $expectedToken);
         }
-        @file_put_contents($lockFile, $expectedToken);
     } catch (\Throwable $ignored) {
         // Never block app connection if migration check encounters a non-fatal issue
     }
