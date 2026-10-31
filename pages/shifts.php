@@ -67,6 +67,41 @@ require_login();
             border: 1px solid #e2e8f0;
             z-index: 1;
         }
+
+        .modal-backdrop {
+            background: rgba(15, 23, 42, .65);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-enter {
+            transform: translateY(12px) scale(.96);
+            opacity: 0;
+        }
+
+        .modal-enter-active {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+            transition: transform .2s cubic-bezier(0.16, 1, 0.3, 1), opacity .2s ease;
+        }
+
+        .modal-exit {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .modal-exit-active {
+            transform: translateY(12px) scale(.96);
+            opacity: 0;
+            transition: transform .15s ease, opacity .15s ease;
+        }
+
+        #modalGeoMap {
+            width: 100%;
+            height: 180px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            z-index: 1;
+        }
     </style>
 </head>
 
@@ -227,6 +262,113 @@ require_login();
                     </section>
                 </div>
             </main>
+        </div>
+    </div>
+
+    
+    <!-- Geolocation / Alert Notification Modal -->
+    <div id="noticeModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+        <div id="noticeModalBackdrop" class="fixed inset-0 modal-backdrop transition-opacity"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto flex items-center justify-center p-4">
+            <div id="noticeModalPanel" class="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all modal-enter my-auto">
+                
+                <!-- Close cross button -->
+                <button type="button" id="noticeModalCloseX" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center transition z-20" title="Close">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+
+                <div class="p-6 sm:p-7 space-y-5">
+                    <!-- Icon + Header -->
+                    <div class="flex items-start gap-4">
+                        <div id="noticeIconContainer" class="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center text-2xl shrink-0 shadow-sm relative">
+                            <i id="noticeIcon" class="fa-solid fa-location-dot"></i>
+                            <span id="noticePulseRing" class="absolute -top-1 -right-1 flex h-3 w-3">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+                            </span>
+                        </div>
+                        <div class="flex-1 pr-6">
+                            <h3 id="noticeTitle" class="text-xl font-bold text-slate-900 leading-snug">Outside Time-In Area</h3>
+                            <p id="noticeSubtitle" class="text-xs font-medium text-slate-500 mt-1">
+                                Geolocation verification did not match the required workplace perimeter.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Location Distance Breach Card (Shown when outside area) -->
+                    <div id="noticeLocationDetails" class="space-y-3.5">
+                        <!-- Metric comparison pills -->
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100">
+                                <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-600 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-ruler"></i> Your Distance
+                                </div>
+                                <div id="noticeDistanceVal" class="text-lg font-bold text-rose-700 mt-1 mono">0 m</div>
+                                <div id="noticeDistanceSub" class="text-[11px] text-rose-500">(Away from area)</div>
+                            </div>
+                            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bullseye"></i> Allowed Radius
+                                </div>
+                                <div id="noticeRadiusVal" class="text-lg font-bold text-slate-800 mt-1 mono">50 m</div>
+                                <div id="noticeRadiusSub" class="text-[11px] text-slate-400">Permitted boundary</div>
+                            </div>
+                        </div>
+
+                        <!-- Mini map container -->
+                        <div class="rounded-2xl border border-slate-200 overflow-hidden shadow-sm relative">
+                            <div class="bg-slate-100/90 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between text-[11px] font-medium text-slate-600">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <i class="fa-solid fa-map-location-dot text-indigo-500"></i> Location Comparison Map
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Workplace</span>
+                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span> Your Location</span>
+                                </div>
+                            </div>
+                            <div id="modalGeoMap"></div>
+                        </div>
+
+                        <!-- Target vs Detected Address details -->
+                        <div class="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-xs space-y-2">
+                            <div class="flex items-start gap-2">
+                                <i class="fa-solid fa-building text-emerald-600 mt-0.5 text-xs"></i>
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-semibold text-slate-700">Designated Workplace Target:</div>
+                                    <div id="noticeTargetAddress" class="text-slate-500 truncate text-[11px]">—</div>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-2 pt-1 border-t border-slate-200/60">
+                                <i class="fa-solid fa-location-crosshairs text-rose-500 mt-0.5 text-xs"></i>
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-semibold text-slate-700">Your Detected Location:</div>
+                                    <div id="noticeCurrentAddress" class="text-slate-500 truncate text-[11px]">—</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- General text message (for simple notices or other errors) -->
+                    <div id="noticeMessageCard" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed hidden">
+                        <p id="noticeMessageText"></p>
+                    </div>
+
+                    <!-- Actions Footer -->
+                    <div class="flex flex-col sm:flex-row items-center gap-2.5 pt-2">
+                        <button type="button" id="noticeBtnRetry" class="w-full sm:flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold text-sm shadow-sm inline-flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                            <i id="noticeBtnRetryIcon" class="fa-solid fa-rotate"></i>
+                            <span id="noticeBtnRetryLabel">Update & Retry Location</span>
+                        </button>
+                        <a id="noticeBtnMaps" href="#" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition text-center">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>Google Maps</span>
+                        </a>
+                        <button type="button" id="noticeBtnClose" class="w-full sm:w-auto py-3 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-semibold text-xs transition">
+                            Dismiss
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -442,6 +584,206 @@ require_login();
             return Math.max(0, base - breakDur);
         }
 
+
+        // ======= Notice / Geolocation Alert Modal =======
+        const noticeModal = document.getElementById('noticeModal');
+        const noticeModalBackdrop = document.getElementById('noticeModalBackdrop');
+        const noticeModalPanel = document.getElementById('noticeModalPanel');
+        const noticeModalCloseX = document.getElementById('noticeModalCloseX');
+        const noticeBtnClose = document.getElementById('noticeBtnClose');
+        const noticeTitle = document.getElementById('noticeTitle');
+        const noticeSubtitle = document.getElementById('noticeSubtitle');
+        const noticeIconContainer = document.getElementById('noticeIconContainer');
+        const noticeIcon = document.getElementById('noticeIcon');
+        const noticePulseRing = document.getElementById('noticePulseRing');
+        const noticeLocationDetails = document.getElementById('noticeLocationDetails');
+        const noticeDistanceVal = document.getElementById('noticeDistanceVal');
+        const noticeDistanceSub = document.getElementById('noticeDistanceSub');
+        const noticeRadiusVal = document.getElementById('noticeRadiusVal');
+        const noticeTargetAddress = document.getElementById('noticeTargetAddress');
+        const noticeCurrentAddress = document.getElementById('noticeCurrentAddress');
+        const noticeMessageCard = document.getElementById('noticeMessageCard');
+        const noticeMessageText = document.getElementById('noticeMessageText');
+        const noticeBtnRetry = document.getElementById('noticeBtnRetry');
+        const noticeBtnRetryIcon = document.getElementById('noticeBtnRetryIcon');
+        const noticeBtnRetryLabel = document.getElementById('noticeBtnRetryLabel');
+        const noticeBtnMaps = document.getElementById('noticeBtnMaps');
+
+        let modalGeoMap = null;
+        let modalTargetCircle = null;
+        let modalTargetMarker = null;
+        let modalUserMarker = null;
+        let modalPolyline = null;
+
+        function openNoticeModal() {
+            noticeModal.classList.remove('hidden');
+            noticeModalPanel.classList.remove('modal-exit', 'modal-exit-active');
+            noticeModalPanel.classList.add('modal-enter');
+            requestAnimationFrame(() => noticeModalPanel.classList.add('modal-enter-active'));
+            setTimeout(() => noticeModalPanel.classList.remove('modal-enter', 'modal-enter-active'), 200);
+        }
+
+        function closeNoticeModal() {
+            noticeModalPanel.classList.add('modal-exit');
+            requestAnimationFrame(() => noticeModalPanel.classList.add('modal-exit-active'));
+            setTimeout(() => {
+                noticeModalPanel.classList.remove('modal-exit', 'modal-exit-active');
+                noticeModal.classList.add('hidden');
+            }, 160);
+        }
+
+        if (noticeModalBackdrop) noticeModalBackdrop.addEventListener('click', closeNoticeModal);
+        if (noticeBtnClose) noticeBtnClose.addEventListener('click', closeNoticeModal);
+        if (noticeModalCloseX) noticeModalCloseX.addEventListener('click', closeNoticeModal);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && noticeModal && !noticeModal.classList.contains('hidden')) {
+                closeNoticeModal();
+            }
+        });
+
+        function showNoticeModal({
+            title = 'Notice',
+            message = '',
+            subtitle = null,
+            type = 'info'
+        }) {
+            openNoticeModal();
+
+            noticeTitle.textContent = title;
+            noticeSubtitle.textContent = subtitle || (type === 'error' ? 'An issue occurred during this action.' : 'Notification');
+
+            if (type === 'location') {
+                noticeIconContainer.className = 'w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center text-2xl shrink-0 shadow-sm relative';
+                noticeIcon.className = 'fa-solid fa-location-dot';
+                noticePulseRing.classList.remove('hidden');
+                noticeLocationDetails.classList.remove('hidden');
+                noticeBtnRetry.classList.remove('hidden');
+                noticeBtnMaps.classList.remove('hidden');
+                noticeMessageCard.classList.add('hidden');
+            } else {
+                noticeLocationDetails.classList.add('hidden');
+                noticeMessageCard.classList.remove('hidden');
+                noticeMessageText.textContent = message;
+                noticePulseRing.classList.add('hidden');
+                noticeBtnMaps.classList.add('hidden');
+                noticeBtnRetry.classList.add('hidden');
+
+                if (type === 'error') {
+                    noticeIconContainer.className = 'w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center text-2xl shrink-0 shadow-sm relative';
+                    noticeIcon.className = 'fa-solid fa-circle-exclamation';
+                } else if (type === 'warning') {
+                    noticeIconContainer.className = 'w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center text-2xl shrink-0 shadow-sm relative';
+                    noticeIcon.className = 'fa-solid fa-triangle-exclamation';
+                } else if (type === 'success') {
+                    noticeIconContainer.className = 'w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-2xl shrink-0 shadow-sm relative';
+                    noticeIcon.className = 'fa-solid fa-circle-check';
+                } else {
+                    noticeIconContainer.className = 'w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center text-2xl shrink-0 shadow-sm relative';
+                    noticeIcon.className = 'fa-solid fa-info';
+                }
+            }
+        }
+
+        function updateModalGeoMap(targetLat, targetLng, radius, userLat, userLng) {
+            if (targetLat == null || targetLng == null || userLat == null || userLng == null) return;
+            const mapEl = document.getElementById('modalGeoMap');
+            if (!mapEl) return;
+
+            if (!modalGeoMap) {
+                modalGeoMap = L.map('modalGeoMap').setView([targetLat, targetLng], 14);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(modalGeoMap);
+            }
+
+            setTimeout(() => {
+                if (modalGeoMap) modalGeoMap.invalidateSize();
+            }, 250);
+
+            if (modalTargetCircle) modalGeoMap.removeLayer(modalTargetCircle);
+            if (modalTargetMarker) modalGeoMap.removeLayer(modalTargetMarker);
+            if (modalUserMarker) modalGeoMap.removeLayer(modalUserMarker);
+            if (modalPolyline) modalGeoMap.removeLayer(modalPolyline);
+
+            modalTargetCircle = L.circle([targetLat, targetLng], {
+                radius: Number(radius || 100),
+                color: '#10b981',
+                fillColor: '#10b981',
+                fillOpacity: 0.22,
+                weight: 2
+            }).addTo(modalGeoMap);
+
+            modalTargetMarker = L.marker([targetLat, targetLng]).addTo(modalGeoMap);
+            modalTargetMarker.bindPopup('<b>Designated Workplace</b><br>Allowed Time-In Perimeter');
+
+            modalUserMarker = L.circleMarker([userLat, userLng], {
+                radius: 8,
+                color: '#ffffff',
+                fillColor: '#ef4444',
+                fillOpacity: 1,
+                weight: 2
+            }).addTo(modalGeoMap);
+            modalUserMarker.bindPopup('<b>Your Detected Location</b><br>Outside allowed radius');
+
+            modalPolyline = L.polyline([[targetLat, targetLng], [userLat, userLng]], {
+                color: '#ef4444',
+                weight: 2,
+                dashArray: '5, 8'
+            }).addTo(modalGeoMap);
+
+            const bounds = L.latLngBounds([[targetLat, targetLng], [userLat, userLng]]);
+            modalGeoMap.fitBounds(bounds, { padding: [35, 35], maxZoom: 15 });
+        }
+
+        function showLocationAlertModal(opts) {
+            const dist = Math.round(opts.distMeters || 0);
+            const radius = Math.round(opts.allowedRadius || 50);
+
+            const distFormatted = dist >= 1000
+                ? `${(dist / 1000).toFixed(2)} km`
+                : `${dist} m`;
+
+            noticeDistanceVal.textContent = distFormatted;
+            noticeDistanceSub.textContent = `(${dist.toLocaleString()} m away from area)`;
+            noticeRadiusVal.textContent = `${radius} m`;
+            noticeTargetAddress.textContent = opts.targetAddress || `${opts.targetLat?.toFixed(5)}, ${opts.targetLng?.toFixed(5)}`;
+            noticeCurrentAddress.textContent = `${opts.currentAddress || 'Detected GPS position'} (${opts.currentLat?.toFixed(5)}, ${opts.currentLng?.toFixed(5)})`;
+
+            if (opts.targetLat != null && opts.targetLng != null && opts.currentLat != null && opts.currentLng != null) {
+                noticeBtnMaps.href = `https://www.google.com/maps/dir/?api=1&origin=${opts.currentLat},${opts.currentLng}&destination=${opts.targetLat},${opts.targetLng}`;
+            } else {
+                noticeBtnMaps.href = '#';
+            }
+
+            showNoticeModal({
+                title: 'Outside Time-In Area',
+                subtitle: `You are currently ${distFormatted} away from your assigned workplace boundary.`,
+                type: 'location'
+            });
+
+            updateModalGeoMap(opts.targetLat, opts.targetLng, radius, opts.currentLat, opts.currentLng);
+        }
+
+        if (noticeBtnRetry) {
+            noticeBtnRetry.addEventListener('click', async () => {
+                noticeBtnRetry.disabled = true;
+                noticeBtnRetryIcon.className = 'fa-solid fa-spinner fa-spin';
+                noticeBtnRetryLabel.textContent = 'Updating GPS Location…';
+
+                try {
+                    await trackGeolocation();
+                    closeNoticeModal();
+                } catch (e) {
+                    // trackGeolocation automatically re-renders the updated modal details
+                } finally {
+                    noticeBtnRetry.disabled = false;
+                    noticeBtnRetryIcon.className = 'fa-solid fa-rotate';
+                    noticeBtnRetryLabel.textContent = 'Update & Retry Location';
+                }
+            });
+        }
+
         async function reverseGeocode(lat, lng) {
             try {
                 const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=16&addressdetails=1`, {
@@ -513,8 +855,20 @@ require_login();
                         updateShiftGeoMap();
                         updateUI();
                         if (!withinArea) {
-                            reject(new Error(`You are ${distMeters}m away from the required Time-In area (allowed radius: ${allowedRadius}m).`));
+                            const errMsg = `You are ${distMeters}m away from the required Time-In area (allowed radius: ${allowedRadius}m).`;
+                            showLocationAlertModal({
+                                distMeters,
+                                allowedRadius,
+                                currentLat: lat,
+                                currentLng: lng,
+                                currentAddress: currentGeo.address,
+                                targetLat: Number(geoConfig?.geo_lat),
+                                targetLng: Number(geoConfig?.geo_lng),
+                                targetAddress: geoConfig?.geo_address
+                            });
+                            reject(new Error(errMsg));
                         } else {
+                            closeNoticeModal();
                             resolve(currentGeo);
                         }
                     },
@@ -530,6 +884,12 @@ require_login();
                         geoBadge.textContent = 'Location Required';
                         geoStatusText.textContent = msg;
                         updateUI();
+                        showNoticeModal({
+                            title: 'GPS Location Required',
+                            subtitle: 'Unable to acquire your current coordinates.',
+                            message: msg,
+                            type: 'warning'
+                        });
                         reject(new Error(msg));
                     },
                     {
@@ -542,7 +902,11 @@ require_login();
         }
 
         btnTrackGeo.addEventListener('click', () => {
-            trackGeolocation().catch(e => alert(e.message));
+            trackGeolocation().catch(e => {
+                if (!noticeModal || noticeModal.classList.contains('hidden')) {
+                    showNoticeModal({ title: 'Geolocation Notice', message: e.message, type: 'warning' });
+                }
+            });
         });
 
         function updateUI() {
@@ -719,10 +1083,27 @@ require_login();
             fetchHistory().catch(() => {});
         }
 
-        btnTimeIn.addEventListener('click', () => punch('time_in').catch(e => alert(e.message)));
-        btnBreakIn.addEventListener('click', () => punch('break_in').catch(e => alert(e.message)));
-        btnBreakOut.addEventListener('click', () => punch('break_out').catch(e => alert(e.message)));
-        btnTimeOut.addEventListener('click', () => punch('time_out').catch(e => alert(e.message)));
+        btnTimeIn.addEventListener('click', () => punch('time_in').catch(e => {
+            if (!noticeModal || noticeModal.classList.contains('hidden')) {
+                if (currentGeo && currentGeo.withinArea === false && geoConfig) {
+                    showLocationAlertModal({
+                        distMeters: currentGeo.distanceMeters,
+                        allowedRadius: geoConfig.geo_radius || 100,
+                        currentLat: currentGeo.latitude,
+                        currentLng: currentGeo.longitude,
+                        currentAddress: currentGeo.address,
+                        targetLat: Number(geoConfig.geo_lat),
+                        targetLng: Number(geoConfig.geo_lng),
+                        targetAddress: geoConfig.geo_address
+                    });
+                } else {
+                    showNoticeModal({ title: 'Time In Notice', message: e.message, type: 'error' });
+                }
+            }
+        }));
+        btnBreakIn.addEventListener('click', () => punch('break_in').catch(e => showNoticeModal({ title: 'Break In Notice', message: e.message, type: 'error' })));
+        btnBreakOut.addEventListener('click', () => punch('break_out').catch(e => showNoticeModal({ title: 'Break Out Notice', message: e.message, type: 'error' })));
+        btnTimeOut.addEventListener('click', () => punch('time_out').catch(e => showNoticeModal({ title: 'Time Out Notice', message: e.message, type: 'error' })));
 
         setInterval(updateUI, 1000);
 
@@ -731,7 +1112,7 @@ require_login();
                 await fetchStatus();
                 await fetchHistory();
             } catch (e) {
-                alert(e.message);
+                showNoticeModal({ title: 'Connection Error', message: e.message, type: 'error' });
             }
         })();
     </script>
