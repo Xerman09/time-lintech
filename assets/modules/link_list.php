@@ -143,6 +143,11 @@ if (!function_exists('app_favicon')) {
             document.documentElement.setAttribute('data-theme', 'light');
           }
         } catch (e) {}
+
+        // Global Tailwind CDN dark mode configuration
+        window.tailwind = window.tailwind || {};
+        window.tailwind.config = window.tailwind.config || {};
+        window.tailwind.config.darkMode = 'class';
       })();
     </script>
     <!-- WorkSync Dark / Light Theme Mode Stylesheet -->

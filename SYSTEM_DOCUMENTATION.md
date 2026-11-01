@@ -321,8 +321,11 @@ Whenever `git pull` executes, the hook unlinks the lock file and runs `database_
 ### 5.9 Theme Management (Dark Mode & Light Mode)
 - **Zero White-Flicker Architecture**:
   - `app_favicon()` embeds an early execution script in `<head>` that reads `localStorage.getItem('worksync_theme')` (or system `prefers-color-scheme`) before HTML body paint, applying the `dark` class to `<html>` instantly without flicker.
+  - Automatically initializes `window.tailwind.config.darkMode = 'class'` prior to Tailwind CDN evaluation, enabling standard `dark:` class processing system-wide.
 - **Enterprise Dark Stylesheet (`assets/css/theme-dark.css`)**:
   - Full-spectrum dark theme styles encompassing navigation header, sidebar, cards, tables, sticky frozen employee columns, status badges, modals, tab switchers, and sleek customized WebKit scrollbars.
+  - **Brand Logo Dark Mode Dual-Asset System**: Deployed a dedicated high-contrast icon asset (`images/logo-dark-mode.png`) featuring pure white top arc and clock hands alongside bright cyan arc, seamlessly swapped with `images/logo.png` via responsive CSS and class triggers in `sidebar.php` for complete 360° visibility.
+  - **Shift Attendance Surface Polish**: Tamed ambient decorative card lighting into a soft dark indigo glow, aligned timestamp cards, restored high contrast for geolocation target information (`#geoTargetInfo`), and applied inverted night-mode filters to OpenStreetMap Leaflet layers.
 - **Dual-Control UI**:
   - Quick top navbar theme toggle button (`#themeToggleBtn`) with moon/sun icon indicator.
   - Appearance segmented switcher (Light / Dark) embedded directly inside the user profile dropdown (`#userMenu`).

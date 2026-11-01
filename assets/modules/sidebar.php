@@ -269,13 +269,14 @@ if (!function_exists('sidebar')):
 
     <aside id="sidebar" class="sidebar fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:flex shrink-0 flex-col transition-transform duration-300 ease-in-out h-screen">
       <!-- Brand -->
-      <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-200 shrink-0">
+      <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
         <div class="w-9 h-9 flex items-center justify-center shrink-0">
-          <img src="<?= htmlspecialchars(($DIR ?? './') . $brandImg) ?>" alt="Logo" class="w-9 h-9 object-contain drop-shadow-sm">
+          <img src="<?= htmlspecialchars(($DIR ?? './') . 'images/logo.png') ?>" alt="Logo" class="w-9 h-9 object-contain drop-shadow-sm dark:hidden">
+          <img src="<?= htmlspecialchars(($DIR ?? './') . 'images/logo-dark-mode.png') ?>" alt="Logo" class="w-9 h-9 object-contain drop-shadow-sm hidden dark:block">
         </div>
         <div class="flex flex-col min-w-0">
-          <span class="text-lg font-bold sidebar-text leading-tight text-slate-800"><?= htmlspecialchars($brandTitle) ?></span>
-          <span class="text-[11px] font-semibold text-teal-600 truncate sidebar-text flex items-center gap-1" title="<?= htmlspecialchars($companyName) ?>">
+          <span class="text-lg font-bold sidebar-text leading-tight text-slate-800 dark:text-white"><?= htmlspecialchars($brandTitle) ?></span>
+          <span class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 truncate sidebar-text flex items-center gap-1" title="<?= htmlspecialchars($companyName) ?>">
             <i class="fa-solid fa-building text-[10px]"></i> <?= htmlspecialchars($companyName) ?>
           </span>
         </div>

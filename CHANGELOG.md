@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased / Latest] - 2026-11-02
 
 ### Added
+- **Brand Logo & Shift Attendance Dark Mode Alignment (`assets/modules/sidebar.php`, `pages/shifts.php`, `assets/css/theme-dark.css`)**:
+  - **Sidebar Logo Dark Mode Engine:** Generated a dedicated dark-mode brand icon (`images/logo-dark-mode.png`) where the top arc and clock hands are rendered in crisp, brilliant pure white and the bottom arc in vibrant teal. Implemented automatic theme switching in `assets/modules/sidebar.php` (`logo.png` for light mode, `logo-dark-mode.png` for dark mode), ensuring the entire icon is 100% visible, fully formed, and sharp against dark backgrounds without clipped or invisible arcs.
+  - **Shift Attendance Surface Alignment:** Tamed the decorative ambient blob from a bright white haze into a subtle dark indigo glow (`dark:bg-indigo-600/10`), aligned clock squircle badges, and ensured high text contrast for `#workedDisplay` and timestamps.
+  - **Geolocation Legibility Fix:** Upgraded `#geoTargetInfo` from low-contrast dark navy to high-contrast light indigo (`text-indigo-900 dark:text-indigo-300` / `#a5b4fc`), and styled amber warning badges for dark surfaces.
+  - **Leaflet Night Mode Maps:** Implemented an inverted high-contrast night filter on OpenStreetMap tiles across both `#shiftGeoMap` and the Out-of-Range modal (`#modalGeoMap`).
+  - **Quick Action States:** Styled disabled punch buttons to prevent murky gradients, applying crisp muted slate borders and clean iconography.
+  - **Global Tailwind CDN Dark Configuration:** Initialized `window.tailwind.config.darkMode = 'class'` inside `app_favicon()` ensuring Tailwind `dark:` utility classes apply across all application pages.
 - **Enterprise Theme Management: Dark Mode & Light Mode (`assets/css/theme-dark.css`, `assets/modules/nav_bar.php`, `assets/modules/link_list.php`)**:
   - Implemented comprehensive system-wide Dark Mode and Light Mode theme management across the platform.
   - Zero white-flicker architecture: embedded early execution script in `app_favicon()` reading `localStorage` (or OS dark preference) before DOM render, preventing white flashes during page navigation.

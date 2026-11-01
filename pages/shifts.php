@@ -117,77 +117,77 @@ require_login();
             <main class="flex-1">
                 <div class="mx-auto max-w-6xl px-4 py-8 space-y-8">
                     <!-- Header + Live Worked Time -->
-                    <section class="card relative overflow-hidden">
+                    <section class="card dark:bg-slate-900 dark:border-slate-800 relative overflow-hidden transition-colors">
                         <!-- Decorative blob -->
-                        <div class="absolute -right-20 -top-20 w-64 h-64 bg-indigo-50 rounded-full blur-3xl pointer-events-none"></div>
+                        <div class="absolute -right-20 -top-20 w-64 h-64 bg-indigo-50/70 dark:bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
                         
-                        <div class="card-header flex items-center justify-between relative z-10">
+                        <div class="card-header dark:border-slate-800 flex items-center justify-between relative z-10">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 dark:border dark:border-indigo-800/60 flex items-center justify-center">
                                     <i class="fa-solid fa-clock text-xl"></i>
                                 </div>
-                                <h1 class="text-2xl text-slate-800">Shift Attendance</h1>
+                                <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Shift Attendance</h1>
                             </div>
-                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">
+                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300">
                                 <i class="fa-regular fa-calendar text-slate-400"></i>
-                                <span class="text-sm font-medium text-slate-600" id="todayLabel">—</span>
+                                <span class="text-sm font-medium" id="todayLabel">—</span>
                             </div>
                         </div>
                         <div class="card-body grid lg:grid-cols-2 gap-8 relative z-10">
                             <div class="space-y-5">
-                                <div class="kpi border-indigo-100 bg-indigo-50/50 hover:bg-white hover:border-indigo-200">
+                                <div class="kpi border-indigo-100 dark:border-slate-700/60 bg-indigo-50/50 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-200 dark:hover:border-slate-600 transition-colors">
                                     <div class="flex items-center justify-between mb-2">
-                                        <div class="text-sm font-semibold text-indigo-600 uppercase tracking-wider">Worked Time (live)</div>
+                                        <div class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Worked Time (live)</div>
                                         <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
                                     </div>
-                                    <div id="workedDisplay" class="mono text-5xl font-bold text-slate-800">00:00:00</div>
-                                    <div class="text-sm font-medium text-slate-500 mt-2 flex items-center gap-2">
+                                    <div id="workedDisplay" class="mono text-5xl font-bold text-slate-800 dark:text-white">00:00:00</div>
+                                    <div class="text-sm font-medium text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-2">
                                         <i class="fa-solid fa-circle-info text-slate-400"></i>
                                         <span id="statusHint">—</span>
                                     </div>
                                 </div>
 
-                                <div class="kpi">
-                                    <div class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Today's Timestamps</div>
+                                <div class="kpi dark:bg-slate-800/40 dark:border-slate-700/60">
+                                    <div class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Today's Timestamps</div>
                                     <div class="grid grid-cols-2 gap-4">
-                                        <div class="vstack p-3 rounded-xl bg-white border border-slate-100 shadow-sm">
+                                        <div class="vstack p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60 shadow-sm dark:shadow-none">
                                             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Time In</span>
-                                            <span id="ti" class="mono font-semibold text-lg text-slate-700">—</span>
+                                            <span id="ti" class="mono font-semibold text-lg text-slate-700 dark:text-slate-200">—</span>
                                         </div>
-                                        <div class="vstack p-3 rounded-xl bg-white border border-slate-100 shadow-sm">
+                                        <div class="vstack p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60 shadow-sm dark:shadow-none">
                                             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Break In</span>
-                                            <span id="bi" class="mono font-semibold text-lg text-slate-700">—</span>
+                                            <span id="bi" class="mono font-semibold text-lg text-slate-700 dark:text-slate-200">—</span>
                                         </div>
-                                        <div class="vstack p-3 rounded-xl bg-white border border-slate-100 shadow-sm">
+                                        <div class="vstack p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60 shadow-sm dark:shadow-none">
                                             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Break Out</span>
-                                            <span id="bo" class="mono font-semibold text-lg text-slate-700">—</span>
+                                            <span id="bo" class="mono font-semibold text-lg text-slate-700 dark:text-slate-200">—</span>
                                         </div>
-                                        <div class="vstack p-3 rounded-xl bg-white border border-slate-100 shadow-sm">
+                                        <div class="vstack p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60 shadow-sm dark:shadow-none">
                                             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Time Out</span>
-                                            <span id="to" class="mono font-semibold text-lg text-slate-700">—</span>
+                                            <span id="to" class="mono font-semibold text-lg text-slate-700 dark:text-slate-200">—</span>
                                         </div>
                                     </div>
-                                    <div id="tiLocationBox" class="mt-3 p-3 rounded-xl bg-white border border-slate-100 shadow-sm hidden">
+                                    <div id="tiLocationBox" class="mt-3 p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60 shadow-sm dark:shadow-none hidden">
                                         <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                                            <i class="fa-solid fa-location-dot text-indigo-500 mr-1"></i> Recorded Time-In Location
+                                            <i class="fa-solid fa-location-dot text-indigo-500 dark:text-indigo-400 mr-1"></i> Recorded Time-In Location
                                         </div>
-                                        <div id="tiLocationText" class="text-xs text-slate-600 break-words">—</div>
+                                        <div id="tiLocationText" class="text-xs text-slate-600 dark:text-slate-300 break-words">—</div>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="flex flex-col justify-between">
                                 <!-- Geolocation Area Verification Section -->
-                                <div id="geoRequirementBox" class="kpi mb-4 border-indigo-100 bg-indigo-50/40 space-y-3 hidden">
+                                <div id="geoRequirementBox" class="kpi mb-4 border-indigo-100 dark:border-slate-700/60 bg-indigo-50/40 dark:bg-slate-800/50 space-y-3 hidden">
                                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                         <div class="space-y-1">
                                             <div class="flex items-center gap-2 flex-wrap">
-                                                <i class="fa-solid fa-location-crosshairs text-indigo-600"></i>
-                                                <span class="text-sm font-bold text-slate-800">Geolocation Area Check</span>
-                                                <span id="geoBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Required before Time In</span>
+                                                <i class="fa-solid fa-location-crosshairs text-indigo-600 dark:text-indigo-400"></i>
+                                                <span class="text-sm font-bold text-slate-800 dark:text-white">Geolocation Area Check</span>
+                                                <span id="geoBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 dark:border dark:border-amber-800/50">Required before Time In</span>
                                             </div>
-                                            <p id="geoTargetInfo" class="text-xs font-medium text-indigo-900"></p>
-                                            <p id="geoStatusText" class="text-xs text-slate-600">
+                                            <p id="geoTargetInfo" class="text-xs font-semibold text-indigo-900 dark:text-indigo-300"></p>
+                                            <p id="geoStatusText" class="text-xs text-slate-600 dark:text-slate-400">
                                                 Click "Track Geolocation" to verify you are within the assigned area.
                                             </p>
                                         </div>
@@ -201,8 +201,8 @@ require_login();
                                     </div>
                                 </div>
 
-                                <div class="kpi flex-1 mb-4 flex flex-col justify-center">
-                                    <div class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Quick Actions</div>
+                                <div class="kpi flex-1 mb-4 flex flex-col justify-center dark:bg-slate-800/40 dark:border-slate-700/60">
+                                    <div class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">Quick Actions</div>
                                     <div class="grid grid-cols-auto gap-4">
                                         <button id="btnTimeIn" class="btn btn-green flex flex-col items-center justify-center gap-2 py-4">
                                             <i class="fa fa-sign-in-alt text-2xl mb-1 opacity-90"></i>
@@ -222,9 +222,9 @@ require_login();
                                         </button>
                                     </div>
                                 </div>
-                                <div class="p-4 rounded-xl bg-amber-50 border border-amber-100 flex items-start gap-3">
+                                <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/40 flex items-start gap-3">
                                     <i class="fa-solid fa-lightbulb text-amber-500 mt-0.5"></i>
-                                    <p class="text-sm text-amber-700 leading-relaxed">
+                                    <p class="text-sm text-amber-700 dark:text-amber-300 leading-relaxed">
                                         <span class="font-semibold">Smart Actions:</span> Buttons will automatically enable/disable based on your current state. Clicking <span class="font-semibold">Time Out</span> while on break will auto-set your <span class="font-semibold">Break Out</span> simultaneously.
                                     </p>
                                 </div>
@@ -233,15 +233,15 @@ require_login();
                     </section>
 
                     <!-- Optional history (last 14 days) -->
-                    <section class="card">
-                        <div class="card-header text-lg flex items-center justify-between">
-                            <span>Recent History</span>
-                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Last 14 Days</span>
+                    <section class="card dark:bg-slate-900 dark:border-slate-800 transition-colors">
+                        <div class="card-header dark:border-slate-800 text-lg flex items-center justify-between">
+                            <span class="text-slate-800 dark:text-white font-bold">Recent History</span>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Last 14 Days</span>
                         </div>
                         <div class="card-body p-0 overflow-x-auto">
                             <table class="min-w-full text-sm text-left whitespace-nowrap">
                                 <thead>
-                                    <tr class="bg-slate-50/50 text-slate-500 border-b border-slate-100">
+                                    <tr class="bg-slate-50/50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
                                         <th class="py-4 pl-6 pr-4 font-semibold uppercase tracking-wider text-xs">Date</th>
                                         <th class="py-4 pr-4 font-semibold uppercase tracking-wider text-xs">Time In</th>
                                         <th class="py-4 pr-4 font-semibold uppercase tracking-wider text-xs">Break In</th>
@@ -250,7 +250,7 @@ require_login();
                                         <th class="py-4 pr-6 font-semibold uppercase tracking-wider text-xs text-right">Worked</th>
                                     </tr>
                                 </thead>
-                                <tbody id="histBody" class="divide-y divide-slate-100">
+                                <tbody id="histBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                                     <tr>
                                         <td colspan="6" class="py-8 text-slate-400 text-center">
                                             <i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Loading history…

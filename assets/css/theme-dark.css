@@ -103,6 +103,15 @@ html.dark aside#sidebar .text-slate-800 {
     color: #f8fafc !important;
 }
 
+/* Sidebar Logo Switch for Dark Mode */
+html.dark aside#sidebar img.dark\:hidden {
+    display: none !important;
+}
+
+html.dark aside#sidebar img.hidden.dark\:block {
+    display: block !important;
+}
+
 html.dark aside#sidebar a:hover {
     background-color: rgba(30, 41, 59, 0.7) !important;
     color: #2dd4bf !important;
@@ -436,3 +445,172 @@ html.dark .pagination-btn:hover:not(:disabled) {
     color: #ffffff !important;
 }
 
+/* ==========================================================================
+   Shift Attendance Module & Geofencing (pages/shifts.php)
+   ========================================================================== */
+html.dark .glass-header {
+    background: rgba(15, 23, 42, 0.88) !important;
+    border-bottom: 1px solid rgba(30, 41, 59, 0.8) !important;
+}
+
+html.dark .card {
+    background: #111827 !important;
+    border-color: #1f2937 !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.dark .card-header {
+    border-bottom-color: #1f2937 !important;
+    color: #f8fafc !important;
+}
+
+/* Eliminate blinding white decorative blob in dark mode */
+html.dark .bg-indigo-50.blur-3xl {
+    opacity: 0.12 !important;
+    background-color: #6366f1 !important;
+}
+
+html.dark .kpi {
+    background: #0f172a !important;
+    border-color: #1f2937 !important;
+}
+
+html.dark .kpi:hover {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+}
+
+html.dark .vstack {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+}
+
+html.dark #ti,
+html.dark #bi,
+html.dark #bo,
+html.dark #to {
+    color: #f1f5f9 !important;
+}
+
+html.dark #workedDisplay {
+    color: #ffffff !important;
+}
+
+html.dark #statusHint {
+    color: #94a3b8 !important;
+}
+
+/* Geolocation Area Check in Shift page */
+html.dark #geoRequirementBox {
+    background: rgba(30, 41, 59, 0.45) !important;
+    border-color: rgba(99, 102, 241, 0.25) !important;
+}
+
+html.dark #geoTargetInfo {
+    color: #a5b4fc !important;
+}
+
+html.dark #geoStatusText {
+    color: #94a3b8 !important;
+}
+
+html.dark #geoBadge {
+    background: rgba(217, 119, 6, 0.2) !important;
+    color: #fcd34d !important;
+    border: 1px solid rgba(245, 158, 11, 0.3) !important;
+}
+
+/* Smart Actions Notice Box */
+html.dark .bg-amber-50 {
+    background: rgba(217, 119, 6, 0.12) !important;
+    border-color: rgba(245, 158, 11, 0.25) !important;
+}
+
+html.dark .text-amber-700 {
+    color: #fde68a !important;
+}
+
+/* Quick Actions buttons */
+html.dark .btn:disabled {
+    opacity: 0.35 !important;
+    background: #1e293b !important;
+    color: #64748b !important;
+    border: 1px solid #334155 !important;
+    box-shadow: none !important;
+    filter: grayscale(80%) !important;
+}
+
+/* Leaflet Maps Dark Theme Integration */
+html.dark #shiftGeoMap,
+html.dark #modalGeoMap {
+    border-color: #334155 !important;
+}
+
+html.dark .leaflet-tile-pane {
+    filter: brightness(0.75) invert(1) contrast(1.2) hue-rotate(180deg) saturate(0.5);
+}
+
+html.dark .leaflet-container {
+    background: #0f172a !important;
+}
+
+html.dark .leaflet-bar a {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+html.dark .leaflet-bar a:hover {
+    background-color: #334155 !important;
+    color: #ffffff !important;
+}
+
+html.dark .leaflet-control-attribution {
+    background: rgba(15, 23, 42, 0.8) !important;
+    color: #64748b !important;
+}
+
+html.dark .leaflet-control-attribution a {
+    color: #2dd4bf !important;
+}
+
+/* Shift Notice / Out of Range Modal */
+html.dark #noticeModalPanel {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8) !important;
+}
+
+html.dark #noticeModalCloseX:hover {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+}
+
+html.dark #noticeTitle {
+    color: #f8fafc !important;
+}
+
+html.dark #noticeSubtitle {
+    color: #94a3b8 !important;
+}
+
+html.dark #noticeDistanceVal {
+    color: #f87171 !important;
+}
+
+html.dark #noticeRadiusVal {
+    color: #f8fafc !important;
+}
+
+html.dark #noticeBtnMaps,
+html.dark #noticeBtnClose {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+html.dark #noticeBtnMaps:hover,
+html.dark #noticeBtnClose:hover {
+    background-color: #334155 !important;
+    color: #ffffff !important;
+}
