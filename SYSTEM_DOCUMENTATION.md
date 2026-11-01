@@ -281,11 +281,20 @@ Whenever `git pull` executes, the hook unlinks the lock file and runs `database_
   - Single-click CSV export matching current cutoff or custom date range selection.
 
 ### 5.6 Department & Overtime Rules (`pages/departments.php`)
-- Create and organize organizational departments.
-- Configure department rules:
-  - `is_open_schedule`: Waives tardiness for flexible-schedule roles.
-  - `overtime_allowed`: Enables overtime requests.
-  - `overtime_start_time` / `overtime_end_time` & `max_overtime_hours`.
+- **Organizational Department Directory**:
+  - Overhauled UI with Google Font Outfit, branded header, and quick-action "+ Add Department" trigger.
+  - KPI summary metric cards (`Total Departments`, `Assigned Employees`, `Open Schedules`, `Overtime Allowed`).
+  - Enriched data table with dynamic assigned workforce counters (`X Employees`), schedule policy pills (`Flexible Schedule` vs `Standard Shift`), and overtime badges.
+  - Interactive multi-field search and column sorting (`ID`, `Department Name`, `Workforce Assigned`).
+- **Department & Rule Management Modal (`#deptModal`, `z-[100]`)**:
+  - Segmented pill tabs (`General Info` and `Schedule & Overtime Rules`).
+  - General Info: Department Name and optional Department Code.
+  - Schedule & Overtime Rules:
+    - `is_open_schedule`: Flexible working hours toggle waiving tardiness calculation.
+    - `overtime_allowed`: Overtime tracking authorization toggle.
+    - `overtime_start_time`, `overtime_end_time`, and `max_overtime_hours` configuration.
+- **Data Protection**:
+  - Validates that active employees cannot be deleted until reassigned to another department.
 
 ### 5.7 Leave Requests, Approvals & Reporting Suite
 - **Employee Leave Portal (`pages/leave_requests.php`)**:

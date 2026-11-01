@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Pinned the "Company In Use" status card firmly to the bottom edge using `mt-auto shrink-0`, eliminating unwanted white gaps below the badge when menu sections are short.
 
 ### Added
+- **Department Management UI & Rules Integration Overhaul (`pages/departments.php`)**:
+  - Redesigned Department Management interface with Google Font Outfit, branded icon squircle, and KPI summary statistics (`Total Departments`, `Assigned Employees`, `Open Schedules`, `Overtime Allowed`).
+  - Added live workforce assignment counters (`X Employees`) and real-time policy badges (`Flexible Schedule` / `Standard Shift`, `OT Allowed` / `Disabled`).
+  - Upgraded Department Modal (`#deptModal`, `z-[100]`, backdrop `z-[90]`) with segmented pill tabs unifying general department metadata with overtime & open schedule rules.
+  - Connected `pages/departments.php` to `sidebar('department')` for active sidebar navigation highlighting.
+  - Integrated SweetAlert2 delete confirmations with active employee assignment safety checks.
+  - Enhanced `api/departments.php` with `action=stats`, rule persistence, and workforce count aggregations.
 - **Employee Record Report UI Overhaul (`pages/employee_report_record.php`)**:
   - Modernized employee timesheet directory with Google Font Outfit, initials avatar circles, bold user profiles, and clean table borders.
   - Redesigned Employee Timesheet Detail Modal (`#modal`, `z-[100]`, backdrop `z-[90]`) with segmented cutoff pill buttons (`1st Half: 1–15` / `2nd Half: 16–31`), month/year pickers, and custom date range toggle.

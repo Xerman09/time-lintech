@@ -244,6 +244,7 @@ if (!function_exists('sidebar')):
       if ($a === $k) return true;
       if ($k === 'shift' && in_array($a, ['shift', 'shifts'])) return true;
       if ($k === 'user' && in_array($a, ['user', 'users', 'tables.data'])) return true;
+      if ($k === 'department' && in_array($a, ['department', 'departments', 'department_settings'])) return true;
       if ($k === 'report_days' && in_array($a, ['report_days', 'attendance.report_days'])) return true;
       if ($k === 'report_record' && in_array($a, ['report_record', 'attendance.report_record'])) return true;
       if ($k === 'report_today' && in_array($a, ['report_today', 'attendance.report_today'])) return true;
