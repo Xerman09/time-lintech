@@ -434,5 +434,10 @@ To ensure reliable environment variable loading across all web server environmen
    - Kept clean, uncluttered, and focused exclusively on essential utility controls (sidebar toggle, theme toggle, notifications, and authenticated user profile menu).
 4. **Browser Tab Favicon & Brand Icons (`assets/modules/link_list.php` -> `app_favicon()`)**:
    - High-resolution WorkSync circular emblem (`logo.png`, `favicon.png`, `favicon.ico`) injected into `<head>` across all portal views (`shifts.php`, `companies.php`, `users.php`, etc.), completely replacing the default orange XAMPP localhost tab icon.
-5. **User Management Interface (`pages/users.php`)**:
+5. **User Management Interface & Modal (pages/users.php)**:
    - Modernized workforce directory with Google Font Outfit typography, unified user profile cells (avatar + name + username + email), role badges, geolocation status pill, compact action button clusters, and elimination of horizontal table overflow.
+   - **User Modal (#userModal) Redesign**:
+     - Modern enterprise SaaS modal dialog header with branded icon squircle, clear hierarchy, and circular hover close button.
+     - Segmented pill tab navigation (User Information, Schedule, Geolocation Area) with subtle elevation and smooth active state switching.
+     - Redesigned form fields with crisp uppercase tracking labels, modern focus glow, password reveal toggle, and integrated interactive Geolocation card preview (#openGeoTabBtn).
+     - Standardized modal action footer with left-aligned Reset action and right-aligned Cancel / Save User button group.

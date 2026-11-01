@@ -202,47 +202,47 @@ require_login();
             opacity: 1;
         }
 
-        /* ===== Modal Tabs ===== */
+        /* ===== Modal Segmented Tabs ===== */
         .tab-header {
             display: flex;
-            gap: 1.25rem;
-            border-bottom: 1px solid #e5e7eb;
-            margin-bottom: 1rem;
+            gap: 0.375rem;
+            padding: 0.25rem;
+            background: rgba(241, 245, 249, 0.85);
+            border-radius: 0.75rem;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            margin-bottom: 1.25rem;
         }
 
         .tab-btn {
-            position: relative;
-            padding-bottom: 0.75rem;
-            font-size: 0.95rem;
-            font-weight: 500;
-            color: #6b7280;
+            padding: 0.5rem 1rem;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: #64748b;
             cursor: pointer;
-            background: none;
-            border: none;
-        }
-
-        .tab-btn:focus {
+            border-radius: 0.625rem;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            background: transparent;
+            border: 1px solid transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
             outline: none;
         }
 
-        .tab-btn-active {
-            color: #111827;
-            font-weight: 600;
+        .tab-btn:hover {
+            color: #1e293b;
+            background: rgba(255, 255, 255, 0.6);
         }
 
-        .tab-btn-active::after {
-            content: "";
-            position: absolute;
-            left: 0;
-            bottom: -1px;
-            width: 100%;
-            height: 2px;
-            border-radius: 999px;
-            background: #4f46e5;
+        .tab-btn-active {
+            color: #4338ca !important;
+            background: #ffffff !important;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.08);
+            border-color: rgba(226, 232, 240, 0.9) !important;
         }
 
         .tab-icon {
-            margin-right: 0.35rem;
+            margin-right: 0.25rem;
         }
 
         #locationLogsMap {
@@ -417,97 +417,112 @@ require_login();
     <div id="userModal" class="fixed inset-0 z-[100] hidden">
         <div id="modalBackdrop" class="absolute inset-0 modal-backdrop"></div>
         <div class="absolute inset-0 flex items-start md:items-center justify-center p-4 md:p-6 overflow-y-auto">
-            <div id="modalPanel" class="w-full max-w-3xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 modal-enter my-auto">
-                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h3 id="modalTitle" class="text-lg font-semibold">Add User</h3>
-                    <button id="closeModalBtn" class="text-slate-500 hover:text-slate-700 p-2">
-                        <i class="fa fa-times"></i>
+            <div id="modalPanel" class="w-full max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200/80 modal-enter my-auto overflow-hidden">
+                <!-- Modal Header -->
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100/80 text-indigo-600 flex items-center justify-center text-base shadow-xs shrink-0">
+                            <i class="fa-solid fa-user-gear"></i>
+                        </div>
+                        <div>
+                            <h3 id="modalTitle" class="text-base font-bold text-slate-800">Add User</h3>
+                            <p class="text-xs text-slate-400">Configure workforce account credentials, schedule, and geofence area.</p>
+                        </div>
+                    </div>
+                    <button id="closeModalBtn" type="button" class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 flex items-center justify-center transition-colors">
+                        <i class="fa fa-times text-sm"></i>
                     </button>
                 </div>
 
-                <form id="userForm" class="p-5 space-y-4">
+                <form id="userForm" class="p-6 space-y-5">
                     <input type="hidden" id="userId" />
 
-                    <!-- Tabs -->
+                    <!-- Segmented Tabs -->
                     <div class="tab-header">
                         <button type="button" class="tab-btn tab-btn-active" data-tab="info">
-                            <i class="fa fa-user tab-icon"></i> User Information
+                            <i class="fa fa-user"></i> User Information
                         </button>
                         <button type="button" class="tab-btn" data-tab="schedule">
-                            <i class="fa fa-calendar-days tab-icon"></i> Schedule
+                            <i class="fa fa-calendar-days"></i> Schedule
                         </button>
                         <button type="button" class="tab-btn" data-tab="location">
-                            <i class="fa fa-location-dot tab-icon"></i> Geolocation Area
+                            <i class="fa fa-location-dot"></i> Geolocation Area
                         </button>
                     </div>
 
                     <!-- Tab: User Information -->
                     <div id="tab-info" class="space-y-4">
-                        <div class="grid md:grid-cols-3 gap-3">
+                        <div class="grid md:grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-sm mb-1">Username <span class="text-red-500">*</span></label>
-                                <input id="username" class="input" maxlength="64" required />
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                                    Username <span class="text-rose-500">*</span>
+                                </label>
+                                <input id="username" class="input !py-2 text-sm bg-slate-50/50 hover:bg-white focus:bg-white" maxlength="64" required placeholder="e.g. jdoe" />
                             </div>
                             <div>
-                                <label class="block text-sm mb-1">Email</label>
-                                <input id="email" class="input" maxlength="120" />
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                                    Email
+                                </label>
+                                <input id="email" type="email" class="input !py-2 text-sm bg-slate-50/50 hover:bg-white focus:bg-white" maxlength="120" placeholder="e.g. jdoe@company.com" />
                             </div>
                             <div>
-                                <label class="block text-sm mb-1">
-                                    Password <span id="pwdReq" class="text-red-500">*</span>
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                                    Password <span id="pwdReq" class="text-rose-500">*</span>
                                 </label>
                                 <div class="relative">
-                                    <input id="password" type="password" class="input pr-10" placeholder="(blank = keep on edit)" />
-                                    <button type="button" id="togglePwd" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500">
+                                    <input id="password" type="password" class="input !py-2 pr-10 text-sm bg-slate-50/50 hover:bg-white focus:bg-white" placeholder="(blank = keep on edit)" />
+                                    <button type="button" id="togglePwd" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs transition-colors">
                                         <i class="fa fa-eye"></i>
                                     </button>
                                 </div>
-                                <p class="text-xs text-slate-500 mt-1" id="pwdHint">
-                                    Required when creating; leave blank on edit to keep.
+                                <p class="text-[11px] text-slate-400 mt-1 flex items-center gap-1" id="pwdHint">
+                                    <i class="fa-solid fa-circle-info text-slate-300"></i> Leave blank to keep current password.
                                 </p>
                             </div>
                         </div>
 
-                        <div class="grid md:grid-cols-3 gap-3">
+                        <div class="grid md:grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-sm mb-1">Last Name</label>
-                                <input id="lastName" class="input" maxlength="120" />
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Last Name</label>
+                                <input id="lastName" class="input !py-2 text-sm bg-slate-50/50 hover:bg-white focus:bg-white" maxlength="120" placeholder="e.g. Doe" />
                             </div>
                             <div>
-                                <label class="block text-sm mb-1">First Name</label>
-                                <input id="firstName" class="input" maxlength="120" />
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">First Name</label>
+                                <input id="firstName" class="input !py-2 text-sm bg-slate-50/50 hover:bg-white focus:bg-white" maxlength="120" placeholder="e.g. John" />
                             </div>
                             <div>
-                                <label class="block text-sm mb-1">Middle Name</label>
-                                <input id="middleName" class="input" maxlength="120" />
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Middle Name</label>
+                                <input id="middleName" class="input !py-2 text-sm bg-slate-50/50 hover:bg-white focus:bg-white" maxlength="120" placeholder="e.g. Q" />
                             </div>
                         </div>
 
-                        <div class="grid md:grid-cols-3 gap-3">
+                        <div class="grid md:grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-sm mb-1">Department</label>
-                                <select id="departmentId" class="input">
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Department</label>
+                                <select id="departmentId" class="input !py-2 text-sm bg-slate-50/50 hover:bg-white focus:bg-white font-medium">
                                     <option value="">— No department —</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm mb-1">Status</label>
-                                <select id="status" class="input">
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Status</label>
+                                <select id="status" class="input !py-2 text-sm bg-slate-50/50 hover:bg-white focus:bg-white font-medium">
                                     <option value="1">Active</option>
                                     <option value="0">Inactive</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm mb-1">Time-In Geolocation</label>
-                                <button type="button" id="openGeoTabBtn" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-sm font-medium transition-colors hover:border-indigo-300">
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Time-In Geolocation</label>
+                                <button type="button" id="openGeoTabBtn" class="w-full flex items-center justify-between p-2 rounded-xl border border-indigo-100 bg-indigo-50/40 hover:bg-indigo-50 hover:border-indigo-300 text-slate-700 transition-all group">
                                     <span class="flex items-center gap-2 truncate">
-                                        <i id="infoGeoIcon" class="fa fa-location-dot text-slate-400"></i>
-                                        <span id="infoGeoSummary" class="truncate">Configure Area</span>
+                                        <span class="w-6 h-6 rounded-lg bg-white border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                            <i id="infoGeoIcon" class="fa fa-location-dot text-[11px]"></i>
+                                        </span>
+                                        <span id="infoGeoSummary" class="text-xs font-bold text-slate-800 truncate">Configure Area</span>
                                     </span>
-                                    <span id="infoGeoBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-semibold shrink-0">Off</span>
+                                    <span id="infoGeoBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-bold shrink-0">Off</span>
                                 </button>
-                                <p class="text-xs text-slate-500 mt-1">
-                                    Click to select which area the user must be in to Time In.
+                                <p class="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
+                                    <i class="fa-solid fa-map-pin text-slate-300"></i> Click to configure allowed GPS boundaries.
                                 </p>
                             </div>
                         </div>
@@ -705,9 +720,19 @@ require_login();
                         </div>
                     </div>
 
-                    <div class="pt-4 grid grid-cols-2 gap-3">
-                        <button type="submit" class="btn btn-primary">Save</button>
-                        <button type="button" id="resetBtn" class="btn btn-light">Reset</button>
+                    <!-- Modal Footer -->
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between mt-6">
+                        <button type="button" id="resetBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all inline-flex items-center gap-1.5">
+                            <i class="fa fa-rotate-left text-[11px]"></i> Reset
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="document.getElementById('closeModalBtn').click()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
+                                Cancel
+                            </button>
+                            <button type="submit" class="btn btn-primary text-xs font-bold !py-2 !px-5 shadow-md shadow-indigo-500/20 inline-flex items-center gap-1.5 transition-all">
+                                <i class="fa fa-check"></i> Save User
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>

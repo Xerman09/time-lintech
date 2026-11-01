@@ -15,7 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Pinned the "Company In Use" status card firmly to the bottom edge using `mt-auto shrink-0`, eliminating unwanted white gaps below the badge when menu sections are short.
 
 ### Added
-- **User Management UI Overhaul (`pages/users.php`)**:
+- **User Modal & Workforce Form UI Redesign (pages/users.php)**:
+  - Overhauled #userModal dialog into a modern SaaS modal with an icon squircle header, descriptive subtitle, and circular hover close button.
+  - Replaced the legacy underline tab bar with a sleek segmented pill tab control (	ab-header, 	ab-btn, 	ab-btn-active) for seamless switching between User Information, Schedule, and Geolocation Area.
+  - Refined form inputs with clean uppercase micro-labels, subtle focus rings, password show/hide eye toggle, and optimized status/department dropdowns.
+  - Upgraded the Time-In Geolocation field into an interactive card button preview (#openGeoTabBtn) showing real-time configuration status and boundary indicators.
+  - Replaced the rigid 50/50 full-width footer buttons with a modern right-aligned Cancel + Save User action group and a left-aligned subtle Reset button.
+- **User Management Directory UI Overhaul (`pages/users.php`)**:
   - Eliminated the horizontal table scrollbar by streamlining the previous 11 clunky columns into an optimized 8-column responsive layout that fits standard display viewports.
   - Consolidated User Profile information into a unified card cell featuring initials avatar, bold full name, `@username`, and email tag.
   - Added Google Font Outfit typography integration matching the modern WorkSync design language.
