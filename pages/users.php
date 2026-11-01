@@ -21,8 +21,13 @@ require_login();
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
+        body { font-family: 'Outfit', sans-serif; }
         .main-body {
             max-height: calc(100vh - 4rem);
             overflow-y: auto;
@@ -30,64 +35,85 @@ require_login();
 
         .card {
             background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 14px;
+            border: 1px solid #f1f5f9;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
         }
 
         .card-header {
-            padding: 18px 20px;
-            border-bottom: 1px solid #eef0f3;
-            font-weight: 600;
+            padding: 18px 24px;
+            border-bottom: 1px solid #f1f5f9;
+            font-weight: 700;
         }
 
         .card-body {
-            padding: 18px 20px;
+            padding: 20px 24px;
         }
 
         .input {
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 9px 14px;
             width: 100%;
+            transition: all 0.2s ease;
         }
 
         .input:focus {
             outline: none;
             border-color: #4f46e5;
-            box-shadow: 0 0 0 1px rgba(79, 70, 229, .15);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, .12);
         }
 
         .btn {
             border-radius: 12px;
-            padding: 10px 16px;
+            padding: 9px 16px;
             font-weight: 600;
+            transition: all 0.2s ease;
         }
 
         .btn-primary {
-            background: #4f46e5;
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
             color: #fff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
         }
 
         .btn-primary:hover {
-            background: #4338ca;
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+            transform: translateY(-1px);
         }
 
         .btn-light {
-            background: #f3f4f6;
-            color: #111827;
+            background: #f8fafc;
+            color: #334155;
+            border: 1px solid #e2e8f0;
         }
 
         .table th {
-            font-weight: 600;
-            color: #334155;
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
             background: #f8fafc;
+            padding: 14px 16px;
+            border-bottom: 1px solid #edf2f7;
             user-select: none;
+            white-space: nowrap;
         }
 
-        .table th,
         .table td {
-            padding: 12px 14px;
-            border-bottom: 1px solid #eef0f3;
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .table tbody tr {
+            transition: background 0.15s ease;
+        }
+
+        .table tbody tr:hover {
+            background: rgba(248, 250, 252, 0.85);
         }
 
         .pill {
@@ -239,81 +265,92 @@ require_login();
 
 <body class="bg-slate-50 text-slate-800">
     <div class="min-h-screen w-full flex">
-        <?php sidebar('tables.data'); ?>
+        <?php sidebar('user'); ?>
         <div class="flex-1 flex flex-col min-w-0">
             <?php navbar(); ?>
 
             <main class="flex-1 main-body">
                 <div class="mx-auto max-w-7xl px-4 py-6">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-                        <div class="flex items-center gap-3 flex-wrap">
-                            <h1 class="text-2xl font-semibold">User Management</h1>
-                            <span id="geoGlobalStats" class="pill badge-geo-off text-xs font-semibold">
-                                <i class="fa fa-location-dot"></i> Location Check: —
-                            </span>
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100/80 text-indigo-600 flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <h1 class="text-2xl font-bold text-slate-800 tracking-tight">User Management</h1>
+                                    <span id="geoGlobalStats" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 shadow-sm">
+                                        <i class="fa fa-location-dot text-indigo-500"></i> Location Check: —
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">Manage workforce accounts, access roles, departments, and GPS geofence boundaries.</p>
+                            </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" id="stopAllGeoBtn" class="btn bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm !py-2 !px-3.5" title="Stop geolocation checking for ALL users">
-                                <i class="fa fa-ban mr-1.5"></i> Stop All Location Check
+                            <button type="button" id="stopAllGeoBtn" class="btn bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold !py-2.5 !px-3.5 shadow-sm transition-all" title="Stop geolocation checking for ALL users">
+                                <i class="fa fa-ban mr-1.5"></i> Stop All Location
                             </button>
-                            <button type="button" id="enableAllGeoBtn" class="btn bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm !py-2 !px-3.5" title="Enable geolocation checking for ALL users">
-                                <i class="fa fa-location-dot mr-1.5"></i> Enable All Location Check
+                            <button type="button" id="enableAllGeoBtn" class="btn bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold !py-2.5 !px-3.5 shadow-sm transition-all" title="Enable geolocation checking for ALL users">
+                                <i class="fa fa-location-dot mr-1.5"></i> Enable All Location
                             </button>
-                            <button type="button" id="viewLocationLogsBtn" class="btn bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-sm !py-2 !px-3.5" onclick="openLocationLogs()" title="View historical location logs of employee clock-ins">
-                                <i class="fa fa-clock-rotate-left mr-1.5 text-teal-600"></i> Location History Logs
+                            <button type="button" id="viewLocationLogsBtn" class="btn bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold !py-2.5 !px-3.5 shadow-sm transition-all" onclick="openLocationLogs()" title="View historical location logs of employee clock-ins">
+                                <i class="fa fa-clock-rotate-left mr-1.5 text-teal-600"></i> Location Logs
                             </button>
-                            <button id="addBtn" class="btn btn-primary text-sm !py-2.5">
-                                <i class="fa fa-plus mr-2"></i> Add User
+                            <button id="addBtn" class="btn btn-primary text-xs font-bold !py-2.5 !px-4 shadow-md shadow-indigo-500/20 transition-all flex items-center gap-1.5">
+                                <i class="fa fa-plus"></i> Add User
                             </button>
                         </div>
                     </div>
 
                     <!-- Selected Users Bulk Bar -->
-                    <div id="selectedBulkBar" class="hidden mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div id="selectedBulkBar" class="hidden mb-4 p-3 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
                         <div class="flex items-center gap-2 text-sm font-semibold text-indigo-900">
                             <i class="fa fa-check-double text-indigo-600"></i>
                             <span id="selectedCountLabel">0 users selected</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" id="stopSelectedGeoBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
-                                <i class="fa fa-ban"></i> Stop Location Check for Selected
+                            <button type="button" id="stopSelectedGeoBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all">
+                                <i class="fa fa-ban"></i> Stop Location Check
                             </button>
-                            <button type="button" id="enableSelectedGeoBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
-                                <i class="fa fa-location-dot"></i> Enable Location Check for Selected
+                            <button type="button" id="enableSelectedGeoBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all">
+                                <i class="fa fa-location-dot"></i> Enable Location Check
                             </button>
-                            <button type="button" id="clearSelectionBtn" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium">
+                            <button type="button" id="clearSelectionBtn" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium transition-all">
                                 Clear
                             </button>
                         </div>
                     </div>
 
-                    <section class="card">
-                        <div class="card-header flex items-center justify-between">
-                            <span>Data Table</span>
-                            <div class="flex items-center gap-3">
-                                <div class="hidden md:flex items-center gap-2">
-                                    <label class="text-sm text-slate-500">Show</label>
-                                    <select id="pageSize" class="input w-24">
+                    <section class="card overflow-hidden">
+                        <div class="card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white">
+                            <div class="flex items-center gap-2">
+                                <span class="text-base font-bold text-slate-800">Users Directory</span>
+                                <span class="text-xs font-medium text-slate-400">Database Records</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="hidden sm:flex items-center gap-2 text-xs text-slate-500 font-medium">
+                                    <span>Show</span>
+                                    <select id="pageSize" class="input !w-20 !py-1.5 !px-2.5 text-xs font-semibold bg-slate-50 border-slate-200 rounded-lg">
                                         <option value="10">10</option>
                                         <option value="25">25</option>
                                         <option value="50">50</option>
                                     </select>
-                                    <span class="text-sm text-slate-500">entries</span>
+                                    <span>entries</span>
                                 </div>
-                                <div class="relative">
-                                    <input id="searchInput" class="input pl-10" placeholder="Search username, name, email, dept..." />
-                                    <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <div class="relative min-w-[240px] sm:w-72">
+                                    <input id="searchInput" class="input pl-9 !py-2 text-xs border-slate-200 rounded-xl w-full" placeholder="Search user, email, dept..." />
+                                    <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="card-body">
+                        <div class="card-body !p-0">
                             <div class="overflow-x-auto">
-                                <table class="table w-full">
+                                <table class="table w-full text-left">
                                     <thead>
                                         <tr>
                                             <th class="w-10 text-center">
-                                                <input type="checkbox" id="selectAllUsers" class="h-4 w-4 rounded border-slate-300 cursor-pointer" title="Select all on this page" />
+                                                <input type="checkbox" id="selectAllUsers" class="h-4 w-4 rounded border-slate-300 cursor-pointer text-indigo-600 focus:ring-indigo-500" title="Select all on this page" />
                                             </th>
                                             <th class="w-20">
                                                 <span id="sort-user_id" class="sort-btn">
@@ -321,53 +358,51 @@ require_login();
                                                 </span>
                                             </th>
                                             <th>
-                                                <span id="sort-username" class="sort-btn">
-                                                    Username <span class="sort-arrow"><i class="fa fa-sort"></i></span>
-                                                </span>
+                                                <div class="flex items-center gap-2">
+                                                    <span id="sort-username" class="sort-btn" title="Sort by Username">
+                                                        User / Account <span class="sort-arrow"><i class="fa fa-sort"></i></span>
+                                                    </span>
+                                                    <span id="sort-email" class="sort-btn text-[11px] font-semibold text-slate-400 hover:text-slate-600" title="Sort by Email">
+                                                        (Email) <span class="sort-arrow"><i class="fa fa-sort"></i></span>
+                                                    </span>
+                                                </div>
                                             </th>
-                                            <th>
-                                                <span id="sort-email" class="sort-btn">
-                                                    Email <span class="sort-arrow"><i class="fa fa-sort"></i></span>
-                                                </span>
-                                            </th>
-                                            <th>Name</th>
-                                            <th>Role</th>
-                                            <th>Position</th>
-                                            <th>
+                                            <th class="w-28">Role</th>
+                                            <th class="w-32">
                                                 <span id="sort-dept_name" class="sort-btn">
                                                     Department <span class="sort-arrow"><i class="fa fa-sort"></i></span>
                                                 </span>
                                             </th>
-                                            <th class="w-28">
+                                            <th class="w-24">
                                                 <span id="sort-status" class="sort-btn">
                                                     Status <span class="sort-arrow"><i class="fa fa-sort"></i></span>
                                                 </span>
                                             </th>
-                                            <th class="w-52">
+                                            <th class="w-48">
                                                 <span id="sort-track_location" class="sort-btn">
                                                     Geolocation Area <span class="sort-arrow"><i class="fa fa-sort"></i></span>
                                                 </span>
                                             </th>
-                                            <th class="w-52 text-center">Actions</th>
+                                            <th class="w-36 text-center">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody id="usersTbody">
                                         <tr>
-                                            <td colspan="11" class="text-center text-slate-500 py-8">Loading…</td>
+                                            <td colspan="8" class="text-center text-slate-500 py-10">Loading users…</td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
 
-                            <div class="mt-4 flex items-center justify-between">
-                                <p id="resultInfo" class="text-sm text-slate-500">—</p>
+                            <div class="px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                                <p id="resultInfo" class="text-xs font-medium text-slate-500">—</p>
                                 <div class="flex items-center gap-2">
-                                    <button id="prevBtn" class="btn btn-light">
-                                        <i class="fa fa-chevron-left mr-1"></i>Prev
+                                    <button id="prevBtn" class="btn !py-1.5 !px-3 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-sm rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                                        <i class="fa fa-chevron-left mr-1 text-[10px]"></i> Prev
                                     </button>
-                                    <span id="pageIndicator" class="text-sm text-slate-600">1 / 1</span>
-                                    <button id="nextBtn" class="btn btn-light">
-                                        Next<i class="fa fa-chevron-right ml-1"></i>
+                                    <span id="pageIndicator" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs border border-indigo-100">1 / 1</span>
+                                    <button id="nextBtn" class="btn !py-1.5 !px-3 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-sm rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                                        Next <i class="fa fa-chevron-right ml-1 text-[10px]"></i>
                                     </button>
                                 </div>
                             </div>
@@ -1302,7 +1337,7 @@ require_login();
                 `../api/user_management.php?action=list&q=${encodeURIComponent(searchTerm)}&page=${currentPage}` +
                 `&limit=${pageSize}&sort_by=${encodeURIComponent(sortBy)}&sort_dir=${encodeURIComponent(sortDir)}`;
             tbody.innerHTML =
-                `<tr><td colspan="11" class="text-center text-slate-500 py-8">Loading…</td></tr>`;
+                `<tr><td colspan="8" class="text-center text-slate-500 py-8">Loading…</td></tr>`;
             try {
                 const res = await fetch(url);
                 const json = await res.json();
@@ -1322,73 +1357,111 @@ require_login();
 
                 if (!items.length) {
                     tbody.innerHTML =
-                        `<tr><td colspan="11" class="text-center text-slate-500 py-8">No records found.</td></tr>`;
+                        `<tr><td colspan="8" class="text-center text-slate-500 py-10">No users found.</td></tr>`;
                 } else {
                     tbody.innerHTML = items.map(row => {
                         const uidStr = String(row.user_id);
                         const isChecked = selectedUserIds.has(uidStr) ? 'checked' : '';
-                        const name = [row.last_name, row.first_name, row.middle_name].filter(Boolean).join(', ');
-                        const badge = row.status === '1'
-                            ? `<span class="pill badge-active">Active</span>`
-                            : `<span class="pill badge-inactive">Inactive</span>`;
+                        const fullName = [row.last_name, row.first_name, row.middle_name].filter(Boolean).join(', ');
+                        const displayName = fullName || row.username;
+                        const initial1 = (row.first_name ? row.first_name[0] : (row.username ? row.username[0] : 'U')).toUpperCase();
+                        const initial2 = (row.last_name ? row.last_name[0] : (row.username && row.username.length > 1 ? row.username[1] : '')).toUpperCase();
+                        const initials = initial1 + initial2;
+                        
+                        // ID formatting
+                        const shortId = uidStr.length > 8 ? `#${uidStr.slice(-6)}` : `#${uidStr}`;
+                        
+                        // Role badge
+                        const roleLower = String(row.role || 'employee').toLowerCase();
+                        let roleBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">Employee</span>`;
+                        if (roleLower === 'superadmin') {
+                            roleBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200/80">Superadmin</span>`;
+                        } else if (roleLower === 'admin') {
+                            roleBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80">Admin</span>`;
+                        }
+
+                        // Status badge
+                        const statusBadge = row.status === '1'
+                            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active</span>`
+                            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Inactive</span>`;
+                        
+                        // Geolocation
                         const geoOn = Number(row.track_location ?? 0) === 1;
                         const radius = Number(row.geo_radius || 100);
                         const hasArea = row.geo_lat != null && row.geo_lng != null && row.geo_lat !== '' && row.geo_lng !== '';
                         const areaText = row.geo_address
                             ? row.geo_address
-                            : (hasArea ? `${Number(row.geo_lat).toFixed(4)}, ${Number(row.geo_lng).toFixed(4)}` : 'No area set');
+                            : (hasArea ? `${Number(row.geo_lat).toFixed(4)}, ${Number(row.geo_lng).toFixed(4)}` : 'No boundary set');
+                        
                         const geoBadge = geoOn
-                            ? `<div class="flex flex-col gap-1">
-                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                   <span class="pill badge-geo-on"><i class="fa fa-location-dot"></i> ${radius}m</span>
-                                   <button type="button" class="px-2 py-0.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors" title="Stop location check for this user" onclick="toggleUserLocation('${uidStr}', 0)">
-                                     <i class="fa fa-ban"></i> Stop
+                            ? `<div class="flex flex-col gap-0.5">
+                                 <div class="flex items-center gap-1.5">
+                                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200/80">
+                                     <i class="fa fa-location-dot text-teal-500 text-[10px]"></i> ${radius}m
+                                   </span>
+                                   <button type="button" class="text-[11px] font-bold text-rose-600 hover:text-rose-700 inline-flex items-center gap-0.5 transition-colors" title="Stop location check for this user" onclick="toggleUserLocation('${uidStr}', 0)">
+                                     <i class="fa fa-ban text-[9px]"></i> Stop
                                    </button>
                                  </div>
-                                 <span class="text-xs text-slate-500 truncate max-w-[170px]" title="${escapeHtml(areaText)}">${escapeHtml(areaText)}</span>
+                                 <span class="text-[11px] text-slate-400 truncate max-w-[170px]" title="${escapeHtml(areaText)}">${escapeHtml(areaText)}</span>
                                </div>`
                             : `<div class="flex items-center gap-1.5">
-                                 <span class="pill badge-geo-off"><i class="fa fa-location-dot opacity-50"></i> Stopped</span>
-                                 <button type="button" class="px-2 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors" title="Enable location check for this user" onclick="toggleUserLocation('${uidStr}', 1)">
-                                   <i class="fa fa-check"></i> Enable
+                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200/60">
+                                   <i class="fa fa-location-dot opacity-40 text-[10px]"></i> Disabled
+                                 </span>
+                                 <button type="button" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-0.5 transition-colors" title="Enable location check for this user" onclick="toggleUserLocation('${uidStr}', 1)">
+                                   <i class="fa fa-check text-[9px]"></i> Enable
                                  </button>
                                </div>`;
+
                         const geoBtnClass = geoOn
-                            ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                            : 'bg-slate-300 hover:bg-slate-400 text-slate-700';
+                            ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/70'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-500 border border-slate-200';
                         const geoBtnTitle = geoOn
-                            ? `Geolocation Area: ${areaText} (${radius}m) — Click to configure map area`
-                            : 'Configure Geolocation Area on Map';
+                            ? `Geofence Area: ${areaText} (${radius}m) — Click to view/edit on map`
+                            : 'Configure Geolocation Boundary on Map';
+                        
                         const dept = row.department_name
-                            ? escapeHtml(row.department_name)
-                            : '<span class="text-slate-400">—</span>';
+                            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700"><i class="fa-solid fa-building-user text-[10px] text-slate-400"></i> ${escapeHtml(row.department_name)}</span>`
+                            : '<span class="text-slate-400 text-xs italic">—</span>';
+
                         return `
-            <tr>
+            <tr class="hover:bg-slate-50/70 transition-colors">
               <td class="text-center">
-                <input type="checkbox" class="user-row-check h-4 w-4 rounded border-slate-300 cursor-pointer" data-uid="${uidStr}" ${isChecked} />
+                <input type="checkbox" class="user-row-check h-4 w-4 rounded border-slate-300 cursor-pointer text-indigo-600 focus:ring-indigo-500" data-uid="${uidStr}" ${isChecked} />
               </td>
-              <td class="text-slate-500">${row.user_id}</td>
-              <td class="font-medium">${escapeHtml(row.username)}</td>
-              <td>${escapeHtml(row.email || '')}</td>
-              <td>${escapeHtml(name || '')}</td>
-              <td>${escapeHtml(row.role || '')}</td>
-              <td>${escapeHtml(row.position || '')}</td>
+              <td class="font-mono text-xs text-slate-500 font-semibold" title="User ID: ${row.user_id}">${shortId}</td>
+              <td>
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-indigo-600 text-white flex items-center justify-center font-bold text-[11px] shadow-sm shrink-0">
+                    ${initials}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-800 text-sm truncate" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</div>
+                    <div class="text-[11px] text-slate-400 truncate flex items-center gap-1.5">
+                      <span class="text-indigo-600 font-medium">@${escapeHtml(row.username)}</span>
+                      ${row.email ? `<span class="text-slate-300">•</span><span class="truncate" title="${escapeHtml(row.email)}">${escapeHtml(row.email)}</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>${roleBadge}</td>
               <td>${dept}</td>
-              <td>${badge}</td>
+              <td>${statusBadge}</td>
               <td>${geoBadge}</td>
               <td class="text-center">
-                <div class="inline-flex gap-2">
-                  <button class="icon-btn ${geoBtnClass}" title="${escapeHtml(geoBtnTitle)}" onclick="editUser('${row.user_id}', 'location')">
-                    <i class="fa fa-location-dot"></i>
+                <div class="inline-flex items-center justify-center gap-1.5">
+                  <button type="button" class="w-8 h-8 rounded-lg ${geoBtnClass} flex items-center justify-center transition-colors shadow-sm" title="${escapeHtml(geoBtnTitle)}" onclick="editUser('${row.user_id}', 'location')">
+                    <i class="fa fa-location-dot text-xs"></i>
                   </button>
-                  <button class="icon-btn bg-amber-500 hover:bg-amber-600 text-white" title="Toggle Status" onclick="toggleStatus('${row.user_id}')">
-                    <i class="fa fa-toggle-on"></i>
+                  <button type="button" class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200/70 flex items-center justify-center transition-colors shadow-sm" title="Edit User Information" onclick="editUser('${row.user_id}', 'info')">
+                    <i class="fa fa-pen text-xs"></i>
                   </button>
-                  <button class="icon-btn bg-blue-500 hover:bg-blue-600 text-white"  title="Edit" onclick="editUser('${row.user_id}', 'info')">
-                    <i class="fa fa-pen"></i>
+                  <button type="button" class="w-8 h-8 rounded-lg ${row.status === '1' ? 'bg-amber-50 hover:bg-amber-100 text-amber-600 border border-amber-200/70' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200/70'} flex items-center justify-center transition-colors shadow-sm" title="Toggle User Active Status" onclick="toggleStatus('${row.user_id}')">
+                    <i class="fa fa-toggle-on text-xs"></i>
                   </button>
-                  <button class="icon-btn bg-red-500 hover:bg-red-600 text-white"   title="Delete" onclick="deleteUser('${row.user_id}')">
-                    <i class="fa fa-trash"></i>
+                  <button type="button" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/70 flex items-center justify-center transition-colors shadow-sm" title="Delete User" onclick="deleteUser('${row.user_id}')">
+                    <i class="fa fa-trash text-xs"></i>
                   </button>
                 </div>
               </td>
@@ -1407,7 +1480,7 @@ require_login();
                 updateSortHeaderStyles();
             } catch (e) {
                 tbody.innerHTML =
-                    `<tr><td colspan="11" class="text-center text-red-600 py-8">${e.message}</td></tr>`;
+                    `<tr><td colspan="8" class="text-center text-red-600 py-8">${e.message}</td></tr>`;
                 pageIndicator.textContent = '—';
                 resultInfo.textContent = '';
             }

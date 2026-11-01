@@ -15,6 +15,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Pinned the "Company In Use" status card firmly to the bottom edge using `mt-auto shrink-0`, eliminating unwanted white gaps below the badge when menu sections are short.
 
 ### Added
+- **User Management UI Overhaul (`pages/users.php`)**:
+  - Eliminated the horizontal table scrollbar by streamlining the previous 11 clunky columns into an optimized 8-column responsive layout that fits standard display viewports.
+  - Consolidated User Profile information into a unified card cell featuring initials avatar, bold full name, `@username`, and email tag.
+  - Added Google Font Outfit typography integration matching the modern WorkSync design language.
+  - Enhanced the top header with a branded icon, live location stats badge, and responsive quick-action button group (`Stop All`, `Enable All`, `Location Logs`, `Add User`).
+  - Redesigned table row action buttons with clean, dedicated square-rounded icon controls (`Map Geofence`, `Edit`, `Toggle Status`, `Delete`).
+  - Restyled table card header with search input, entries selector, and polished pagination controls.
+  - Connected `pages/users.php` to `sidebar('user')` for active sidebar route highlighting.
 - **Sidebar Reports & Leave Requests UI Polish (`assets/modules/sidebar.php`)**:
   - Replaced repetitive generic `fa-solid fa-list` icons with distinct, contextual FontAwesome 6 icons:
     - **Leave Requests:** `fa-solid fa-calendar-check`
