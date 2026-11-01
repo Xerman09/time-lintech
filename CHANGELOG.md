@@ -73,6 +73,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Created `GEMINI.md` and `AGENTS.md` to instruct AI agents to continuously maintain system documentation.
 
 ### Fixed
+- **Sign-In Viewport Overflow & Layout Polish (`signin.php`)**:
+  - Resolved vertical cutoff issue where oversized padding and stacked branding elements caused the top logo and bottom footer to clip outside the browser viewport on standard screens.
+  - Redesigned the auth card header into a compact, horizontal brand lockup (`logo.png` + `WorkSync` + `COMPANY_NAME` badge) with direct company website link.
+  - Streamlined form spacing (`space-y-3.5`, `h-11` inputs, unified teal brand gradient `#0c9488` for sign-in action button and focus rings).
+  - Replaced oversized registration button with a clean inline link and added `overflow-y-auto` to ensure seamless accessibility on all screen sizes and zoom levels.
 - **Modal Stacking & Z-Index Layering**:
   - Fixed modal obstruction issue in `pages/employee_report_record.php` where the `z-50` sidebar was rendering on top of the modal.
   - Standardized modal z-index across all pages (`pages/employee_report_record.php`, `pages/departments.php`, `pages/users.php`, `pages/shifts.php`, `pages/leave_requests.php`) to `z-[100]`.

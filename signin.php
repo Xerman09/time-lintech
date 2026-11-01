@@ -113,96 +113,104 @@ if (isset($_SESSION['user_id'])) {
     </section>
 
     <!-- Right login panel -->
-    <section class="w-full lg:w-2/5 flex items-center justify-center p-6 sm:p-12 lg:p-16 bg-gradient-to-br from-slate-50 to-slate-100 relative">
+    <section class="w-full lg:w-2/5 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 bg-gradient-to-br from-slate-50 via-slate-50 to-slate-100 relative h-full overflow-y-auto">
       <!-- Decorative background blobs -->
-      <div class="absolute top-0 right-0 -mr-20 -mt-20 w-72 h-72 rounded-full bg-teal-200/40 blur-3xl mix-blend-multiply pointer-events-none"></div>
-      <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-blue-200/40 blur-3xl mix-blend-multiply pointer-events-none"></div>
+      <div class="absolute top-0 right-0 -mr-20 -mt-20 w-72 h-72 rounded-full bg-teal-200/30 blur-3xl mix-blend-multiply pointer-events-none"></div>
+      <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-blue-200/30 blur-3xl mix-blend-multiply pointer-events-none"></div>
       
-      <div class="w-full max-w-md glass-panel p-10 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative z-10">
-        <div class="flex flex-col items-center justify-center mb-6">
-          <div class="w-16 h-16 rounded-2xl bg-white p-2.5 shadow-sm border border-slate-100 flex items-center justify-center mb-2.5">
-            <img src="<?= $dir ?>images/logo.png?v=<?= file_exists($dir . 'images/logo.png') ? filemtime($dir . 'images/logo.png') : time(); ?>" alt="WorkSync" class="w-11 h-11 object-contain">
+      <div class="w-full max-w-[420px] bg-white/95 backdrop-blur-xl p-6 sm:p-8 rounded-3xl shadow-[0_12px_40px_rgb(0,0,0,0.06)] border border-slate-100 relative z-10 my-auto">
+        <!-- Brand Header Bar -->
+        <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200/70 p-1 flex items-center justify-center shrink-0 shadow-xs">
+              <img src="<?= $dir ?>images/logo.png?v=<?= file_exists($dir . 'images/logo.png') ? filemtime($dir . 'images/logo.png') : time(); ?>" alt="WorkSync" class="w-7 h-7 object-contain">
+            </div>
+            <div class="flex flex-col">
+              <div class="flex items-center gap-1.5 leading-none">
+                <span class="text-base font-extrabold text-slate-900 tracking-tight">WorkSync</span>
+                <span class="text-slate-300">•</span>
+                <span class="text-[11px] font-bold text-teal-700 bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 rounded leading-none">
+                  <?= htmlspecialchars($companyName) ?>
+                </span>
+              </div>
+              <span class="text-[10px] text-slate-400 font-medium mt-1">Workforce & Shift Attendance</span>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-xl font-extrabold text-slate-800 tracking-tight">WorkSync</span>
-            <span class="text-slate-300">•</span>
-            <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200/60"><?= htmlspecialchars($companyName) ?></span>
-          </div>
+          <?php if (!empty($companyUrl)): ?>
+            <a href="<?= htmlspecialchars($companyUrl) ?>" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-teal-600 transition-colors p-1" title="Visit <?= htmlspecialchars($companyName) ?> Website">
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </a>
+          <?php endif; ?>
         </div>
         
-        <div class="text-center mb-7">
-          <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Welcome back</h2>
-          <p class="text-sm text-slate-500 mt-1.5">Sign in to access your <?= htmlspecialchars($companyName) ?> account.</p>
+        <div class="mb-4">
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Welcome back</h2>
+          <p class="text-xs text-slate-500 mt-1">Please enter your credentials to access <?= htmlspecialchars($companyName) ?>.</p>
         </div>
 
         <?php
         if (isset($_GET['timeout']) && $_GET['timeout'] === 'true') {
-          echo '<div class="mb-6 p-4 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 text-sm font-medium flex items-center gap-3"><i class="bx bx-time text-xl"></i> Session expired due to inactivity. Please sign in again.</div>';
+          echo '<div class="mb-4 p-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 text-xs font-medium flex items-center gap-2.5"><i class="bx bx-time text-lg"></i> Session expired due to inactivity. Please sign in again.</div>';
         }
         if (!empty($error)) {
-          echo '<div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex items-center gap-3"><i class="bx bx-error-circle text-xl"></i> ' . htmlspecialchars($error) . '</div>';
+          echo '<div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2.5"><i class="bx bx-error-circle text-lg"></i> ' . htmlspecialchars($error) . '</div>';
         }
         ?>
 
-        <form action="controllers/LoginAction.php" method="POST" autocomplete="on" class="space-y-5">
+        <form action="controllers/LoginAction.php" method="POST" autocomplete="on" class="space-y-3.5">
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="input-account">Account</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" for="input-account">Account</label>
             <div class="relative">
-              <input class="w-full h-12 px-4 pr-11 rounded-xl border border-slate-200 bg-white/50 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all duration-200 placeholder:text-slate-400" type="text" name="account" id="input-account" placeholder="e.g. Branch / Company code" required />
-              <i class="bx bx-id-card absolute right-4 top-1/2 -translate-y-1/2 text-xl text-slate-400"></i>
+              <input class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all duration-200 placeholder:text-slate-400" type="text" name="account" id="input-account" placeholder="e.g. Branch / Company code" required />
+              <i class="bx bx-id-card absolute right-3.5 top-1/2 -translate-y-1/2 text-lg text-slate-400"></i>
             </div>
           </div>
 
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="input-username">Username</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" for="input-username">Username</label>
             <div class="relative">
-              <input class="w-full h-12 px-4 pr-11 rounded-xl border border-slate-200 bg-white/50 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all duration-200 placeholder:text-slate-400" type="text" name="username" id="input-username" placeholder="your.username" required />
-              <i class="bx bx-user absolute right-4 top-1/2 -translate-y-1/2 text-xl text-slate-400"></i>
+              <input class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all duration-200 placeholder:text-slate-400" type="text" name="username" id="input-username" placeholder="your.username" required />
+              <i class="bx bx-user absolute right-3.5 top-1/2 -translate-y-1/2 text-lg text-slate-400"></i>
             </div>
           </div>
 
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="password-input">Password</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" for="password-input">Password</label>
             <div class="relative">
-              <input class="w-full h-12 px-4 pr-11 rounded-xl border border-slate-200 bg-white/50 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all duration-200 placeholder:text-slate-400" type="password" name="psword" id="password-input" placeholder="••••••••" required />
-              <button type="button" id="toggle-password" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 transition-colors" aria-label="Show/Hide password">
-                <i class="bx bx-hide text-xl" aria-hidden="true"></i>
+              <input class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all duration-200 placeholder:text-slate-400" type="password" name="psword" id="password-input" placeholder="••••••••" required />
+              <button type="button" id="toggle-password" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 transition-colors" aria-label="Show/Hide password">
+                <i class="bx bx-hide text-lg" aria-hidden="true"></i>
               </button>
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-1">
+          <div class="flex items-center justify-between pt-0.5">
             <label class="flex items-center gap-2 cursor-pointer group">
-              <input type="checkbox" id="remember-me" name="remember_me" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-colors cursor-pointer" /> 
-              <span class="text-sm text-slate-600 group-hover:text-slate-900 transition-colors">Remember me</span>
+              <input type="checkbox" id="remember-me" name="remember_me" class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 transition-colors cursor-pointer" /> 
+              <span class="text-xs text-slate-600 group-hover:text-slate-900 transition-colors">Remember me</span>
             </label>
-            <a href="forgot.php" class="text-sm font-medium text-indigo-600 hover:text-indigo-500 transition-colors">Forgot password?</a>
+            <a href="forgot.php" class="text-xs font-medium text-teal-600 hover:text-teal-700 hover:underline transition-colors">Forgot password?</a>
           </div>
 
-          <button class="w-full h-12 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-semibold text-[15px] shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all duration-200 active:scale-[0.98]" type="submit" name="submit" value="SIGN IN">
+          <button class="w-full h-11 mt-1 rounded-xl bg-gradient-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 text-white font-semibold text-sm shadow-md shadow-teal-600/20 hover:shadow-teal-600/35 transition-all duration-200 active:scale-[0.99]" type="submit" name="submit" value="SIGN IN">
             Sign In
           </button>
           
-          <div class="mt-4 text-center">
-            <span class="text-sm text-slate-500">Don't have a company account?</span>
-            <a href="register_company.php" class="block w-full h-12 mt-2 flex items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[15px] shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98]">
-              Register Company
+          <div class="pt-2 text-center flex items-center justify-center gap-1.5 text-xs">
+            <span class="text-slate-500">Don't have an account?</span>
+            <a href="register_company.php" class="font-bold text-teal-600 hover:text-teal-700 hover:underline transition-colors">
+              Register Company &rarr;
             </a>
           </div>
         </form>
 
-        <!-- Company Tagging in Login Panel -->
-        <div class="mt-6 pt-5 border-t border-slate-200/70 text-center">
-          <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block mb-1.5">System In Use By</span>
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-teal-50 border border-teal-200/70 text-teal-900 font-bold text-xs shadow-xs">
-            <i class="fa-solid fa-building text-teal-600 text-[11px]"></i>
-            <span><?= htmlspecialchars($companyName) ?></span>
-            <?php if (!empty($companyUrl)): ?>
-              <a href="<?= htmlspecialchars($companyUrl) ?>" target="_blank" rel="noopener noreferrer" class="text-teal-600 hover:text-teal-800 transition-colors ml-0.5" title="<?= htmlspecialchars($companyUrl) ?>">
-                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-              </a>
-            <?php endif; ?>
+        <!-- Company Tagging Footer -->
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+            <span>Operating for <strong class="font-semibold text-slate-700"><?= htmlspecialchars($companyName) ?></strong></span>
           </div>
+          <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">WorkSync</span>
         </div>
       </div>
     </section>
