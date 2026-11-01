@@ -159,9 +159,9 @@ if (!function_exists('sidebar')):
       $builderFn = function (SidebarBuilder $b, string $DIR) {
         // HUMAN RESOURCES
         $b->section('HUMAN RESOURCES')
+          ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
           ->link('user', 'User Management', 'fa-solid fa-users', 'pages/users.php', '', ['superadmin', 'admin'])
           ->link('department', 'Department Management', 'fa-solid fa-building-user', 'pages/departments.php', '', ['superadmin', 'admin'])
-          ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
           ->link('leave_requests', 'Leave Requests', 'fa-solid fa-calendar-minus', 'pages/leave_requests.php')
           ->link('report', 'Attendance Report', 'fa-solid fa-list', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
           ->link('report', 'Employee Record Report', 'fa-solid fa-list', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
@@ -218,7 +218,7 @@ if (!function_exists('sidebar')):
     }
 
     // Helpers for active state
-    $isActive    = fn(string $key) => strtolower(trim($activePage)) === strtolower(trim($key));
+    $isActive    = fn(string $key) => strtolower(trim($activePage)) === strtolower(trim($key)) || ($key === 'shift' && strtolower(trim($activePage)) === 'attendance');
     $startsWith  = fn(string $prefix) => stripos($activePage, $prefix) === 0;
 
     $branding    = function_exists('get_system_branding') ? get_system_branding() : [

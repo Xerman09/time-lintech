@@ -108,7 +108,7 @@ require_login();
 
 <body class="bg-slate-50 text-slate-800 selection:bg-indigo-100 selection:text-indigo-900">
     <div class="min-h-screen w-full flex">
-        <?php sidebar('attendance'); ?>
+        <?php sidebar('shift'); ?>
         <div class="flex-1 flex flex-col min-w-0">
             <div class="glass-header sticky top-0 z-30">
                 <?php navbar(); ?>
