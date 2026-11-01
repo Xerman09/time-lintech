@@ -1,7 +1,7 @@
 <?php
 $parent = '../';
-require_once $parent . '/modules/auth.php';
-include $parent . '/modules/function.php';
+require_once $parent . 'modules/auth.php';
+include_once $parent . 'modules/function.php';
 include_once $parent . 'assets/modules/nav_bar.php';
 include_once $parent . 'assets/modules/sidebar.php';
 include_once $parent . 'assets/modules/link_list.php';
@@ -14,62 +14,55 @@ require_login();
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Employee Record Report</title>
+    <title>Employee Record Report · WorkSync</title>
     <?php app_favicon(); ?>
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
     <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .main-body {
+            max-height: calc(100vh - 4rem);
+            overflow-y: auto;
+        }
+
         .card {
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 14px
-        }
-
-        .card-header {
-            padding: 16px 18px;
-            border-bottom: 1px solid #eef0f3;
-            font-weight: 600
-        }
-
-        .card-body {
-            padding: 18px 20px
-        }
-
-        .btn {
-            border-radius: 12px;
-            padding: 10px 14px;
-            font-weight: 700
-        }
-
-        .btn-primary {
-            background: #4f46e5;
-            color: #fff
-        }
-
-        .btn-outline {
-            border: 1px solid #cbd5e1;
-            background: #fff
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
         }
 
         .mono {
             font-variant-numeric: tabular-nums;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
         }
 
-        .grid-cols-auto {
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))
+        .input {
+            border: 1px solid #e2e8f0;
+            border-radius: 0.625rem;
+            padding: 0.5rem 0.75rem;
+            transition: all 0.2s;
         }
 
-        .table th {
-            white-space: nowrap
+        .input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
         }
 
-        /* Modal */
+        /* Modal styling */
         .modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, .6);
+            background: rgba(15, 23, 42, 0.6);
             backdrop-filter: blur(4px);
             display: none;
             z-index: 90;
@@ -81,223 +74,315 @@ require_login();
             display: none;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 1.25rem;
             z-index: 100;
             overflow-y: auto;
         }
 
         .modal.show,
         .modal-backdrop.show {
-            display: flex
+            display: flex;
         }
 
         .modal-panel {
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 16px;
-            max-width: 1100px;
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 1.25rem;
+            max-width: 1050px;
             width: 100%;
             max-height: 90vh;
             display: flex;
             flex-direction: column;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, .2)
+            box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25);
+            overflow: hidden;
         }
 
         .modal-head {
-            padding: 14px 18px;
-            border-bottom: 1px solid #eef0f3;
+            padding: 1.125rem 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+            background: #f8fafc;
             display: flex;
             align-items: center;
-            justify-content: space-between
+            justify-content: space-between;
         }
 
         .modal-body {
-            padding: 16px 18px;
-            overflow: auto
-        }
-
-        .icon-btn {
-            height: 36px;
-            width: 36px;
-            border-radius: 10px;
-            border: 1px solid #e5e7eb;
-            background: #fff;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center
+            padding: 1.25rem 1.5rem;
+            overflow-y: auto;
         }
 
         .pill {
-            border: 1px solid #cbd5e1;
-            border-radius: 9999px;
-            padding: 6px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.625rem;
+            padding: 0.45rem 0.85rem;
             cursor: pointer;
-            font-weight: 600
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: #64748b;
+            background: #ffffff;
+            transition: all 0.15s;
+        }
+
+        .pill:hover {
+            color: #1e293b;
+            background: #f8fafc;
         }
 
         .pill.active {
             background: #4f46e5;
-            color: #fff;
-            border-color: #4f46e5
+            color: #ffffff;
+            border-color: #4f46e5;
+            box-shadow: 0 1px 3px 0 rgba(79, 70, 229, 0.25);
         }
 
         .hidden {
-            display: none
+            display: none;
+        }
+
+        .subtle-scroll::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+
+        .subtle-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .subtle-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
         }
     </style>
 </head>
 
-<body class="bg-slate-50 text-slate-800">
+<body class="bg-slate-50/70 text-slate-800 antialiased">
     <div class="min-h-screen w-full flex">
         <?php sidebar('report_record'); ?>
         <div class="flex-1 flex flex-col min-w-0">
             <?php navbar(); ?>
 
-            <main class="flex-1">
-                <div class="mx-auto max-w-7xl px-4 py-6 space-y-6">
+            <main class="flex-1 main-body">
+                <div class="mx-auto max-w-7xl px-4 md:px-8 py-6 space-y-6">
 
-                    <!-- EMPLOYEE LIST -->
-                    <section class="card">
-                        <div class="card-header flex items-center justify-between">
-                            <h1 class="text-xl">Employee Record Report</h1>
-                            <div id="tzLabel" class="text-sm text-slate-500">—</div>
-                        </div>
-                        <div class="card-body space-y-4">
-                            <!-- Filters -->
-                            <div class="grid md:grid-cols-5 gap-3">
-                                <div class="md:col-span-2">
-                                    <label class="text-xs text-slate-500 block mb-1">Search (name/username)</label>
-                                    <input id="q" type="text" class="border border-slate-300 rounded-lg px-3 py-2 bg-white w-full" placeholder="e.g. andrei" />
-                                </div>
-                                <div>
-                                    <label class="text-xs text-slate-500 block mb-1">Timezone</label>
-                                    <select id="tz" class="border border-slate-300 rounded-lg px-3 py-2 bg-white w-full">
-                                        <option value="America/Chicago">America/Chicago (Illinois)</option>
-                                        <option value="Asia/Manila">Asia/Manila (Philippines)</option>
-                                    </select>
-                                </div>
-                                <div class="flex items-end gap-2">
-                                    <button id="btnSearch" class="btn btn-primary"><i class="fa fa-search mr-2"></i>Search</button>
-                                    <button id="btnReset" class="btn btn-outline"><i class="fa fa-eraser mr-2"></i>Reset</button>
-                                </div>
+                    <!-- Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center text-xl shadow-xs shrink-0">
+                                <i class="fa-solid fa-clipboard-user"></i>
                             </div>
-
-                            <!-- Employee Table -->
-                            <div class="overflow-x-auto">
-                                <table class="min-w-full text-sm table">
-                                    <thead>
-                                        <tr class="text-left text-slate-600 border-b border-slate-100">
-                                            <th class="py-2 pr-4">Name</th>
-                                            <th class="py-2 pr-4">Username</th>
-                                            <th class="py-2 pr-4">Email</th>
-                                            <th class="py-2 pr-4">Position</th>
-                                            <th class="py-2 pr-4">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="empBody">
-                                        <tr>
-                                            <td colspan="5" class="py-6 text-center text-slate-500">Loading…</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <!-- Pagination -->
-                            <div class="flex items-center justify-between">
-                                <div id="empCount" class="text-sm text-slate-500">—</div>
-                                <div class="flex gap-2">
-                                    <button id="prev" class="btn btn-outline">&laquo; Prev</button>
-                                    <button id="next" class="btn btn-outline">Next &raquo;</button>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Employee Record Report</h1>
+                                    <span id="tzLabel" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200/80 inline-flex items-center gap-1.5">
+                                        <i class="fa-solid fa-earth-americas text-indigo-500 text-[10px]"></i> Timezone: —
+                                    </span>
                                 </div>
+                                <p class="text-xs md:text-sm text-slate-500">
+                                    Individual employee timesheets, cut-off period aggregations (1–15 &amp; 16–31), and GPS punch locations.
+                                </p>
                             </div>
                         </div>
-                    </section>
+
+                        <!-- Top Quick Links -->
+                        <div class="flex items-center gap-2">
+                            <a href="attendance_report_days.php" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-xs inline-flex items-center gap-2 transition-all">
+                                <i class="fa-solid fa-chart-column text-indigo-600"></i> Attendance Matrix
+                            </a>
+                            <a href="attendance_report_today.php" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-xs inline-flex items-center gap-2 transition-all">
+                                <i class="fa-solid fa-calendar-day text-indigo-600"></i> Today's Report
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Search & Filter Card -->
+                    <div class="card p-4 bg-white">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
+                            <div class="md:col-span-5">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Search Employee</label>
+                                <div class="relative">
+                                    <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                    <input id="q" type="text" placeholder="Search by full name, first name, or username..." 
+                                           class="input pl-9 pr-3 py-1.5 text-xs w-full bg-slate-50/50 hover:bg-white focus:bg-white font-medium" />
+                                </div>
+                            </div>
+                            <div class="md:col-span-4">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Timezone</label>
+                                <select id="tz" class="input w-full py-1.5 text-xs bg-slate-50/50 font-medium">
+                                    <option value="America/Chicago">America/Chicago (Illinois)</option>
+                                    <option value="Asia/Manila">Asia/Manila (Philippines)</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-3 flex items-center gap-2">
+                                <button id="btnSearch" type="button" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs inline-flex items-center justify-center gap-1.5 transition-all">
+                                    <i class="fa fa-search"></i> Search
+                                </button>
+                                <button id="btnReset" type="button" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs border border-slate-200 inline-flex items-center justify-center gap-1.5 transition-all" title="Clear search">
+                                    <i class="fa fa-rotate-left"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Employee Directory Table -->
+                    <div class="card overflow-hidden bg-white">
+                        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                            <h2 class="text-sm font-bold text-slate-800">Workforce Timesheet Directory</h2>
+                            <span id="empCount" class="text-xs text-slate-500 font-medium">—</span>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/75 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                        <th class="py-3 px-4">Employee</th>
+                                        <th class="py-3 px-4">Username</th>
+                                        <th class="py-3 px-4">Email</th>
+                                        <th class="py-3 px-4">Position</th>
+                                        <th class="py-3 px-4 text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="empBody" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr>
+                                        <td colspan="5" class="py-12 px-4 text-center text-slate-400">
+                                            <i class="fa fa-spinner fa-spin text-xl mb-2 block text-indigo-500"></i>
+                                            Loading employee directory...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination Footer -->
+                        <div class="p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50/50">
+                            <span class="text-xs text-slate-400">Click "View Record" to inspect cutoff timesheets</span>
+                            <div class="flex items-center gap-2">
+                                <button id="prev" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors">
+                                    <i class="fa fa-chevron-left text-[10px] mr-1"></i> Prev
+                                </button>
+                                <button id="next" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors">
+                                    Next <i class="fa fa-chevron-right text-[10px] ml-1"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
 
                 </div>
             </main>
         </div>
     </div>
 
-    <!-- MODAL -->
+    <!-- Timesheet Detail Modal -->
     <div id="backdrop" class="modal-backdrop z-[90]"></div>
     <div id="modal" class="modal z-[100]" aria-hidden="true">
         <div class="modal-panel">
+            <!-- Modal Header -->
             <div class="modal-head">
-                <div>
-                    <div class="text-sm text-slate-500" id="detailUser">—</div>
-                    <div class="text-xs text-slate-500" id="detailRange">—</div>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center text-base shadow-xs shrink-0">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-slate-900 leading-tight" id="detailUser">—</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5" id="detailRange">—</div>
+                    </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button id="btnCSV" class="btn btn-outline"><i class="fa fa-file-csv mr-2"></i>Export CSV</button>
-                    <button id="btnClose" class="icon-btn" aria-label="Close"><i class="fa fa-times text-slate-600"></i></button>
+                    <button id="btnCSV" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs inline-flex items-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-file-csv text-emerald-600 text-sm"></i> Export CSV
+                    </button>
+                    <button id="btnClose" type="button" class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 flex items-center justify-center transition-colors" aria-label="Close">
+                        <i class="fa fa-times text-sm"></i>
+                    </button>
                 </div>
             </div>
-            <div class="modal-body space-y-4">
 
-                <!-- Cut-Off & Date Controls -->
-                <div class="grid md:grid-cols-6 gap-3 items-end">
-                    <!-- Cut-Off pills -->
-                    <div class="md:col-span-2">
-                        <label class="text-xs text-slate-500 block mb-1">Cut-Off</label>
-                        <div class="flex gap-2">
-                            <button id="pillFirst" class="pill" data-cutoff="first">1–15</button>
-                            <button id="pillSecond" class="pill" data-cutoff="second">15–31</button>
+            <!-- Modal Content -->
+            <div class="modal-body space-y-4 subtle-scroll">
+
+                <!-- Cut-Off & Date Controls Card -->
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                    <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 text-xs">
+                        <!-- Cut-Off Pills -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Cut-Off Period</label>
+                            <div class="flex items-center gap-1.5">
+                                <button id="pillFirst" type="button" class="pill" data-cutoff="first">
+                                    <i class="fa-regular fa-calendar-days text-[11px] mr-1"></i> 1st Half (1–15)
+                                </button>
+                                <button id="pillSecond" type="button" class="pill" data-cutoff="second">
+                                    <i class="fa-regular fa-calendar-days text-[11px] mr-1"></i> 2nd Half (16–31)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Year & Month Selectors -->
+                        <div class="flex items-center gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Year</label>
+                                <input id="year" type="number" class="input py-1 px-2.5 text-xs w-24 bg-white font-medium" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Month</label>
+                                <select id="month" class="input py-1 px-2.5 text-xs w-24 bg-white font-medium"></select>
+                            </div>
+                        </div>
+
+                        <!-- Custom Date Toggle -->
+                        <div class="pt-1 md:pt-0">
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 bg-white px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors">
+                                <input id="customToggle" type="checkbox" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+                                <span>Custom Date Range</span>
+                            </label>
                         </div>
                     </div>
-                    <!-- Month / Year -->
-                    <div>
-                        <label class="text-xs text-slate-500 block mb-1">Year</label>
-                        <input id="year" type="number" class="border border-slate-300 rounded-lg px-3 py-2 bg-white w-full" />
-                    </div>
-                    <div>
-                        <label class="text-xs text-slate-500 block mb-1">Month</label>
-                        <select id="month" class="border border-slate-300 rounded-lg px-3 py-2 bg-white w-full"></select>
-                    </div>
 
-                    <!-- Custom toggle -->
-                    <div class="md:col-span-2">
-                        <label class="text-xs text-slate-500 block mb-1">Custom Range</label>
-                        <label class="inline-flex items-center gap-2">
-                            <input id="customToggle" type="checkbox" class="w-4 h-4 border-slate-300 rounded" />
-                            <span class="text-sm">Use custom From/To instead of cut-off</span>
-                        </label>
+                    <!-- Custom Date Range (Hidden by default) -->
+                    <div class="mode-custom hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/70 text-xs">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">From Date</label>
+                            <input id="dateFrom" type="date" class="input w-full py-1 text-xs bg-white font-medium" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">To Date</label>
+                            <input id="dateTo" type="date" class="input w-full py-1 text-xs bg-white font-medium" />
+                        </div>
                     </div>
+                </div>
 
-                    <!-- Custom dates -->
-                    <div class="mode-custom hidden">
-                        <label class="text-xs text-slate-500 block mb-1">From</label>
-                        <input id="dateFrom" type="date" class="border border-slate-300 rounded-lg px-3 py-2 bg-white w-full" />
-                    </div>
-                    <div class="mode-custom hidden">
-                        <label class="text-xs text-slate-500 block mb-1">To</label>
-                        <input id="dateTo" type="date" class="border border-slate-300 rounded-lg px-3 py-2 bg-white w-full" />
+                <!-- KPI Totals Bar -->
+                <div class="flex items-center justify-between p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs">
+                    <span class="font-semibold text-indigo-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-hourglass-end text-indigo-600"></i> Cutoff Summary:
+                    </span>
+                    <div id="totals" class="font-bold text-indigo-900 flex items-center gap-2">
+                        Total Worked: <span id="totalHMS" class="mono text-sm px-2.5 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-700 shadow-2xs">00:00:00</span>
                     </div>
                 </div>
 
                 <!-- Records Table -->
-                <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead>
-                            <tr class="text-left text-slate-600 border-b border-slate-100">
-                                <th class="py-2 pr-4">Date</th>
-                                <th class="py-2 pr-4">Time In</th>
-                                <th class="py-2 pr-4">Break In</th>
-                                <th class="py-2 pr-4">Break Out</th>
-                                <th class="py-2 pr-4">Time Out</th>
-                                <th class="py-2 pr-4">Worked</th>
-                            </tr>
-                        </thead>
-                        <tbody id="recBody">
-                            <tr>
-                                <td colspan="6" class="py-6 text-center text-slate-500">Loading…</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Totals -->
-                <div id="totals" class="text-sm text-slate-600">
-                    Total Worked: <span id="totalHMS" class="mono">00:00:00</span>
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-2.5 px-3.5">Work Date</th>
+                                    <th class="py-2.5 px-3.5 text-center">Time In</th>
+                                    <th class="py-2.5 px-3.5 text-center">Break In</th>
+                                    <th class="py-2.5 px-3.5 text-center">Break Out</th>
+                                    <th class="py-2.5 px-3.5 text-center">Time Out</th>
+                                    <th class="py-2.5 px-3.5 text-center">Worked Hours</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recBody" class="divide-y divide-slate-100 text-slate-700">
+                                <tr>
+                                    <td colspan="6" class="py-8 px-4 text-center text-slate-400">
+                                        <i class="fa fa-spinner fa-spin text-base mb-1 block text-indigo-500"></i>
+                                        Loading punch logs...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
             </div>
@@ -314,19 +399,20 @@ require_login();
             }[m]));
         }
 
-        // --- Formatting helper: YYYY-MM-DD -> "NOV 11, 2025"
+        // Formatting helper: YYYY-MM-DD -> "NOV 11, 2025"
         function fmtDatePrettyYMD(ymd) {
             if (!ymd) return '—';
             const [y, m, d] = ymd.split('-').map(n => parseInt(n, 10));
             const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
             return `${MON[m - 1]} ${d}, ${y}`;
         }
+
         // "YYYY-MM-DD HH:MM:SS" -> "HH:MM AM/PM"
         function fmtTimeOnly(ymdhms) {
             if (!ymdhms) return '—';
             const parts = String(ymdhms).trim().split(' ');
             if (parts.length < 2) return '—';
-            const time = parts[1]; // "HH:MM:SS"
+            const time = parts[1];
             const [hh, mm] = time.split(':').map(x => parseInt(x, 10));
             if (Number.isNaN(hh) || Number.isNaN(mm)) return '—';
             const ampm = hh >= 12 ? 'PM' : 'AM';
@@ -369,9 +455,7 @@ require_login();
 
         // Month options
         (function initDateControls() {
-            monthEl.innerHTML = Array.from({
-                length: 12
-            }).map((_, i) => {
+            monthEl.innerHTML = Array.from({ length: 12 }).map((_, i) => {
                 const m = String(i + 1).padStart(2, '0');
                 return `<option value="${m}">${m}</option>`;
             }).join('');
@@ -402,7 +486,7 @@ require_login();
             lastTZ = 'America/Chicago';
 
         async function loadEmployees() {
-            empBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">Loading…</td></tr>`;
+            empBody.innerHTML = `<tr><td colspan="5" class="py-12 px-4 text-center text-slate-400"><i class="fa fa-spinner fa-spin text-xl mb-2 block text-indigo-500"></i>Loading employees...</td></tr>`;
             const params = new URLSearchParams({
                 action: 'employees',
                 q: q.value || '',
@@ -415,36 +499,60 @@ require_login();
             });
             const json = await res.json();
             if (!json.success) {
-                empBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-rose-600">${json.error || 'Failed to load'}</td></tr>`;
+                empBody.innerHTML = `<tr><td colspan="5" class="py-8 px-4 text-center text-rose-600 font-semibold"><i class="fa fa-triangle-exclamation mr-1.5"></i>${escapeHtml(json.error || 'Failed to load')}</td></tr>`;
                 return;
             }
             const d = json.data;
             lastTZ = d.tz_name || tz.value;
-            tzLabel.textContent = `Timezone: ${lastTZ}`;
+            tzLabel.innerHTML = `<i class="fa-solid fa-earth-americas text-indigo-500 text-[10px]"></i> Timezone: ${escapeHtml(lastTZ)}`;
             pages = d.pages || 1;
 
             const items = d.items || [];
             if (items.length === 0) {
-                empBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No employees found.</td></tr>`;
+                empBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-12 px-4 text-center">
+                            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2 text-lg">
+                                <i class="fa-regular fa-user"></i>
+                            </div>
+                            <p class="text-sm font-semibold text-slate-700">No employees found</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Try searching with a different name or keyword.</p>
+                        </td>
+                    </tr>
+                `;
             } else {
-                empBody.innerHTML = items.map(it => `
-          <tr class="border-b border-slate-100">
-            <td class="py-2 pr-4">
-              <div class="font-medium">${it.name}</div>
-              ${it.email ? `<div class="text-xs text-slate-500">${it.email}</div>` : ''}
-            </td>
-            <td class="py-2 pr-4">${it.username || '—'}</td>
-            <td class="py-2 pr-4">${it.email || '—'}</td>
-            <td class="py-2 pr-4">${it.position || '—'}</td>
-            <td class="py-2 pr-4">
-              <button class="btn btn-outline" data-user="${it.user_id}" data-name="${encodeURIComponent(it.name)}" data-username="${encodeURIComponent(it.username || '')}">
-                <i class="fa fa-eye mr-2"></i>View
-              </button>
-            </td>
-          </tr>
-        `).join('');
+                empBody.innerHTML = items.map(it => {
+                    const initials = (it.name || 'U').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100">
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0 shadow-2xs">
+                                        ${escapeHtml(initials)}
+                                    </div>
+                                    <div class="font-bold text-slate-800 leading-tight">
+                                        ${escapeHtml(it.name)}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3 px-4 font-mono text-slate-600">@${escapeHtml(it.username || '—')}</td>
+                            <td class="py-3 px-4 text-slate-600">${escapeHtml(it.email || '—')}</td>
+                            <td class="py-3 px-4">
+                                ${it.position 
+                                    ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium text-[11px] border border-slate-200/60">${escapeHtml(it.position)}</span>` 
+                                    : `<span class="text-slate-400">—</span>`}
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                <button type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-100 inline-flex items-center gap-1.5 transition-all shadow-2xs" 
+                                        data-user="${it.user_id}" data-name="${encodeURIComponent(it.name)}" data-username="${encodeURIComponent(it.username || '')}">
+                                    <i class="fa-solid fa-clipboard-list"></i> View Timesheet
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
             }
-            empCount.textContent = `Showing page ${page} of ${pages} • ${d.total} total`;
+            empCount.textContent = `Showing page ${page} of ${pages} • ${d.total} employees`;
 
             // Attach handlers
             document.querySelectorAll('button[data-user]').forEach(btn => {
@@ -473,6 +581,12 @@ require_login();
             page = 1;
             loadEmployees().catch(console.error);
         });
+        q.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                page = 1;
+                loadEmployees().catch(console.error);
+            }
+        });
         btnReset.addEventListener('click', () => {
             q.value = '';
             page = 1;
@@ -482,7 +596,7 @@ require_login();
         // Detail state
         let currentUserId = null;
         let currentUserLabel = '';
-        let currentCutoff = 'first'; // 'first' | 'second'
+        let currentCutoff = 'first';
         let usingCustom = false;
 
         function setCutoffPills(active) {
@@ -503,19 +617,16 @@ require_login();
 
         function openDetail(userId, name, username) {
             currentUserId = userId;
-            currentUserLabel = `${name}${username ? ' ('+username+')' : ''}`;
+            currentUserLabel = `${name}${username ? ' (@' + username + ')' : ''}`;
             document.getElementById('detailUser').textContent = currentUserLabel;
 
-            // default: cutoff based on today, no custom, auto-load
             setCutoffPills(computeDefaultCutoffToday());
             toggleCustomUI(false);
 
-            // reset dates (custom)
             const iso = new Date().toISOString().slice(0, 10);
             dateFrom.value = iso;
             dateTo.value = iso;
 
-            // show modal and AUTO LOAD
             openModal();
             loadDetails().catch(console.error);
         }
@@ -524,15 +635,15 @@ require_login();
             if (!data?.range) return '—';
             const r = data.range;
             if (r.mode === 'custom') {
-                return `Range (${data.tz_name}): ${fmtDatePrettyYMD(r.date_from)} → ${fmtDatePrettyYMD(r.date_to)}`;
+                return `Custom Range: ${fmtDatePrettyYMD(r.date_from)} → ${fmtDatePrettyYMD(r.date_to)}`;
             }
-            const txt = r.cutoff === 'first' ? 'Cut-Off: 1–15' : 'Cut-Off: 15–31';
-            return `${txt} ${r.year}-${String(r.month).padStart(2,'0')} (${data.tz_name})`;
+            const txt = r.cutoff === 'first' ? '1st Cut-Off (1–15)' : '2nd Cut-Off (16–31)';
+            return `${txt} • ${r.year}-${String(r.month).padStart(2,'0')}`;
         }
 
         async function loadDetails() {
             if (!currentUserId) return;
-            recBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Loading…</td></tr>`;
+            recBody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400"><i class="fa fa-spinner fa-spin text-base mb-1 block text-indigo-500"></i>Loading punch records...</td></tr>`;
 
             let qs = new URLSearchParams({
                 action: 'details',
@@ -555,47 +666,61 @@ require_login();
                 qs.set('cutoff', currentCutoff);
             }
 
-            const res = await fetch(`${API}?${qs.toString()}`, {
-                cache: 'no-store'
-            });
-            const json = await res.json();
-            if (!json.success) {
-                recBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-rose-600">${json.error || 'Failed to load'}</td></tr>`;
-                return;
-            }
+            try {
+                const res = await fetch(`${API}?${qs.toString()}`, {
+                    cache: 'no-store'
+                });
+                const json = await res.json();
+                if (!json.success) {
+                    recBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-rose-600 font-semibold">${escapeHtml(json.error || 'Failed to load')}</td></tr>`;
+                    return;
+                }
 
-            const d = json.data;
-            tzLabel.textContent = `Timezone: ${d.tz_name}`;
-            detailRange.textContent = rangeLabelText(d);
-            totalHMS.textContent = d.total_worked_hms || '00:00:00';
+                const d = json.data;
+                tzLabel.innerHTML = `<i class="fa-solid fa-earth-americas text-indigo-500 text-[10px]"></i> Timezone: ${escapeHtml(d.tz_name)}`;
+                detailRange.textContent = rangeLabelText(d);
+                totalHMS.textContent = d.total_worked_hms || '00:00:00';
 
-            const rows = d.items || [];
-            if (rows.length === 0) {
-                recBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">No records.</td></tr>`;
-                return;
+                const rows = d.items || [];
+                if (rows.length === 0) {
+                    recBody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="py-8 text-center text-slate-400">
+                                <i class="fa-regular fa-calendar-xmark text-lg mb-1 block"></i>
+                                No attendance records logged for this cutoff period.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                recBody.innerHTML = rows.map(r => {
+                    const hasWorked = (r.worked_hms && r.worked_hms !== '00:00:00');
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100">
+                            <td class="py-2.5 px-3.5 font-bold text-slate-800">${fmtDatePrettyYMD(r.work_date)}</td>
+                            <td class="py-2.5 px-3.5 mono text-center">
+                                <div class="inline-flex items-center justify-center gap-1.5">
+                                    <span class="font-semibold text-slate-800">${fmtTimeOnly(r.time_in || '—')}</span>
+                                    ${(r.time_in_lat != null && r.time_in_lng != null)
+                                        ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(r.time_in_lat)},${encodeURIComponent(r.time_in_lng)}" 
+                                              target="_blank" rel="noopener noreferrer" 
+                                              class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white border border-indigo-200 shadow-2xs transition text-[10px]" 
+                                              title="${escapeHtml(r.time_in_address || `${r.time_in_lat}, ${r.time_in_lng}`)} — View on Google Maps">
+                                            <i class="fa-solid fa-location-dot"></i>
+                                           </a>`
+                                        : ''}
+                                </div>
+                            </td>
+                            <td class="py-2.5 px-3.5 mono text-center text-slate-600">${fmtTimeOnly(r.break_in || '—')}</td>
+                            <td class="py-2.5 px-3.5 mono text-center text-slate-600">${fmtTimeOnly(r.break_out || '—')}</td>
+                            <td class="py-2.5 px-3.5 mono text-center font-semibold text-slate-800">${fmtTimeOnly(r.time_out || '—')}</td>
+                            <td class="py-2.5 px-3.5 mono text-center ${hasWorked ? 'font-bold text-indigo-700' : 'text-slate-400'}">${escapeHtml(r.worked_hms || '00:00:00')}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                recBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-rose-600 font-semibold">${escapeHtml(err.message)}</td></tr>`;
             }
-            recBody.innerHTML = rows.map(r => `
-        <tr class="border-b border-slate-100">
-          <td class="py-2 pr-4">${fmtDatePrettyYMD(r.work_date)}</td>
-          <td class="py-2 pr-4 mono">
-            <div class="inline-flex items-center">
-              <span>${fmtTimeOnly(r.time_in || '—')}</span>
-              ${(r.time_in_lat != null && r.time_in_lng != null)
-                ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(r.time_in_lat)},${encodeURIComponent(r.time_in_lng)}" 
-                      target="_blank" rel="noopener noreferrer" 
-                      class="inline-flex items-center justify-center w-5 h-5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-600 hover:text-indigo-800 border border-indigo-200/70 ml-1.5 transition text-[10px]" 
-                      title="${escapeHtml(r.time_in_address || `${r.time_in_lat}, ${r.time_in_lng}`)} — View on Google Maps">
-                    <i class="fa-solid fa-location-dot"></i>
-                   </a>`
-                : ''}
-            </div>
-          </td>
-          <td class="py-2 pr-4 mono">${fmtTimeOnly(r.break_in || '—')}</td>
-          <td class="py-2 pr-4 mono">${fmtTimeOnly(r.break_out || '—')}</td>
-          <td class="py-2 pr-4 mono">${fmtTimeOnly(r.time_out || '—')}</td>
-          <td class="py-2 pr-4 mono">${r.worked_hms}</td>
-        </tr>
-      `).join('');
         }
 
         // Auto-reload when user changes controls
@@ -629,7 +754,7 @@ require_login();
             if (usingCustom) loadDetails().catch(console.error);
         });
 
-        // CSV export mirrors current selection
+        // CSV export
         btnCSV.addEventListener('click', () => {
             if (!currentUserId) return;
             let qs = new URLSearchParams({

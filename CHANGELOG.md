@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Pinned the "Company In Use" status card firmly to the bottom edge using `mt-auto shrink-0`, eliminating unwanted white gaps below the badge when menu sections are short.
 
 ### Added
+- **Employee Record Report UI Overhaul (`pages/employee_report_record.php`)**:
+  - Modernized employee timesheet directory with Google Font Outfit, initials avatar circles, bold user profiles, and clean table borders.
+  - Redesigned Employee Timesheet Detail Modal (`#modal`, `z-[100]`, backdrop `z-[90]`) with segmented cutoff pill buttons (`1st Half: 1–15` / `2nd Half: 16–31`), month/year pickers, and custom date range toggle.
+  - Enhanced punch log records with interactive Google Maps GPS pins, formatted time cells, cutoff hours summary card, and single-click CSV export.
 - **Attendance Report UI Overhaul (`pages/attendance_report_days.php` & `pages/attendance_report_today.php`)**:
   - Redesigned Attendance Report into an enterprise SaaS matrix with Google Font Outfit, branded header icon squircle, and print optimization.
   - Added quick date preset controls (`Today`, `Yesterday`, `This Week`, `Last 7 Days`, `This Month`, `Last Month`) for one-click auditing.

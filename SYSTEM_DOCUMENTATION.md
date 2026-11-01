@@ -275,8 +275,10 @@ Whenever `git pull` executes, the hook unlinks the lock file and runs `database_
   - Live daily attendance punch monitoring with KPI counters (`Present Today`, `Total Worked Time`, `Average Worked Time`).
   - Employee avatar card cells, formatted punch timestamps (`Time In`, `Break In`, `Break Out`, `Time Out`), and CSV export.
 - **Employee Record Report (`pages/employee_report_record.php`)**:
-  - Monthly cutoff periods (`1st–15th` and `16th–31st`) or custom date ranges.
-  - Comprehensive attendance sheet per employee with inline GPS location buttons opening Google Maps.
+  - Overhauled enterprise UI with Google Font Outfit, employee avatar cards, clean search, timezone selector, and pagination controls.
+  - Interactive timesheet modal (`z-[100]`) with semi-monthly cutoff period selectors (`1st Half: 1–15` and `2nd Half: 16–31`) and custom date range toggle.
+  - Real-time cutoff calculation of total worked hours, formatted punch timestamps, and inline GPS pin buttons opening reverse-geocoded coordinates on Google Maps.
+  - Single-click CSV export matching current cutoff or custom date range selection.
 
 ### 5.6 Department & Overtime Rules (`pages/departments.php`)
 - Create and organize organizational departments.
