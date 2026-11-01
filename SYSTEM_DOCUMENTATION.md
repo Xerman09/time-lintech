@@ -401,3 +401,30 @@ All official brand assets are rendered in transparent high-resolution PNGs and m
 | `images/favicon.ico` | 16, 32, 48, 64 | ICO | Multi-resolution browser tab icon |
 | `images/favicon.png` | 64 × 64 | PNG (RGBA) | High-DPI browser favicon (`link_list.php`) |
 
+### 9.4 Dynamic Company Deployment & Partnership Co-Branding (`.env`)
+
+#### 9.4.1 Active Company Configuration in `.env`
+The company currently deploying and using this WorkSync instance is configured directly in `.env`. This ensures that each deployment exclusively displays the specific operating company or partner using this installation:
+
+```env
+# Company currently using this WorkSync deployment:
+# (e.g. Lintech, Usintellix, FIS, or any enterprise company name)
+COMPANY_NAME=Lintech
+COMPANY_URL=https://lintech.pro
+COMPANY_TAGLINE="Workforce & Shift Attendance"
+```
+
+#### 9.4.2 Safe Environment Resolution (`load_system_env()`)
+To ensure reliable environment variable loading across all web server environments (Apache, PHP CLI, XAMPP) without syntax parsing errors caused by header banners or comment symbols (e.g. `# ===`), `modules/function.php` implements `load_system_env()`.
+- Reads `.env` safely line-by-line, stripping quotes and populating `$_ENV` and `putenv()`.
+- Prioritizes `COMPANY_NAME` from `.env` over database session names to ensure configuration-driven company white-labeling.
+
+#### 9.4.3 UI Tagging Touchpoints
+1. **Landing / Sign-In Page (`signin.php`)**:
+   - **Hero Slideshow Banner:** Cleanly displays "WorkSync Attendance Platform" with a dedicated "Platform In Use By" card showcasing exclusively the active company/partner and a direct website link.
+   - **Login Form Panel:** Centered circular WorkSync logo with dynamic version query string (`?v=...`) to avoid stale caching, accompanied by `WorkSync • [COMPANY_NAME]` and a "Deployed for [COMPANY_NAME]" footer badge.
+2. **Global Sidebar Navigation (`assets/modules/sidebar.php`)**:
+   - **Header:** Renders the **WorkSync** brand logo alongside an operating company badge.
+   - **Footer:** Pinned footer displays the active "Company In Use" status badge and company link.
+3. **Top Header Navbar (`assets/modules/nav_bar.php`)**:
+   - Displays an inline operating company badge (`bg-teal-50 border-teal-200 text-teal-800`) rendering exclusively the `.env` company name.

@@ -12,7 +12,7 @@
     </style>
     <meta name="description"
         content="Enterprise Shift Attendance & Workforce Management Platform with GPS Geofencing, real-time tracking, and automated reporting.">
-    <meta name="keywords" content="WorkSync, workforce management, shift attendance, GPS geofencing, employee tracking, clock in, clock out, time system">
+    <meta name="keywords" content="WorkSync, Lintech, Usintellix, FIS, FIS-EA, workforce management, shift attendance, GPS geofencing, employee tracking, clock in, clock out, time system">
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
@@ -45,7 +45,12 @@
         "@type": "Organization",
         "name": "WorkSync",
         "url": "https://time.usintellix.com/"
-      }
+      },
+      "sponsor": [
+        { "@type": "Organization", "name": "Lintech" },
+        { "@type": "Organization", "name": "Usintellix" },
+        { "@type": "Organization", "name": "FIS", "url": "https://www.fis-ea.com/" }
+      ]
     }
     </script>
     <link href="<?= $parent ?>assets/css/styles.css?key=<?= time(); ?>" type="text/css" rel="stylesheet" />

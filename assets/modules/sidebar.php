@@ -221,6 +221,13 @@ if (!function_exists('sidebar')):
     $isActive    = fn(string $key) => strtolower(trim($activePage)) === strtolower(trim($key));
     $startsWith  = fn(string $prefix) => stripos($activePage, $prefix) === 0;
 
+    $branding    = function_exists('get_system_branding') ? get_system_branding() : [
+        'system_name'  => 'WorkSync',
+        'company_name' => (isset($_ENV['COMPANY_NAME']) && $_ENV['COMPANY_NAME'] !== '' ? $_ENV['COMPANY_NAME'] : 'Lintech'),
+        'partner_url'  => 'https://www.fis-ea.com/'
+    ];
+    $companyName = $branding['company_name'] ?? 'Lintech';
+
     // Render
 ?>
     <!-- Mobile overlay -->
@@ -232,7 +239,12 @@ if (!function_exists('sidebar')):
         <div class="w-9 h-9 flex items-center justify-center shrink-0">
           <img src="<?= htmlspecialchars(($DIR ?? './') . $brandImg) ?>" alt="Logo" class="w-9 h-9 object-contain drop-shadow-sm">
         </div>
-        <span class="text-xl font-semibold sidebar-text"><?= htmlspecialchars($brandTitle) ?></span>
+        <div class="flex flex-col min-w-0">
+          <span class="text-lg font-bold sidebar-text leading-tight text-slate-800"><?= htmlspecialchars($brandTitle) ?></span>
+          <span class="text-[11px] font-semibold text-teal-600 truncate sidebar-text flex items-center gap-1" title="<?= htmlspecialchars($companyName) ?>">
+            <i class="fa-solid fa-building text-[10px]"></i> <?= htmlspecialchars($companyName) ?>
+          </span>
+        </div>
       </div>
 
       <?php foreach ($filteredSections as $sIndex => $section): ?>
@@ -243,7 +255,7 @@ if (!function_exists('sidebar')):
 
         <!-- Scrollable area wraps all sections once (first only) -->
         <?php if ($sIndex === 0): ?>
-          <div class="flex-1 overflow-y-auto scroll-smooth sidebar-scroll" id="sidebar-scroll" style="max-height: calc(100vh - 105px)">
+          <div class="flex-1 overflow-y-auto scroll-smooth sidebar-scroll" id="sidebar-scroll" style="max-height: calc(100vh - 175px)">
           <?php endif; ?>
 
           <nav class="pt-2 pb-6">
@@ -328,6 +340,26 @@ if (!function_exists('sidebar')):
           </div>
         <?php endif; ?>
       <?php endforeach; ?>
+      <!-- Company In Use Tagging -->
+      <div class="p-3.5 border-t border-slate-200/80 bg-slate-50/70 shrink-0 sidebar-text">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Company In Use</span>
+          <span class="inline-flex items-center gap-1 text-[10px] text-teal-700 font-bold bg-teal-100/70 px-2 py-0.5 rounded-md">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse"></span> Active
+          </span>
+        </div>
+        <div class="text-xs font-bold text-slate-800 truncate flex items-center justify-between">
+          <div class="flex items-center gap-1.5 truncate">
+            <i class="fa-solid fa-building text-teal-600 text-[11px]"></i>
+            <span class="truncate"><?= htmlspecialchars($companyName) ?></span>
+          </div>
+          <?php if (!empty($branding['company_url'])): ?>
+            <a href="<?= htmlspecialchars($branding['company_url']) ?>" target="_blank" rel="noopener noreferrer" class="text-teal-600 hover:text-teal-700 ml-2 shrink-0" title="<?= htmlspecialchars($branding['company_url']) ?>">
+              <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+            </a>
+          <?php endif; ?>
+        </div>
+      </div>
     </aside>
 <?php
   }

@@ -406,3 +406,124 @@ function getSessionBranchAndUser(): array
         'user_id' => $userId
     ];
 }
+
+/**
+ * Safely loads key-value pairs from .env into $_ENV and putenv()
+ * without relying on parse_ini_file which breaks on comments or unquoted symbols.
+ *
+ * @return array
+ */
+function load_system_env(): array
+{
+    static $loaded = null;
+    if ($loaded !== null) {
+        return $loaded;
+    }
+
+    $loaded = [];
+    $envPath = __DIR__ . '/../.env';
+    if (!is_file($envPath)) {
+        return $loaded;
+    }
+
+    // Try vendor phpdotenv if available
+    if (class_exists('Dotenv\Dotenv')) {
+        try {
+            $dotenv = Dotenv\Dotenv::createImmutable(dirname($envPath));
+            $dotenv->safeLoad();
+        } catch (\Throwable $ignored) {
+        }
+    }
+
+    $lines = @file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if ($lines) {
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || $line[0] === '#' || $line[0] === ';') {
+                continue;
+            }
+            if (strpos($line, '=') !== false) {
+                [$k, $v] = explode('=', $line, 2);
+                $k = trim($k);
+                $v = trim($v);
+                if ((str_starts_with($v, '"') && str_ends_with($v, '"')) ||
+                    (str_starts_with($v, "'") && str_ends_with($v, "'"))) {
+                    $v = substr($v, 1, -1);
+                }
+                $loaded[$k] = $v;
+                if (!isset($_ENV[$k]) || $_ENV[$k] === '') {
+                    $_ENV[$k] = $v;
+                }
+                putenv("{$k}={$v}");
+            }
+        }
+    }
+
+    return $loaded;
+}
+
+/**
+ * Retrieves the company and deployment branding details.
+ * Reads COMPANY_NAME, COMPANY_TAGLINE, PARTNER_COMPANIES from .env with fallback.
+ *
+ * @return array
+ */
+function get_system_branding(): array
+{
+    static $branding = null;
+    if ($branding !== null) {
+        return $branding;
+    }
+
+    load_system_env();
+
+    $company = trim((string)($_ENV['COMPANY_NAME'] ?? getenv('COMPANY_NAME') ?: ''));
+    if ($company === '' && !empty($_SESSION['business_info']['name'])) {
+        $company = trim((string)$_SESSION['business_info']['name']);
+    }
+    if ($company === '') {
+        $company = 'Lintech';
+    }
+
+    $tagline = trim((string)($_ENV['COMPANY_TAGLINE'] ?? getenv('COMPANY_TAGLINE') ?: 'Workforce & Shift Attendance'));
+    $companyUrl = trim((string)($_ENV['COMPANY_URL'] ?? getenv('COMPANY_URL') ?: ''));
+    if ($companyUrl === '') {
+        $cLower = strtolower($company);
+        if (str_contains($cLower, 'fis')) {
+            $companyUrl = 'https://www.fis-ea.com/';
+        } elseif (str_contains($cLower, 'lintech')) {
+            $companyUrl = 'https://lintech.pro';
+        } elseif (str_contains($cLower, 'usintellix')) {
+            $companyUrl = 'https://usintellix.com';
+        }
+    }
+
+    $branding = [
+        'system_name'  => 'WorkSync',
+        'company_name' => $company,
+        'company_url'  => $companyUrl,
+        'tagline'      => $tagline,
+    ];
+
+    return $branding;
+}
+
+/**
+ * Returns the company name currently using this WorkSync deployment.
+ *
+ * @return string
+ */
+function get_system_company_name(): string
+{
+    return get_system_branding()['company_name'];
+}
+
+/**
+ * Returns the website URL of the company currently using this WorkSync deployment.
+ *
+ * @return string
+ */
+function get_system_company_url(): string
+{
+    return get_system_branding()['company_url'] ?? '';
+}

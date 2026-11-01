@@ -9,6 +9,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased / Latest] - 2026-11-01
 
 ### Added
+- **Landing Page (.env Environment Parsing & UI Polish)**:
+  - Fixed `.env` parsing issue where comment lines (`# ===`) caused standard INI parsers to fail, preventing `COMPANY_NAME` from overriding database session values.
+  - Implemented `load_system_env()` in `modules/function.php` to parse `.env` safely line-by-line across all server environments.
+  - Refined the landing page (`signin.php`) hero section with a clean "Platform In Use By" card for the active operating company (e.g. Lintech) with direct website link.
+  - Centered the WorkSync logo with dynamic cache busting (`?v=...`) and added `WorkSync • [COMPANY_NAME]` lockup on the sign-in form.
+- **Landing Page & UI Refinement (Exclusive Active Company In Use)**:
+  - Updated the landing / sign-in page (`signin.php`) to exclusively display the single operating partner / company currently using the system (as configured in `.env` via `COMPANY_NAME` and `COMPANY_URL`), replacing the static multi-partner list.
+  - Added `COMPANY_URL` support with auto-detection for partner domains (`https://www.fis-ea.com/`, `https://lintech.pro`, `https://usintellix.com`).
+  - Added `get_system_company_url()` helper in `modules/function.php`.
+  - Updated the global sidebar footer (`assets/modules/sidebar.php`) and navbar (`assets/modules/nav_bar.php`) to focus exclusively on the active company currently using the deployment.
+- **Dynamic Active Company Name in `.env`**:
+  - Added `COMPANY_NAME`, `COMPANY_TAGLINE`, and `PARTNER_COMPANIES` environment variables to `.env` and created `.env.example`.
+  - Implemented `get_system_company_name()` and `get_system_branding()` in `modules/function.php` to resolve the active company from `.env` with fallback to session or defaults.
+  - Dynamically tagged the active company name in the sidebar header and footer (`assets/modules/sidebar.php`), top header navbar (`assets/modules/nav_bar.php`), and login portal (`signin.php`).
+- **Enterprise Partnership UI Tagging & Co-Branding**:"
+
+  - Added official strategic partner tags for **Lintech**, **Usintellix**, and **FIS** ([https://www.fis-ea.com/](https://www.fis-ea.com/)) across key UI touchpoints:
+    - **Sidebar Navigation (`assets/modules/sidebar.php`):** Added a pinned bottom co-branding badge strip with live verification indicator and outbound link to FIS.
+    - **Header Navbar (`assets/modules/nav_bar.php`):** Added a partner attribution pill next to the sidebar toggle button.
+    - **Sign-In Portal (`signin.php`):** Added glassmorphic partner badge strip to the left hero banner and a dedicated "In Partnership With" section inside the login card footer.
+    - **SEO & Metadata (`assets/modules/link_list.php`):** Added partner keywords and Schema.org `sponsor` structured data.
 - **Official Brand Assets & Visual Identity ("Concept 2 — Sync Loop")**:
   - Extracted and deployed official high-resolution brand assets from the WorkSync brand guide sheet:
     - `images/logo.png`: 512×512 transparent WorkSync Sync Loop & Clock emblem.

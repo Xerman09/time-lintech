@@ -6,6 +6,9 @@ $parent = '';
 $dir = '';
 require_once $parent . 'modules/function.php';
 include_once $parent . 'assets/modules/link_list.php';
+$companyName = function_exists('get_system_company_name') ? get_system_company_name() : ($_ENV['COMPANY_NAME'] ?? 'Lintech');
+
+$companyUrl  = function_exists('get_system_company_url') ? get_system_company_url() : ($_ENV['COMPANY_URL'] ?? '');
 $error = '';
 if (isset($_SESSION['login_error'])) {
   $error = $_SESSION['login_error'];
@@ -30,7 +33,7 @@ if (isset($_SESSION['user_id'])) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <title>Sign In | WorkSync - Workforce & Shift Attendance</title>
+  <title>Sign In | WorkSync - <?= htmlspecialchars($companyName) ?></title>
 
   <style>
     body { font-family: 'Outfit', sans-serif; }
@@ -78,12 +81,34 @@ if (isset($_SESSION['user_id'])) {
       <div class="relative z-10 max-w-2xl text-white pb-12">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-500/20 border border-teal-400/30 backdrop-blur-md mb-6">
           <span class="w-2 h-2 rounded-full bg-teal-300 animate-pulse"></span>
-          <span class="text-xs font-semibold tracking-wider text-teal-100 uppercase">WorkSync Portal</span>
+          <span class="text-xs font-semibold tracking-wider text-teal-100 uppercase">WorkSync Attendance Platform</span>
         </div>
         <h1 class="text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 leading-[1.1]">Workforce & Shift Attendance</h1>
-        <p class="text-lg text-teal-50/90 font-light max-w-xl">
+        <p class="text-lg text-teal-50/90 font-light max-w-xl mb-8">
           Real-time workforce management, shift schedules, and GPS-verified attendance logging.
         </p>
+
+        <!-- Operating Company / Partner In Use Card -->
+        <div class="pt-6 border-t border-white/15 max-w-md">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-teal-200/90 block mb-2.5 flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-check text-teal-300"></i> Platform In Use By
+          </span>
+          <div class="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md text-white shadow-lg shadow-black/5">
+            <div class="w-9 h-9 rounded-xl bg-teal-500/30 border border-teal-300/30 flex items-center justify-center text-teal-200 shrink-0">
+              <i class="fa-solid fa-building text-base"></i>
+            </div>
+            <div class="flex flex-col">
+              <span class="text-[10px] text-teal-200/80 uppercase font-semibold tracking-wider">Enterprise Partner</span>
+              <span class="text-base font-bold text-white tracking-wide"><?= htmlspecialchars($companyName) ?></span>
+            </div>
+            <?php if (!empty($companyUrl)): ?>
+              <a href="<?= htmlspecialchars($companyUrl) ?>" target="_blank" rel="noopener noreferrer" class="ml-3 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-teal-100 text-xs font-semibold inline-flex items-center gap-1 transition-all" title="Visit <?= htmlspecialchars($companyName) ?> Website">
+                <span>Visit</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+              </a>
+            <?php endif; ?>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -94,13 +119,20 @@ if (isset($_SESSION['user_id'])) {
       <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-blue-200/40 blur-3xl mix-blend-multiply pointer-events-none"></div>
       
       <div class="w-full max-w-md glass-panel p-10 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative z-10">
-        <div class="flex justify-center mb-7">
-          <img src="<?= $dir ?>images/logo-main.png" alt="WorkSync - Workforce & Shift Attendance" class="h-16 w-auto object-contain">
+        <div class="flex flex-col items-center justify-center mb-6">
+          <div class="w-16 h-16 rounded-2xl bg-white p-2.5 shadow-sm border border-slate-100 flex items-center justify-center mb-2.5">
+            <img src="<?= $dir ?>images/logo.png?v=<?= file_exists($dir . 'images/logo.png') ? filemtime($dir . 'images/logo.png') : time(); ?>" alt="WorkSync" class="w-11 h-11 object-contain">
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl font-extrabold text-slate-800 tracking-tight">WorkSync</span>
+            <span class="text-slate-300">•</span>
+            <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200/60"><?= htmlspecialchars($companyName) ?></span>
+          </div>
         </div>
         
-        <div class="text-center mb-8">
+        <div class="text-center mb-7">
           <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Welcome back</h2>
-          <p class="text-sm text-slate-500 mt-2">Please enter your credentials to access your account.</p>
+          <p class="text-sm text-slate-500 mt-1.5">Sign in to access your <?= htmlspecialchars($companyName) ?> account.</p>
         </div>
 
         <?php
@@ -158,6 +190,20 @@ if (isset($_SESSION['user_id'])) {
             </a>
           </div>
         </form>
+
+        <!-- Company Tagging in Login Panel -->
+        <div class="mt-6 pt-5 border-t border-slate-200/70 text-center">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block mb-1.5">System In Use By</span>
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-teal-50 border border-teal-200/70 text-teal-900 font-bold text-xs shadow-xs">
+            <i class="fa-solid fa-building text-teal-600 text-[11px]"></i>
+            <span><?= htmlspecialchars($companyName) ?></span>
+            <?php if (!empty($companyUrl)): ?>
+              <a href="<?= htmlspecialchars($companyUrl) ?>" target="_blank" rel="noopener noreferrer" class="text-teal-600 hover:text-teal-800 transition-colors ml-0.5" title="<?= htmlspecialchars($companyUrl) ?>">
+                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+              </a>
+            <?php endif; ?>
+          </div>
+        </div>
       </div>
     </section>
   </main>
