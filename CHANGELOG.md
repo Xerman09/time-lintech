@@ -6,7 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [Unreleased / Latest] - 2026-11-01
+## [Unreleased / Latest] - 2026-11-02
+
+### Added
+- **Enterprise Theme Management: Dark Mode & Light Mode (`assets/css/theme-dark.css`, `assets/modules/nav_bar.php`, `assets/modules/link_list.php`)**:
+  - Implemented comprehensive system-wide Dark Mode and Light Mode theme management across the platform.
+  - Zero white-flicker architecture: embedded early execution script in `app_favicon()` reading `localStorage` (or OS dark preference) before DOM render, preventing white flashes during page navigation.
+  - Dual control UI: instant toggle button (`#themeToggleBtn`) on the top header navbar and segmented switcher (`Light` / `Dark`) in the user dropdown menu (`#userMenu`).
+  - Dual-layer persistence: immediate client-side application via `localStorage.getItem('worksync_theme')` coupled with asynchronous database sync (`UPDATE users SET theme = ? WHERE user_id = ? AND acc_no = ?`) via `POST api/user_management.php?action=set_theme`.
+  - Added full Dark Mode styling covering headers, sidebars, KPI blocks, data tables, frozen columns, form controls, modals, tabs, and sleek custom WebKit scrollbars.
+  - Added `theme` column to schema auto-migrations in `modules/db_connect.php` and `database_migration_v2.php`.
+- **WorkSync High-Resolution Favicon & Tab Branding Fix**:
+  - Replaced legacy default XAMPP icons with high-resolution WorkSync multi-size `.ico` (16x16, 24x24, 32x32, 48x48, 64x64) and PNG assets in `images/favicon.ico`, `favicon.ico`, `images/favicon.png`, and root web server favicon paths.
+  - Updated cache-busting version strings in `app_favicon()` to ensure immediate browser tab refresh.
 
 ### Fixed
 - **Sidebar Footer "Company In Use" Bottom Pinning (`assets/modules/sidebar.php`)**:

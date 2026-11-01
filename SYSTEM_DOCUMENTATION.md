@@ -124,6 +124,7 @@ Stores user authentication credentials, role permissions, and designated geofenc
 - `geo_lng` (DECIMAL(10, 7)): Workplace target longitude.
 - `geo_radius` (INT): Permitted radius in meters (default: `100`).
 - `geo_address` (VARCHAR(500)): Human-readable address of the workplace geofence.
+- `theme` (VARCHAR(50)): User appearance theme preference (`'light'` or `'dark'`).
 - `created_at` (TIMESTAMP): Record creation timestamp.
 
 #### 2. `attendance_shift`
@@ -317,6 +318,18 @@ Whenever `git pull` executes, the hook unlinks the lock file and runs `database_
 ### 5.8 Company & Multi-Branch Management (`pages/companies.php`)
 - Manage multi-tenant branch accounts and branch metadata.
 
+### 5.9 Theme Management (Dark Mode & Light Mode)
+- **Zero White-Flicker Architecture**:
+  - `app_favicon()` embeds an early execution script in `<head>` that reads `localStorage.getItem('worksync_theme')` (or system `prefers-color-scheme`) before HTML body paint, applying the `dark` class to `<html>` instantly without flicker.
+- **Enterprise Dark Stylesheet (`assets/css/theme-dark.css`)**:
+  - Full-spectrum dark theme styles encompassing navigation header, sidebar, cards, tables, sticky frozen employee columns, status badges, modals, tab switchers, and sleek customized WebKit scrollbars.
+- **Dual-Control UI**:
+  - Quick top navbar theme toggle button (`#themeToggleBtn`) with moon/sun icon indicator.
+  - Appearance segmented switcher (Light / Dark) embedded directly inside the user profile dropdown (`#userMenu`).
+- **Synchronized Persistence**:
+  - Client state stored in `localStorage.setItem('worksync_theme', theme)` for instantaneous zero-latency page transitions.
+  - Asynchronously synchronized to database (`UPDATE users SET theme = ? WHERE user_id = ? AND acc_no = ?`) via `POST api/user_management.php?action=set_theme`.
+
 ---
 
 ## 6. API Endpoints Reference
@@ -356,6 +369,7 @@ All endpoints return JSON responses in the standardized format:
 | `toggle_location` | `POST` | `id`, `state` (optional `0` or `1`) | Toggles geolocation requirement for a single user. |
 | `bulk_location` | `POST` | `mode` (`all` or `selected`), `track_location` (`0` or `1`), `user_ids` (JSON array or comma-separated) | Bulk stops or enables location checking for all or selected users. |
 | `location_logs` | `GET` | `user_id`, `from`, `to`, `q`, `with_location`, `page`, `limit`, `format` (`json` or `csv`) | Returns historical clock-in locations, computed distance to workplace, and geofence compliance. |
+| `set_theme` | `POST` | `theme` (`light` or `dark`) | Persists authenticated user's appearance mode preference into `users.theme`. |
 
 ### 3. Attendance Reports APIs
 - **`api/attendance_report_today.php`**: `GET` params: `date` (YYYY-MM-DD), `format` (`json` or `csv`). Returns daily attendance with punch times, worked hours, and GPS coordinates.

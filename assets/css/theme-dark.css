@@ -1,0 +1,438 @@
+/**
+ * WorkSync Enterprise Dark Mode Stylesheet
+ * Seamless, flicker-free dark theme support across the entire platform.
+ */
+
+/* Smooth theme transitions */
+html, body, aside, header, .card, .input, button, table, th, td {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+/* ==========================================================================
+   Root & Body Dark Mode
+   ========================================================================== */
+html.dark {
+    color-scheme: dark;
+}
+
+html.dark body {
+    background-color: #0b0f19 !important;
+    background-image: radial-gradient(at 0% 0%, rgba(30, 41, 59, 0.4) 0px, transparent 50%),
+                      radial-gradient(at 100% 100%, rgba(15, 23, 42, 0.4) 0px, transparent 50%) !important;
+    color: #e2e8f0 !important;
+}
+
+/* Base text overrides */
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700 {
+    color: #f8fafc !important;
+}
+
+html.dark .text-slate-600,
+html.dark .text-slate-500 {
+    color: #94a3b8 !important;
+}
+
+html.dark .text-slate-400 {
+    color: #64748b !important;
+}
+
+/* ==========================================================================
+   Global Header & Navbar
+   ========================================================================== */
+html.dark header {
+    background: rgba(15, 23, 42, 0.88) !important;
+    border-color: rgba(30, 41, 59, 0.9) !important;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4) !important;
+}
+
+html.dark header button,
+html.dark header .border-slate-200\/60 {
+    border-color: #334155 !important;
+    color: #94a3b8 !important;
+}
+
+html.dark header button:hover {
+    background-color: #1e293b !important;
+    color: #2dd4bf !important;
+}
+
+html.dark #toggleSidebar {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark #userMenu {
+    background: #0f172a !important;
+    border-color: #1e293b !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6) !important;
+}
+
+html.dark #userMenu .menu-item {
+    color: #cbd5e1 !important;
+}
+
+html.dark #userMenu .menu-item:hover {
+    background-color: #1e293b !important;
+    color: #2dd4bf !important;
+}
+
+html.dark #userMenu .border-t {
+    border-color: #1e293b !important;
+}
+
+/* ==========================================================================
+   Sidebar Navigation
+   ========================================================================== */
+html.dark aside#sidebar {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+}
+
+html.dark aside#sidebar .border-b,
+html.dark aside#sidebar .border-t {
+    border-color: #1e293b !important;
+}
+
+html.dark aside#sidebar .sidebar-text {
+    color: #cbd5e1 !important;
+}
+
+html.dark aside#sidebar .text-slate-800 {
+    color: #f8fafc !important;
+}
+
+html.dark aside#sidebar a:hover {
+    background-color: rgba(30, 41, 59, 0.7) !important;
+    color: #2dd4bf !important;
+}
+
+html.dark aside#sidebar a.bg-indigo-50 {
+    background-color: #1e293b !important;
+    color: #2dd4bf !important;
+    box-shadow: inset 4px 0 0 0 #0d9488 !important;
+}
+
+html.dark aside#sidebar a.bg-indigo-50 .sidebar-text,
+html.dark aside#sidebar a.bg-indigo-50 i {
+    color: #2dd4bf !important;
+}
+
+html.dark aside#sidebar .text-slate-400 {
+    color: #64748b !important;
+}
+
+html.dark aside#sidebar .bg-slate-50\/80 {
+    background-color: rgba(15, 23, 42, 0.7) !important;
+    border-color: #1e293b !important;
+}
+
+/* ==========================================================================
+   Cards, Panels & Containers
+   ========================================================================== */
+html.dark .card,
+html.dark .bg-white {
+    background-color: #111827 !important;
+    border-color: #1f2937 !important;
+}
+
+html.dark .card-header,
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/60 {
+    border-color: #1f2937 !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/80 {
+    background-color: #0f172a !important;
+}
+
+/* KPI Cards */
+html.dark .kpi {
+    background: #111827 !important;
+    border-color: #1f2937 !important;
+}
+
+/* ==========================================================================
+   Inputs, Controls & Selects
+   ========================================================================== */
+html.dark input,
+html.dark select,
+html.dark textarea,
+html.dark .input,
+html.dark .filter-input {
+    background-color: #0f172a !important;
+    border-color: #374151 !important;
+    color: #f8fafc !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: #64748b !important;
+}
+
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus,
+html.dark .input:focus {
+    border-color: #6366f1 !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25) !important;
+}
+
+/* Segmented Tabs */
+html.dark .tab-header {
+    background: #0f172a !important;
+    border-color: #1e293b !important;
+}
+
+html.dark .tab-btn {
+    color: #94a3b8 !important;
+}
+
+html.dark .tab-btn:hover {
+    color: #f8fafc !important;
+    background: #1e293b !important;
+}
+
+html.dark .tab-btn-active {
+    background: #1e293b !important;
+    color: #2dd4bf !important;
+    border-color: #334155 !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+}
+
+html.dark .tab-pill {
+    color: #94a3b8 !important;
+}
+
+html.dark .tab-pill:hover {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+}
+
+html.dark .tab-pill.active {
+    background: #1e293b !important;
+    color: #2dd4bf !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+}
+
+html.dark .preset-btn {
+    background: #0f172a !important;
+    border-color: #1f2937 !important;
+    color: #94a3b8 !important;
+}
+
+html.dark .preset-btn:hover {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+}
+
+html.dark .preset-btn.active {
+    background: #4f46e5 !important;
+    color: #ffffff !important;
+    border-color: #4f46e5 !important;
+}
+
+/* Buttons */
+html.dark .btn-light,
+html.dark .btn-outline,
+html.dark .action-btn {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+html.dark .btn-light:hover,
+html.dark .btn-outline:hover,
+html.dark .action-btn:hover {
+    background-color: #334155 !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   Data Tables
+   ========================================================================== */
+html.dark table thead th {
+    background-color: #0f172a !important;
+    color: #94a3b8 !important;
+    border-color: #1f2937 !important;
+}
+
+html.dark table tbody tr {
+    background-color: #111827 !important;
+    border-color: #1f2937 !important;
+    color: #cbd5e1 !important;
+}
+
+html.dark table tbody tr:hover {
+    background-color: rgba(30, 41, 59, 0.5) !important;
+}
+
+html.dark table td {
+    border-color: #1f2937 !important;
+}
+
+/* Sticky column on Dark Mode */
+html.dark .sticky-col {
+    background-color: #111827 !important;
+    border-color: #1f2937 !important;
+    box-shadow: 3px 0 6px -2px rgba(0, 0, 0, 0.4) !important;
+}
+
+html.dark th.sticky-col {
+    background-color: #0f172a !important;
+    border-color: #1f2937 !important;
+}
+
+/* Badges on Dark Mode */
+html.dark .badge-soft {
+    background: #1e293b !important;
+    color: #818cf8 !important;
+}
+
+html.dark .badge-vacation {
+    background: rgba(3, 105, 161, 0.2) !important;
+    color: #38bdf8 !important;
+    border-color: rgba(56, 189, 248, 0.3) !important;
+}
+
+html.dark .badge-sick {
+    background: rgba(185, 28, 28, 0.2) !important;
+    color: #f87171 !important;
+    border-color: rgba(248, 113, 113, 0.3) !important;
+}
+
+html.dark .status-pending {
+    background: rgba(133, 77, 14, 0.25) !important;
+    color: #fde047 !important;
+    border-color: rgba(234, 179, 8, 0.3) !important;
+}
+
+html.dark .status-approved {
+    background: rgba(22, 101, 52, 0.25) !important;
+    color: #4ade80 !important;
+    border-color: rgba(74, 222, 128, 0.3) !important;
+}
+
+html.dark .status-rejected {
+    background: rgba(153, 27, 27, 0.25) !important;
+    color: #f87171 !important;
+    border-color: rgba(248, 113, 113, 0.3) !important;
+}
+
+/* ==========================================================================
+   Modals & Dialogs
+   ========================================================================== */
+html.dark .modal-panel {
+    background-color: #111827 !important;
+    border-color: #1f2937 !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+html.dark .modal-head,
+html.dark #modalPanel .border-b {
+    background-color: #0f172a !important;
+    border-color: #1f2937 !important;
+}
+
+html.dark .modal-body,
+html.dark #modalPanel form {
+    background-color: #111827 !important;
+}
+
+html.dark #modalPanel .border-t {
+    border-color: #1f2937 !important;
+}
+
+/* ==========================================================================
+   Sleek Modern Scrollbars
+   ========================================================================== */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+    background: #334155;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+}
+
+/* ==========================================================================
+   User Management & Special Component Overrides
+   ========================================================================== */
+html.dark #geoGlobalStats {
+    background-color: rgba(99, 102, 241, 0.15) !important;
+    border-color: rgba(99, 102, 241, 0.3) !important;
+    color: #a5b4fc !important;
+}
+
+html.dark #selectedBulkBar {
+    background-color: rgba(30, 41, 59, 0.9) !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark #stopAllGeoBtn {
+    background-color: rgba(225, 29, 72, 0.15) !important;
+    border-color: rgba(225, 29, 72, 0.3) !important;
+    color: #fda4af !important;
+}
+
+html.dark #stopAllGeoBtn:hover {
+    background-color: rgba(225, 29, 72, 0.25) !important;
+}
+
+html.dark #enableAllGeoBtn {
+    background-color: rgba(99, 102, 241, 0.15) !important;
+    border-color: rgba(99, 102, 241, 0.3) !important;
+    color: #a5b4fc !important;
+}
+
+html.dark #enableAllGeoBtn:hover {
+    background-color: rgba(99, 102, 241, 0.25) !important;
+}
+
+html.dark #viewLocationLogsBtn {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+html.dark #viewLocationLogsBtn:hover {
+    background-color: #334155 !important;
+    color: #ffffff !important;
+}
+
+html.dark .pagination-btn {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+html.dark .pagination-btn:hover:not(:disabled) {
+    background-color: #334155 !important;
+    color: #ffffff !important;
+}
+

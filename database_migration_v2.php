@@ -104,6 +104,7 @@ try {
             'geo_lng'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
             'geo_radius'     => 'INT NOT NULL DEFAULT 100',
             'geo_address'    => 'VARCHAR(500) NULL DEFAULT NULL',
+            'theme'          => "VARCHAR(50) NOT NULL DEFAULT 'light'",
         ],
         'attendance_shift' => [
             'time_in_lat'      => 'DECIMAL(10, 7) NULL DEFAULT NULL',

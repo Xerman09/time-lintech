@@ -963,6 +963,35 @@ try {
             break;
         }
 
+        // --------- Save User Theme Preference (Dark / Light) ---------
+        case 'set_theme': {
+            $newTheme = trim((string)($_POST['theme'] ?? 'light'));
+            if (!in_array($newTheme, ['light', 'dark'], true)) {
+                $newTheme = 'light';
+            }
+
+            // Ensure theme column exists on users table
+            try {
+                $colCheck = $conn->query("SHOW COLUMNS FROM `users` LIKE 'theme'");
+                if ($colCheck && $colCheck->num_rows === 0) {
+                    $conn->query("ALTER TABLE `users` ADD COLUMN `theme` VARCHAR(50) NOT NULL DEFAULT 'light'");
+                }
+            } catch (\Throwable $ignored) {}
+
+            $curUserId = (string)($_SESSION['id'] ?? ($_SESSION['user_id_crm'] ?? '0'));
+            if ($curUserId !== '' && $curUserId !== '0') {
+                $upd = $conn->prepare("UPDATE `users` SET `theme` = ? WHERE `user_id` = ? AND `acc_no` = ?");
+                $upd->bind_param('ssi', $newTheme, $curUserId, $branchId);
+                $upd->execute();
+                $upd->close();
+            }
+
+            $_SESSION['theme'] = $newTheme;
+            $res['success'] = true;
+            $res['data'] = ['theme' => $newTheme];
+            break;
+        }
+
         default:
             throw new Exception('Unknown action.');
     }

@@ -133,13 +133,14 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
             }
         }
 
-        // 3. Ensure Geolocation Area columns on `users`
+        // 3. Ensure Geolocation Area and Theme columns on `users`
         $userColumns = [
             'track_location' => 'TINYINT(1) NOT NULL DEFAULT 0',
             'geo_lat'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
             'geo_lng'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
             'geo_radius'     => 'INT NOT NULL DEFAULT 100',
             'geo_address'    => 'VARCHAR(500) NULL DEFAULT NULL',
+            'theme'          => "VARCHAR(50) NOT NULL DEFAULT 'light'",
         ];
         foreach ($userColumns as $col => $def) {
             try {

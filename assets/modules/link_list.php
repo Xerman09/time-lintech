@@ -128,8 +128,25 @@ if (!function_exists('app_favicon')) {
     {
         global $parent;
         $p = $parent_dir ?? $parent ?? './';
-        $v = '20261101_v3';
+        $v = '20261102_v4';
         ?>
+    <!-- Early WorkSync Theme Initializer: Zero White Flicker -->
+    <script>
+      (function() {
+        try {
+          var saved = localStorage.getItem('worksync_theme');
+          if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <!-- WorkSync Dark / Light Theme Mode Stylesheet -->
+    <link rel="stylesheet" href="<?= $p ?>assets/css/theme-dark.css?v=<?= $v ?>">
     <!-- WorkSync Official Brand Favicon & Icons -->
     <link rel="icon" type="image/png" sizes="512x512" href="<?= $p ?>images/logo.png?v=<?= $v ?>">
     <link rel="icon" type="image/png" sizes="64x64" href="<?= $p ?>images/favicon.png?v=<?= $v ?>">
