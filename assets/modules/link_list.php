@@ -60,10 +60,8 @@
     <link href="<?= $parent ?>assets/css/bootstyle.css?key=<?= time(); ?>" type="text/css" rel="stylesheet" />
     <link href="<?= $parent ?>assets/css/media_query.css?key=<?= time(); ?>" type="text/css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
-    <!-- ICON -->
-    <link rel="icon" type="image/x-icon" href="<?=$parent?>images/favicon.ico?v=<?= time(); ?>">
-    <link rel="icon" type="image/png" sizes="64x64" href="<?=$parent?>images/favicon.png?v=<?= time(); ?>">
-    <link rel="apple-touch-icon" href="<?=$parent?>images/apple-touch-icon.png?v=<?= time(); ?>">
+    <!-- WorkSync Official Brand Favicon & Icons -->
+    <?php app_favicon(); ?>
 
 
 <?php } 
@@ -124,4 +122,20 @@ function themecolor()
     }
     echo $root;
     //
+}
+if (!function_exists('app_favicon')) {
+    function app_favicon($parent_dir = null)
+    {
+        global $parent;
+        $p = $parent_dir ?? $parent ?? './';
+        $v = '20261101_v3';
+        ?>
+    <!-- WorkSync Official Brand Favicon & Icons -->
+    <link rel="icon" type="image/png" sizes="512x512" href="<?= $p ?>images/logo.png?v=<?= $v ?>">
+    <link rel="icon" type="image/png" sizes="64x64" href="<?= $p ?>images/favicon.png?v=<?= $v ?>">
+    <link rel="icon" type="image/x-icon" href="<?= $p ?>images/favicon.ico?v=<?= $v ?>">
+    <link rel="shortcut icon" type="image/x-icon" href="<?= $p ?>images/favicon.ico?v=<?= $v ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= $p ?>images/apple-touch-icon.png?v=<?= $v ?>">
+        <?php
+    }
 }

@@ -1,3 +1,4 @@
+<?php include_once 'assets/modules/link_list.php'; ?>
 <?php
 // demo data — replace with your DB rows
 $rows = [
@@ -15,6 +16,7 @@ $rows = [
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Transactions — TailAdmin style</title>
+    <?php app_favicon(); ?>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
 

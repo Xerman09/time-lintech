@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Pinned the "Company In Use" status card firmly to the bottom edge using `mt-auto shrink-0`, eliminating unwanted white gaps below the badge when menu sections are short.
 
 ### Added
+- **Global Favicon & Browser Tab Branding (`app_favicon`)**:
+  - Implemented `app_favicon()` in `assets/modules/link_list.php` outputting high-resolution WorkSync brand favicons (`logo.png` 512×512, `favicon.png` 64×64, `favicon.ico`, and `apple-touch-icon.png`).
+  - Integrated `app_favicon()` across all internal and public portal pages (`pages/shifts.php`, `pages/companies.php`, `pages/users.php`, `signin.php`, `register_company.php`, etc.), resolving browser tabs showing the default fallback orange XAMPP favicon.
+  - Placed root-level `favicon.ico` and `favicon.png` at the repository root and updated the XAMPP web root `C:\xampp\htdocs\favicon.ico`.
 - **Landing Page (.env Environment Parsing & UI Polish)**:
   - Fixed `.env` parsing issue where comment lines (`# ===`) caused standard INI parsers to fail, preventing `COMPANY_NAME` from overriding database session values.
   - Implemented `load_system_env()` in `modules/function.php` to parse `.env` safely line-by-line across all server environments.

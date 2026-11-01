@@ -400,6 +400,8 @@ All official brand assets are rendered in transparent high-resolution PNGs and m
 | `images/apple-touch-icon.png` | 180 × 180 | PNG (RGBA) | iOS home screen bookmark icon (`link_list.php`) |
 | `images/favicon.ico` | 16, 32, 48, 64 | ICO | Multi-resolution browser tab icon |
 | `images/favicon.png` | 64 × 64 | PNG (RGBA) | High-DPI browser favicon (`link_list.php`) |
+| `favicon.ico` | 16, 32, 48, 64 | ICO | Root fallback favicon for direct browser root queries |
+| `favicon.png` | 64 × 64 | PNG (RGBA) | Root fallback high-DPI favicon |
 
 ### 9.4 Dynamic Company Deployment & Partnership Co-Branding (`.env`)
 
@@ -429,3 +431,5 @@ To ensure reliable environment variable loading across all web server environmen
    - **Pinned Footer (`mt-auto`):** Locked directly to the bottom viewport edge with `mt-auto shrink-0 border-t`, displaying the active "Company In Use" status badge and company link without unwanted whitespace.
 3. **Top Header Navbar (`assets/modules/nav_bar.php`)**:
    - Kept clean, uncluttered, and focused exclusively on essential utility controls (sidebar toggle, theme toggle, notifications, and authenticated user profile menu).
+4. **Browser Tab Favicon & Brand Icons (`assets/modules/link_list.php` -> `app_favicon()`)**:
+   - High-resolution WorkSync circular emblem (`logo.png`, `favicon.png`, `favicon.ico`) injected into `<head>` across all portal views (`shifts.php`, `companies.php`, `users.php`, etc.), completely replacing the default orange XAMPP localhost tab icon.

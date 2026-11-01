@@ -22,6 +22,7 @@ $hashed_swo = password_hash('admin@dm3syste.com_swo_posting', PASSWORD_DEFAULT);
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>TailAdmin — Scrollable Sidebar</title>
+    <?php app_favicon(); ?>
 
   <!-- TailwindCSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>

@@ -1,3 +1,4 @@
+<?php include_once 'assets/modules/link_list.php'; ?>
 <?php
 session_start();
 $error = '';
@@ -27,6 +28,7 @@ if (isset($_SESSION['register_company_success'])) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <title>Register Company - usintellix</title>
+    <?php app_favicon(); ?>
   <style>
     body { font-family: 'Outfit', sans-serif; }
     
