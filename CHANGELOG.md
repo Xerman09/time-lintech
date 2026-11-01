@@ -15,6 +15,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Pinned the "Company In Use" status card firmly to the bottom edge using `mt-auto shrink-0`, eliminating unwanted white gaps below the badge when menu sections are short.
 
 ### Added
+- **Leave Approvals & Management Suite (`pages/leave_approvals.php`)**:
+  - Built dedicated administrative Leave Approvals dashboard for managers and superadmins to review, approve, or reject employee leave applications.
+  - Integrated KPI summary metric cards (`Pending Approvals`, `Approved Requests`, `Rejected Requests`, `Total Applications`, and approved days total).
+  - Added segmented status filter tabs (`Pending Approval` with alert counter badge, `All Requests`, `Approved`, `Rejected`), department dropdown, leave type filter, date range, and real-time search.
+  - Implemented interactive review modal (`z-[100]`) allowing managers to record optional remarks and decision notes with instant SweetAlert confirmation.
+- **Comprehensive Leave Report (`pages/leave_report.php`)**:
+  - Built enterprise analytics Leave Report view with quick date presets (`This Month`, `Last Month`, `This Quarter`, `This Year`, `All Time`), department filter, leave type filter, and status filter.
+  - Added single-click **Export to CSV** supporting UTF-8 BOM for Microsoft Excel compatibility.
+  - Added print-ready styles (`@media print`) generating clean printable reports with metadata headers.
+- **Enhanced Leave Requests Portal (`pages/leave_requests.php`)**:
+  - Modernized employee leave submission UI with Google Font Outfit, personal KPI summary cards, and clean request modal with dynamic duration calculation preview.
+  - Added administrator notice banner linking directly to Leave Approvals and Leave Report dashboards.
+- **Live Pending Leaves Badge in Global Sidebar (`assets/modules/sidebar.php`)**:
+  - Added real-time count badge to the `Leave Approvals` sidebar link displaying pending requests awaiting review.
+  - Added dedicated navigation links for `Leave Approvals` (`pages/leave_approvals.php`) and `Leave Report` (`pages/leave_report.php`) under Human Resources.
+- **Leave Requests API & Database Migration (`api/leave_requests.php`, `modules/db_connect.php`, `database_migration_v2.php`)**:
+  - Registered `leave_requests` table and `manager_remarks` column in both `database_migration_v2.php` and auto-migration engine in `modules/db_connect.php`.
+  - Added `stats` and `export_csv` actions, multi-parameter filtering, and manager remarks tracking to `api/leave_requests.php`.
 - **User Modal & Workforce Form UI Redesign (pages/users.php)**:
   - Overhauled #userModal dialog into a modern SaaS modal with an icon squircle header, descriptive subtitle, and circular hover close button.
   - Replaced the legacy underline tab bar with a sleek segmented pill tab control (	ab-header, 	ab-btn, 	ab-btn-active) for seamless switching between User Information, Schedule, and Geolocation Area.

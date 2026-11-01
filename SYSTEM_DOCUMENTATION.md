@@ -172,6 +172,21 @@ Branch-wide policies for grace periods and attendance thresholds.
 - `grace_before_late_min` (INT): Grace period in minutes before counting tardiness (default: `5`).
 - `late_absent_threshold_min` (INT): Minutes tardy before converting to absent (default: `240` / 4 hours).
 
+#### 7. `leave_requests`
+Stores employee leave submissions, approvals, durations, and managerial remarks.
+- `id` (INT, PK, AUTO_INCREMENT): Unique request record identifier.
+- `acc_no` (INT): Multi-tenant company/branch code.
+- `user_id` (VARCHAR(20), FK): Reference to `users.user_id`.
+- `leave_type` (VARCHAR(50)): Category (`Vacation`, `Sick`, `Unpaid`, `Emergency`, `Other`).
+- `start_date` (DATE): First day of scheduled leave.
+- `end_date` (DATE): Concluding day of leave.
+- `reason` (TEXT): Employee justification and details.
+- `status` (VARCHAR(50)): Approval workflow state (`pending`, `approved`, `rejected`).
+- `manager_id` (VARCHAR(20), NULL): User ID of the reviewing supervisor or administrator.
+- `manager_remarks` (TEXT, NULL): Optional managerial comments or decision notes.
+- `created_at` (DATETIME): Request submission timestamp.
+- `updated_at` (DATETIME): Timestamp of last status change or modification.
+
 ---
 
 ## 4. Automatic Migration Engine & Git Hooks
@@ -267,9 +282,23 @@ Whenever `git pull` executes, the hook unlinks the lock file and runs `database_
   - `overtime_allowed`: Enables overtime requests.
   - `overtime_start_time` / `overtime_end_time` & `max_overtime_hours`.
 
-### 5.7 Leave Request Management (`pages/leave_requests.php`)
-- Employees can submit leave requests with leave types (Vacation, Sick, Emergency) and date spans.
-- Administrators review, approve, or deny requests with automatic status updates.
+### 5.7 Leave Requests, Approvals & Reporting Suite
+- **Employee Leave Portal (`pages/leave_requests.php`)**:
+  - Personal leave dashboard with KPI counters (`Pending Requests`, `Approved Leaves`, `Days Granted`, `Total Submissions`).
+  - Interactive "Request Leave" modal (`z-[100]`) with instant duration calculator and reason input.
+  - Transparent status history with review timestamps and managerial comments.
+- **Leave Approvals & Management (`pages/leave_approvals.php`)**:
+  - Dedicated administrative dashboard for company-wide leave approvals and review workflows.
+  - KPI summary metric cards (`Pending Approvals`, `Approved Requests`, `Rejected Requests`, `Total Applications`).
+  - Segmented status tabs (`Pending Approval` with alert counter badge, `All Requests`, `Approved`, `Rejected`).
+  - Multi-parameter filtering: Department, Leave Type, Date Range (`From` / `To`), and real-time employee search.
+  - Quick action controls: Approve / Reject with custom manager remarks modal (`z-[100]`) and decision revision support.
+  - Dynamic pending badge counter rendered on the sidebar for immediate manager awareness.
+- **Leave Report & Compliance Audit (`pages/leave_report.php`)**:
+  - Comprehensive analytical reporting with quick presets (`This Month`, `Last Month`, `This Quarter`, `This Year`, `All Time`).
+  - Department and leave category aggregations.
+  - Single-click **Export to CSV** with UTF-8 BOM encoding for Excel compatibility.
+  - Clean `@media print` layout formatting for physical reports and executive auditing.
 
 ### 5.8 Company & Multi-Branch Management (`pages/companies.php`)
 - Manage multi-tenant branch accounts and branch metadata.
@@ -293,6 +322,16 @@ All endpoints return JSON responses in the standardized format:
 | `status` | `GET` | `tz` (optional timezone) | Returns current day punch status, active shift, and user geofence settings. |
 | `history` | `GET` | `limit` (default: 14), `tz` | Returns historical shifts for the logged-in user including GPS coordinates. |
 | `punch` | `POST` | `type` (`time_in`, `break_in`, `break_out`, `time_out`), `latitude`, `longitude`, `accuracy`, `address` | Executes shift punch. Enforces geofence check during `time_in`. |
+
+### 1. Leave Requests & Approvals API — `api/leave_requests.php`
+- **Authentication**: Requires authenticated session.
+- **Scoping**: All queries strictly constrained by `acc_no = ?` (multi-tenant branch isolation).
+- **Actions**:
+  - `action=create` (POST): Submits new leave request with `leave_type`, `start_date`, `end_date`, `reason`.
+  - `action=list` (GET): Retrieves leave entries. Supports `view_all=1` (for admin/superadmin), `status`, `department_id`, `leave_type`, `date_from`, `date_to`, `search`. Returns enriched employee name, username, department, manager name, and duration days.
+  - `action=stats` (GET): Calculates KPI summary metrics (`pending`, `approved`, `rejected`, `total`, `total_approved_days`).
+  - `action=update_status` (POST): Admin-only status change (`new_status` = `approved` or `rejected`) with optional `manager_remarks`.
+  - `action=export_csv` (GET): Generates structured downloadable CSV audit file.
 
 ### 2. User Management API — `api/user_management.php`
 | Action | Method | Parameters | Description |

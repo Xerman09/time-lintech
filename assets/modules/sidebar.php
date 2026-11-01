@@ -154,18 +154,38 @@ if (!function_exists('sidebar')):
 
     $b = new SidebarBuilder();
 
+    $pendingLeaveBadge = '';
+    if (in_array($sessionRole, ['admin', 'superadmin'], true) && !empty($_SESSION['acc_no'])) {
+      try {
+        if (!function_exists('getDatabaseConnection')) {
+          require_once __DIR__ . '/../../modules/db_connect.php';
+        }
+        $sidebarDb = getDatabaseConnection();
+        $pendingStmt = $sidebarDb->prepare("SELECT COUNT(*) AS c FROM leave_requests WHERE acc_no = ? AND status = 'pending'");
+        $pendingStmt->bind_param('i', $_SESSION['acc_no']);
+        $pendingStmt->execute();
+        $pendingCount = (int)($pendingStmt->get_result()->fetch_assoc()['c'] ?? 0);
+        $pendingStmt->close();
+        if ($pendingCount > 0) {
+          $pendingLeaveBadge = (string)$pendingCount;
+        }
+      } catch (\Throwable $e) {}
+    }
+
     // Default menu (no roles set => visible to all)
     if ($builderFn === null) {
-      $builderFn = function (SidebarBuilder $b, string $DIR) {
+      $builderFn = function (SidebarBuilder $b, string $DIR) use ($pendingLeaveBadge) {
         // HUMAN RESOURCES
         $b->section('HUMAN RESOURCES')
           ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
           ->link('user', 'User Management', 'fa-solid fa-users', 'pages/users.php', '', ['superadmin', 'admin'])
           ->link('department', 'Department Management', 'fa-solid fa-building-user', 'pages/departments.php', '', ['superadmin', 'admin'])
           ->link('leave_requests', 'Leave Requests', 'fa-solid fa-calendar-check', 'pages/leave_requests.php')
+          ->link('leave_approvals', 'Leave Approvals', 'fa-solid fa-clipboard-check', 'pages/leave_approvals.php', $pendingLeaveBadge, ['superadmin', 'admin'])
           ->link('report_days', 'Attendance Report', 'fa-solid fa-chart-column', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
           ->link('report_record', 'Employee Record Report', 'fa-solid fa-clipboard-user', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
-          ->link('report_today', "Today's Report", 'fa-solid fa-calendar-day', 'pages/attendance_report_today.php', '', ['superadmin', 'admin']);
+          ->link('report_today', "Today's Report", 'fa-solid fa-calendar-day', 'pages/attendance_report_today.php', '', ['superadmin', 'admin'])
+          ->link('report_leave', 'Leave Report', 'fa-solid fa-file-lines', 'pages/leave_report.php', '', ['superadmin', 'admin']);
 
         // ADMINISTRATION
         $b->section('ADMINISTRATION')
@@ -227,6 +247,9 @@ if (!function_exists('sidebar')):
       if ($k === 'report_days' && in_array($a, ['report_days', 'attendance.report_days'])) return true;
       if ($k === 'report_record' && in_array($a, ['report_record', 'attendance.report_record'])) return true;
       if ($k === 'report_today' && in_array($a, ['report_today', 'attendance.report_today'])) return true;
+      if ($k === 'leave_requests' && in_array($a, ['leave_requests', 'leave'])) return true;
+      if ($k === 'leave_approvals' && in_array($a, ['leave_approvals', 'leave_approval', 'approvals'])) return true;
+      if ($k === 'report_leave' && in_array($a, ['report_leave', 'leave_report'])) return true;
       return false;
     };
     $startsWith  = fn(string $prefix) => stripos($activePage, $prefix) === 0;

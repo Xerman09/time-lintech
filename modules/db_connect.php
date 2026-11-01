@@ -88,6 +88,23 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 `user_id` INT NOT NULL,
                 `status` ENUM('Claimed', 'Assigned') DEFAULT 'Claimed',
                 `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )",
+            "CREATE TABLE IF NOT EXISTS `leave_requests` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `acc_no` INT NOT NULL,
+                `user_id` VARCHAR(20) NOT NULL,
+                `leave_type` VARCHAR(50) NOT NULL,
+                `start_date` DATE NOT NULL,
+                `end_date` DATE NOT NULL,
+                `reason` TEXT NOT NULL,
+                `status` VARCHAR(50) DEFAULT 'pending',
+                `manager_id` VARCHAR(20) NULL,
+                `manager_remarks` TEXT NULL,
+                `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                KEY `idx_acc_no` (`acc_no`),
+                KEY `idx_user_id` (`user_id`),
+                KEY `idx_status` (`status`)
             )"
         ];
 
@@ -153,6 +170,25 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                     $conn->query("ALTER TABLE `attendance_shift` ADD COLUMN `{$col}` {$def}");
                 }
                 $verify = $conn->query("SHOW COLUMNS FROM `attendance_shift` LIKE '{$col}'");
+                if (!$verify || $verify->num_rows === 0) {
+                    $allVerified = false;
+                }
+            } catch (\Throwable $e) {
+                $allVerified = false;
+            }
+        }
+
+        // 5. Ensure manager_remarks on `leave_requests`
+        $leaveColumns = [
+            'manager_remarks' => 'TEXT NULL DEFAULT NULL',
+        ];
+        foreach ($leaveColumns as $col => $def) {
+            try {
+                $check = $conn->query("SHOW COLUMNS FROM `leave_requests` LIKE '{$col}'");
+                if ($check && $check->num_rows === 0) {
+                    $conn->query("ALTER TABLE `leave_requests` ADD COLUMN `{$col}` {$def}");
+                }
+                $verify = $conn->query("SHOW COLUMNS FROM `leave_requests` LIKE '{$col}'");
                 if (!$verify || $verify->num_rows === 0) {
                     $allVerified = false;
                 }

@@ -1,7 +1,7 @@
 <?php
 $parent = '../';
-require_once $parent . '/modules/auth.php';
-include $parent . '/modules/function.php';
+require_once $parent . 'modules/auth.php';
+include_once $parent . 'modules/function.php';
 include_once $parent . 'assets/modules/nav_bar.php';
 include_once $parent . 'assets/modules/sidebar.php';
 include_once $parent . 'assets/modules/link_list.php';
@@ -9,7 +9,7 @@ include_once $parent . 'assets/modules/script_list.php';
 require_login();
 
 $role = $_SESSION['role'] ?? 'employee';
-$isAdmin = in_array($role, ['admin', 'superadmin']);
+$isAdmin = in_array($role, ['admin', 'superadmin'], true);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -17,189 +17,277 @@ $isAdmin = in_array($role, ['admin', 'superadmin']);
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Leave Requests</title>
+    <title>Leave Requests · WorkSync</title>
     <?php app_favicon(); ?>
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
     <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+        }
+
         .main-body {
             max-height: calc(100vh - 4rem);
             overflow-y: auto;
         }
 
         .card {
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 14px;
-        }
-
-        .card-header {
-            padding: 18px 20px;
-            border-bottom: 1px solid #eef0f3;
-            font-weight: 600;
-        }
-
-        .card-body {
-            padding: 18px 20px;
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
         }
 
         .input {
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            padding: 10px 12px;
-            width: 100%;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.625rem;
+            padding: 0.5rem 0.75rem;
+            transition: all 0.2s;
         }
 
         .input:focus {
             outline: none;
-            border-color: #4f46e5;
-            box-shadow: 0 0 0 1px rgba(79, 70, 229, .15);
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
         }
 
-        .btn {
-            border-radius: 12px;
-            padding: 10px 16px;
-            font-weight: 600;
+        .badge-type {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.25rem 0.625rem;
+            border-radius: 9999px;
             display: inline-flex;
             align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            cursor: pointer;
+            gap: 0.25rem;
         }
 
-        .btn-primary { background: #4f46e5; color: #fff; }
-        .btn-primary:hover { background: #4338ca; }
-        .btn-light { background: #f3f4f6; color: #111827; }
-        .btn-light:hover { background: #e5e7eb; }
-        
-        .table th {
-            font-weight: 600;
-            color: #334155;
-            background: #f8fafc;
-            padding: 12px 14px;
-            border-bottom: 1px solid #eef0f3;
-            text-align: left;
+        .badge-vacation { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .badge-sick { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+        .badge-unpaid { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+        .badge-emergency { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+        .badge-other { background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+
+        .status-pill {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.25rem 0.625rem;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
         }
 
-        .table td {
-            padding: 12px 14px;
-            border-bottom: 1px solid #eef0f3;
-        }
-
-        .pill {
-            border-radius: 999px;
-            padding: 4px 10px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        
-        .badge-pending { background: #fef08a; color: #854d0e; }
-        .badge-approved { background: #dcfce7; color: #166534; }
-        .badge-rejected { background: #fee2e2; color: #991b1b; }
+        .status-pending { background: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }
+        .status-approved { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .status-rejected { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
     </style>
 </head>
 
-<body class="bg-slate-50 text-slate-800">
+<body class="bg-slate-50/70 text-slate-800 antialiased">
     <div class="min-h-screen w-full flex">
         <?php sidebar('leave_requests'); ?>
         <div class="flex-1 flex flex-col min-w-0">
             <?php navbar(); ?>
 
             <main class="flex-1 main-body">
-                <div class="mx-auto max-w-7xl px-4 py-6">
-                    <div class="flex items-center justify-between mb-6">
-                        <h1 class="text-2xl font-semibold">Leave Requests</h1>
-                        <button onclick="document.getElementById('newLeaveModal').classList.remove('hidden')" class="btn btn-primary shadow-sm">
-                            <i class="fa fa-plus mr-2"></i> Request Leave
-                        </button>
+                <div class="mx-auto max-w-7xl px-4 md:px-8 py-6 space-y-6">
+
+                    <!-- Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center text-xl shadow-xs shrink-0">
+                                <i class="fa-solid fa-calendar-check"></i>
+                            </div>
+                            <div>
+                                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Leave Requests</h1>
+                                <p class="text-xs md:text-sm text-slate-500">
+                                    Submit leave applications and monitor approval statuses.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Top Actions -->
+                        <div class="flex items-center gap-2">
+                            <?php if ($isAdmin): ?>
+                            <a href="leave_approvals.php" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-xs inline-flex items-center gap-2 transition-all">
+                                <i class="fa-solid fa-clipboard-check text-indigo-600"></i> Go to Approvals
+                            </a>
+                            <?php endif; ?>
+                            <button type="button" onclick="openNewLeaveModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm inline-flex items-center gap-2 transition-all">
+                                <i class="fa fa-plus"></i> Request Leave
+                            </button>
+                        </div>
                     </div>
 
-                    <section class="card">
-                        <div class="card-header flex justify-between items-center">
-                            <span>Your Leave History</span>
-                            <?php if ($isAdmin): ?>
-                            <div class="flex items-center gap-2">
-                                <label class="text-sm text-slate-600 font-normal cursor-pointer flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors">
-                                    <input type="checkbox" id="viewAllCheck" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4" onchange="loadLeaves()">
-                                    View All Employee Requests
-                                </label>
+                    <?php if ($isAdmin): ?>
+                    <!-- Admin Shortcut Banner -->
+                    <div class="p-4 rounded-xl bg-gradient-to-r from-indigo-50 via-purple-50 to-indigo-50 border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm shadow-sm shrink-0">
+                                <i class="fa-solid fa-shield-halved"></i>
                             </div>
-                            <?php endif; ?>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800">Administrator Tools: Leave Approvals &amp; Reporting</h4>
+                                <p class="text-[11px] text-slate-500">Need to approve team leaves or export payroll leave reports? Use the dedicated management dashboards.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a href="leave_approvals.php" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 hover:bg-indigo-50 border border-indigo-200 shadow-2xs inline-flex items-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-clipboard-check"></i> Leave Approvals
+                            </a>
+                            <a href="leave_report.php" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 shadow-2xs inline-flex items-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-file-lines"></i> Leave Report
+                            </a>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <!-- Personal Leave KPI Stats -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="card p-4 bg-white border-l-4 border-l-amber-500">
+                            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Pending Requests</p>
+                            <h3 id="statMyPending" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                            <p class="text-[11px] text-amber-600 font-semibold mt-1">Under review</p>
+                        </div>
+                        <div class="card p-4 bg-white border-l-4 border-l-emerald-500">
+                            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Approved Leaves</p>
+                            <h3 id="statMyApproved" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                            <p class="text-[11px] text-emerald-600 font-semibold mt-1"><span id="statMyDays">0</span> days granted</p>
+                        </div>
+                        <div class="card p-4 bg-white border-l-4 border-l-rose-500">
+                            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Rejected Leaves</p>
+                            <h3 id="statMyRejected" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                            <p class="text-[11px] text-slate-400 mt-1">Declined applications</p>
+                        </div>
+                        <div class="card p-4 bg-white border-l-4 border-l-indigo-500">
+                            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Submissions</p>
+                            <h3 id="statMyTotal" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                            <p class="text-[11px] text-slate-400 mt-1">All time records</p>
+                        </div>
+                    </div>
+
+                    <!-- Leave Table -->
+                    <div class="card overflow-hidden bg-white">
+                        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-sm font-bold text-slate-800">Your Leave Applications</h2>
+                                <span id="recordCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">0 records</span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <select id="statusFilter" class="input py-1 text-xs bg-slate-50/50" onchange="loadLeaves()">
+                                    <option value="all">All Statuses</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                                <button type="button" onclick="loadLeaves()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors">
+                                    <i class="fa fa-rotate"></i> Refresh
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="card-body">
-                            <div class="overflow-x-auto">
-                                <table class="table w-full">
-                                    <thead>
-                                        <tr>
-                                            <th>Employee</th>
-                                            <th>Leave Type</th>
-                                            <th>Start Date</th>
-                                            <th>End Date</th>
-                                            <th>Reason</th>
-                                            <th>Requested On</th>
-                                            <th>Status</th>
-                                            <?php if ($isAdmin): ?>
-                                            <th class="w-24 text-center" id="actionHeader" style="display: none;">Actions</th>
-                                            <?php endif; ?>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="leavesTbody">
-                                        <tr>
-                                            <td colspan="8" class="text-center text-slate-500 py-8">Loading…</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50/75 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                        <th class="py-3 px-4">Leave Type</th>
+                                        <th class="py-3 px-4">Duration &amp; Dates</th>
+                                        <th class="py-3 px-4">Reason</th>
+                                        <th class="py-3 px-4">Status</th>
+                                        <th class="py-3 px-4">Manager Remarks</th>
+                                        <th class="py-3 px-4">Requested On</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="leavesTbody" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr>
+                                        <td colspan="6" class="text-center py-12 text-slate-400">
+                                            <i class="fa fa-spinner fa-spin text-xl mb-2 block text-indigo-500"></i>
+                                            Loading leave history...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
-                    </section>
+                    </div>
+
                 </div>
             </main>
         </div>
     </div>
 
     <!-- New Leave Modal -->
-    <div id="newLeaveModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
-        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg m-4">
-            <form id="leaveForm" onsubmit="submitLeave(event)">
-                <div class="flex items-center justify-between p-5 border-b border-slate-100">
-                    <h3 class="text-xl font-semibold text-slate-800">Request Leave</h3>
-                    <button type="button" class="text-slate-400 hover:text-slate-600" onclick="document.getElementById('newLeaveModal').classList.add('hidden')">
-                        <i class="fa fa-times text-xl"></i>
+    <div id="newLeaveModal" class="hidden fixed inset-0 z-[100]">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" onclick="closeNewLeaveModal()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all">
+                <!-- Modal Header -->
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center text-base shadow-xs shrink-0">
+                            <i class="fa-solid fa-calendar-plus"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">Request Leave</h3>
+                            <p class="text-xs text-slate-400">Submit a new leave application for managerial review.</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeNewLeaveModal()" class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors">
+                        <i class="fa fa-times text-sm"></i>
                     </button>
                 </div>
-                <div class="p-6 space-y-4">
+
+                <form id="leaveForm" onsubmit="submitLeave(event)" class="p-6 space-y-4 text-xs">
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Leave Type</label>
-                        <select name="leave_type" required class="input bg-white">
-                            <option value="">Select Type</option>
-                            <option value="Vacation">Vacation</option>
+                        <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Leave Type *</label>
+                        <select name="leave_type" required class="input w-full py-2 text-xs bg-slate-50/50 hover:bg-white focus:bg-white font-medium">
+                            <option value="">Select Leave Type</option>
+                            <option value="Vacation">Vacation Leave</option>
                             <option value="Sick">Sick Leave</option>
                             <option value="Unpaid">Unpaid Leave</option>
+                            <option value="Emergency">Emergency Leave</option>
                             <option value="Other">Other</option>
                         </select>
                     </div>
-                    <div class="grid grid-cols-2 gap-4">
+
+                    <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Start Date</label>
-                            <input type="date" name="start_date" required class="input bg-white" />
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Start Date *</label>
+                            <input type="date" name="start_date" id="modalStartDate" required class="input w-full py-2 text-xs bg-slate-50/50 hover:bg-white focus:bg-white font-medium" onchange="calculateModalDays()" />
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">End Date</label>
-                            <input type="date" name="end_date" required class="input bg-white" />
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">End Date *</label>
+                            <input type="date" name="end_date" id="modalEndDate" required class="input w-full py-2 text-xs bg-slate-50/50 hover:bg-white focus:bg-white font-medium" onchange="calculateModalDays()" />
                         </div>
                     </div>
+
+                    <!-- Duration Preview -->
+                    <div id="durationPreviewBox" class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100 flex items-center justify-between text-indigo-900 font-semibold text-xs">
+                        <span class="flex items-center gap-1.5"><i class="fa-regular fa-clock text-indigo-600"></i> Total Duration:</span>
+                        <span id="modalDurationText" class="font-bold text-indigo-700">1 day</span>
+                    </div>
+
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Reason</label>
-                        <textarea name="reason" required class="input bg-white" rows="3" placeholder="Brief reason for the leave..."></textarea>
+                        <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Reason / Justification *</label>
+                        <textarea name="reason" required rows="3" class="input w-full text-xs bg-slate-50/50 hover:bg-white focus:bg-white" placeholder="Provide a brief explanation or reason for your leave request..."></textarea>
                     </div>
-                </div>
-                <div class="p-5 border-t border-slate-100 bg-slate-50 rounded-b-xl flex justify-end gap-3">
-                    <button type="button" class="btn btn-light" onclick="document.getElementById('newLeaveModal').classList.add('hidden')">Cancel</button>
-                    <button type="submit" class="btn btn-primary shadow-sm"><i class="fa fa-paper-plane mr-2"></i> Submit Request</button>
-                </div>
-            </form>
+
+                    <!-- Modal Footer -->
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                        <button type="button" onclick="closeNewLeaveModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+                            Cancel
+                        </button>
+                        <button type="submit" id="submitLeaveBtn" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-all inline-flex items-center gap-1.5">
+                            <i class="fa fa-paper-plane"></i> Submit Request
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -207,80 +295,151 @@ $isAdmin = in_array($role, ['admin', 'superadmin']);
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
-        const isAdmin = <?= json_encode($isAdmin) ?>;
-        const tbody = document.getElementById('leavesTbody');
-        
         function escapeHtml(s) {
             return (s ?? '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
         }
 
-        function getBadgeHtml(status) {
-            let badgeClass = 'badge-pending';
-            if (status === 'approved') badgeClass = 'badge-approved';
-            else if (status === 'rejected') badgeClass = 'badge-rejected';
-            return `<span class="pill ${badgeClass}">${escapeHtml((status || '').charAt(0).toUpperCase() + (status || '').slice(1))}</span>`;
+        function getLeaveTypeBadge(type) {
+            const t = (type || 'Other').toLowerCase();
+            let cls = 'badge-other';
+            let icon = 'fa-tag';
+            if (t.includes('vacation')) { cls = 'badge-vacation'; icon = 'fa-umbrella-beach'; }
+            else if (t.includes('sick')) { cls = 'badge-sick'; icon = 'fa-notes-medical'; }
+            else if (t.includes('unpaid')) { cls = 'badge-unpaid'; icon = 'fa-calendar-xmark'; }
+            else if (t.includes('emergency')) { cls = 'badge-emergency'; icon = 'fa-triangle-exclamation'; }
+            return `<span class="badge-type ${cls}"><i class="fa-solid ${icon}"></i> ${escapeHtml(type)}</span>`;
+        }
+
+        function getStatusPill(status) {
+            const s = (status || 'pending').toLowerCase();
+            if (s === 'approved') {
+                return `<span class="status-pill status-approved"><i class="fa-solid fa-circle-check text-[10px]"></i> Approved</span>`;
+            } else if (s === 'rejected') {
+                return `<span class="status-pill status-rejected"><i class="fa-solid fa-circle-xmark text-[10px]"></i> Rejected</span>`;
+            }
+            return `<span class="status-pill status-pending"><i class="fa-solid fa-hourglass-half text-[10px]"></i> Pending</span>`;
+        }
+
+        function openNewLeaveModal() {
+            const today = new Date().toISOString().substring(0, 10);
+            const startInput = document.getElementById('modalStartDate');
+            const endInput = document.getElementById('modalEndDate');
+            if (!startInput.value) startInput.value = today;
+            if (!endInput.value) endInput.value = today;
+            calculateModalDays();
+            document.getElementById('newLeaveModal').classList.remove('hidden');
+        }
+
+        function closeNewLeaveModal() {
+            document.getElementById('newLeaveModal').classList.add('hidden');
+        }
+
+        function calculateModalDays() {
+            const s = document.getElementById('modalStartDate').value;
+            const e = document.getElementById('modalEndDate').value;
+            const textEl = document.getElementById('modalDurationText');
+            if (s && e) {
+                const d1 = new Date(s);
+                const d2 = new Date(e);
+                const diffTime = d2 - d1;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                if (diffDays > 0) {
+                    textEl.textContent = `${diffDays} ${diffDays === 1 ? 'day' : 'days'}`;
+                } else {
+                    textEl.textContent = 'Invalid date range';
+                }
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch('../api/leave_requests.php?action=stats&view_all=0');
+                const json = await res.json();
+                if (json.success && json.data) {
+                    const d = json.data;
+                    document.getElementById('statMyPending').textContent = d.pending ?? 0;
+                    document.getElementById('statMyApproved').textContent = d.approved ?? 0;
+                    document.getElementById('statMyRejected').textContent = d.rejected ?? 0;
+                    document.getElementById('statMyTotal').textContent = d.total ?? 0;
+                    document.getElementById('statMyDays').textContent = d.total_approved_days ?? 0;
+                }
+            } catch (e) {
+                console.error('Failed to load personal stats', e);
+            }
         }
 
         async function loadLeaves() {
-            let viewAll = 0;
-            if (isAdmin && document.getElementById('viewAllCheck')) {
-                viewAll = document.getElementById('viewAllCheck').checked ? 1 : 0;
-                document.getElementById('actionHeader').style.display = viewAll ? 'table-cell' : 'none';
-            }
+            const tbody = document.getElementById('leavesTbody');
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-12 text-slate-400"><i class="fa fa-spinner fa-spin text-xl mb-2 block text-indigo-500"></i>Loading leave history...</td></tr>`;
 
-            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-slate-500 py-8">Loading…</td></tr>`;
+            const status = document.getElementById('statusFilter').value;
+            let url = `../api/leave_requests.php?action=list&view_all=0`;
+            if (status !== 'all') url += `&status=${encodeURIComponent(status)}`;
+
             try {
-                const res = await fetch(`../api/leave_requests.php?action=list&view_all=${viewAll}`);
+                const res = await fetch(url);
                 const json = await res.json();
-                if (!json.success) throw new Error(json.error || 'Failed to load leaves');
+                if (!json.success) throw new Error(json.error || 'Failed to load leaves.');
 
-                if (!json.data.length) {
-                    tbody.innerHTML = `<tr><td colspan="8" class="text-center text-slate-500 py-8">No leave requests found.</td></tr>`;
+                const rows = json.data || [];
+                document.getElementById('recordCountBadge').textContent = `${rows.length} records`;
+
+                if (!rows.length) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="text-center py-12">
+                                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2 text-lg">
+                                    <i class="fa-regular fa-calendar"></i>
+                                </div>
+                                <p class="text-sm font-semibold text-slate-600">No leave requests found</p>
+                                <p class="text-xs text-slate-400 mt-0.5">Click "Request Leave" above to submit an application.</p>
+                            </td>
+                        </tr>
+                    `;
                     return;
                 }
 
-                tbody.innerHTML = json.data.map(row => {
-                    let actionsHtml = '';
-                    if (isAdmin && viewAll) {
-                        if (row.status === 'pending') {
-                            actionsHtml = `
-                                <td class="text-center whitespace-nowrap">
-                                    <button class="btn bg-emerald-50 text-emerald-600 hover:bg-emerald-100 p-2 rounded-full w-8 h-8 inline-flex items-center justify-center mr-1 shadow-sm" onclick="updateStatus(${row.id}, 'approved')" title="Approve">
-                                        <i class="fa fa-check"></i>
-                                    </button>
-                                    <button class="btn bg-rose-50 text-rose-600 hover:bg-rose-100 p-2 rounded-full w-8 h-8 inline-flex items-center justify-center shadow-sm" onclick="updateStatus(${row.id}, 'rejected')" title="Reject">
-                                        <i class="fa fa-times"></i>
-                                    </button>
-                                </td>
-                            `;
-                        } else {
-                            actionsHtml = `<td class="text-center text-slate-400">-</td>`;
-                        }
-                    } else if (isAdmin && !viewAll) {
-                        actionsHtml = `<td class="hidden"></td>`;
-                    }
-
+                tbody.innerHTML = rows.map(r => {
+                    const days = r.duration_days || 1;
                     return `
-                        <tr>
-                            <td class="font-medium text-slate-700">${escapeHtml(row.first_name)} ${escapeHtml(row.last_name)}</td>
-                            <td>${escapeHtml(row.leave_type)}</td>
-                            <td>${escapeHtml(row.start_date)}</td>
-                            <td>${escapeHtml(row.end_date)}</td>
-                            <td class="text-slate-600 max-w-xs truncate" title="${escapeHtml(row.reason)}">${escapeHtml(row.reason)}</td>
-                            <td class="text-slate-500 text-sm">${escapeHtml(row.created_at).substring(0, 10)}</td>
-                            <td>${getBadgeHtml(row.status)}</td>
-                            ${actionsHtml}
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-3 px-4 font-bold text-slate-800">
+                                ${getLeaveTypeBadge(r.leave_type)}
+                            </td>
+                            <td class="py-3 px-4">
+                                <div class="font-semibold text-slate-800">${escapeHtml(r.start_date)} → ${escapeHtml(r.end_date)}</div>
+                                <div class="text-[11px] text-indigo-600 font-bold mt-0.5">${days} ${days === 1 ? 'day' : 'days'}</div>
+                            </td>
+                            <td class="py-3 px-4 max-w-xs">
+                                <p class="truncate text-slate-600" title="${escapeHtml(r.reason)}">${escapeHtml(r.reason)}</p>
+                            </td>
+                            <td class="py-3 px-4">
+                                ${getStatusPill(r.status)}
+                            </td>
+                            <td class="py-3 px-4 max-w-xs">
+                                ${r.manager_remarks 
+                                    ? `<p class="truncate text-slate-700 italic" title="${escapeHtml(r.manager_remarks)}">"${escapeHtml(r.manager_remarks)}"</p>` 
+                                    : `<span class="text-slate-400">—</span>`}
+                            </td>
+                            <td class="py-3 px-4 text-slate-400 text-[11px]">
+                                ${escapeHtml(r.created_at || '').substring(0, 10)}
+                            </td>
                         </tr>
                     `;
                 }).join('');
+
             } catch (e) {
-                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-red-500 py-8"><i class="fa fa-exclamation-triangle mr-2"></i> ${e.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-10 text-rose-500 font-semibold"><i class="fa fa-triangle-exclamation mr-1.5"></i> ${escapeHtml(e.message)}</td></tr>`;
             }
         }
 
         async function submitLeave(e) {
             e.preventDefault();
             const form = e.target;
+            const submitBtn = document.getElementById('submitLeaveBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Submitting...';
+
             const fd = new FormData(form);
             fd.append('action', 'create');
 
@@ -288,45 +447,33 @@ $isAdmin = in_array($role, ['admin', 'superadmin']);
                 const res = await fetch('../api/leave_requests.php', { method: 'POST', body: fd });
                 const json = await res.json();
                 if (!json.success) throw new Error(json.error || 'Failed to submit request');
-                
-                Swal.fire('Success', json.data, 'success');
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Request Submitted',
+                    text: json.data,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+
                 form.reset();
-                document.getElementById('newLeaveModal').classList.add('hidden');
+                closeNewLeaveModal();
+                loadStats();
                 loadLeaves();
             } catch (err) {
-                Swal.fire('Error', err.message, 'error');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Submission Failed',
+                    text: err.message
+                });
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa fa-paper-plane"></i> Submit Request';
             }
         }
 
-        async function updateStatus(id, newStatus) {
-            const result = await Swal.fire({
-                title: 'Confirm',
-                text: `Are you sure you want to ${newStatus} this request?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: newStatus === 'approved' ? '#10b981' : '#f43f5e',
-                confirmButtonText: `Yes, ${newStatus} it!`
-            });
-            if (!result.isConfirmed) return;
-
-            try {
-                const fd = new FormData();
-                fd.append('action', 'update_status');
-                fd.append('request_id', id);
-                fd.append('new_status', newStatus);
-
-                const res = await fetch('../api/leave_requests.php', { method: 'POST', body: fd });
-                const json = await res.json();
-                if (!json.success) throw new Error(json.error || 'Failed to update status');
-                
-                Swal.fire('Updated!', `Leave request has been ${newStatus}.`, 'success');
-                loadLeaves();
-            } catch (err) {
-                Swal.fire('Error', err.message, 'error');
-            }
-        }
-
-        // Init
+        // Initialize
+        loadStats();
         loadLeaves();
     </script>
 </body>
