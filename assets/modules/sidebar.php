@@ -233,9 +233,9 @@ if (!function_exists('sidebar')):
     <!-- Mobile overlay -->
     <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 z-40 hidden backdrop-blur-sm transition-opacity opacity-0 pointer-events-none lg:hidden"></div>
 
-    <aside id="sidebar" class="sidebar fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 lg:static lg:flex shrink-0 flex-col transition-transform duration-300 ease-in-out h-full">
+    <aside id="sidebar" class="sidebar fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:flex shrink-0 flex-col transition-transform duration-300 ease-in-out h-screen">
       <!-- Brand -->
-      <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-200">
+      <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-200 shrink-0">
         <div class="w-9 h-9 flex items-center justify-center shrink-0">
           <img src="<?= htmlspecialchars(($DIR ?? './') . $brandImg) ?>" alt="Logo" class="w-9 h-9 object-contain drop-shadow-sm">
         </div>
@@ -247,16 +247,13 @@ if (!function_exists('sidebar')):
         </div>
       </div>
 
-      <?php foreach ($filteredSections as $sIndex => $section): ?>
-        <!-- Section title -->
-        <div class="px-6 pt-3 pb-2 text-[11px] tracking-wider text-slate-400 uppercase sidebar-text <?= $sIndex === 0 ? 'border-b border-slate-100' : '' ?>">
-          <?= htmlspecialchars($section['title']) ?>
-        </div>
-
-        <!-- Scrollable area wraps all sections once (first only) -->
-        <?php if ($sIndex === 0): ?>
-          <div class="flex-1 overflow-y-auto scroll-smooth sidebar-scroll" id="sidebar-scroll" style="max-height: calc(100vh - 175px)">
-          <?php endif; ?>
+      <!-- Scrollable Navigation Area -->
+      <div class="flex-1 overflow-y-auto scroll-smooth min-h-0 sidebar-scroll" id="sidebar-scroll">
+        <?php foreach ($filteredSections as $sIndex => $section): ?>
+          <!-- Section title -->
+          <div class="px-6 pt-3 pb-2 text-[11px] tracking-wider text-slate-400 uppercase sidebar-text <?= $sIndex === 0 ? 'border-b border-slate-100' : '' ?>">
+            <?= htmlspecialchars($section['title']) ?>
+          </div>
 
           <nav class="pt-2 pb-6">
             <?php foreach ($section['items'] as $item): ?>
@@ -335,13 +332,11 @@ if (!function_exists('sidebar')):
               <?php endif; ?>
             <?php endforeach; ?>
           </nav>
+        <?php endforeach; ?>
+      </div>
 
-          <?php if ($sIndex === count($filteredSections) - 1): ?>
-          </div>
-        <?php endif; ?>
-      <?php endforeach; ?>
-      <!-- Company In Use Tagging -->
-      <div class="p-3.5 border-t border-slate-200/80 bg-slate-50/70 shrink-0 sidebar-text">
+      <!-- Company In Use Tagging (pinned to bottom of sidebar) -->
+      <div class="mt-auto p-3.5 border-t border-slate-200/80 bg-slate-50/70 shrink-0 sidebar-text">
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Company In Use</span>
           <span class="inline-flex items-center gap-1 text-[10px] text-teal-700 font-bold bg-teal-100/70 px-2 py-0.5 rounded-md">

@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased / Latest] - 2026-11-01
 
+### Fixed
+- **Sidebar Footer "Company In Use" Bottom Pinning (`assets/modules/sidebar.php`)**:
+  - Restructured `<aside id="sidebar">` with `h-screen fixed inset-y-0 lg:sticky lg:top-0 lg:h-screen lg:flex flex-col` to ensure the sidebar always spans the exact height of the viewport across mobile and desktop.
+  - Refactored `#sidebar-scroll` navigation area with `flex-1 min-h-0 overflow-y-auto scroll-smooth` wrapping all menu sections, allowing internal vertical scrolling without layout displacement.
+  - Pinned the "Company In Use" status card firmly to the bottom edge using `mt-auto shrink-0`, eliminating unwanted white gaps below the badge when menu sections are short.
+
 ### Added
 - **Landing Page (.env Environment Parsing & UI Polish)**:
   - Fixed `.env` parsing issue where comment lines (`# ===`) caused standard INI parsers to fail, preventing `COMPANY_NAME` from overriding database session values.

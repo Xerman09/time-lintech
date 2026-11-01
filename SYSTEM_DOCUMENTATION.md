@@ -424,7 +424,8 @@ To ensure reliable environment variable loading across all web server environmen
    - **Hero Slideshow Banner:** Cleanly displays "WorkSync Attendance Platform" with a dedicated "Platform In Use By" card showcasing exclusively the active company/partner and a direct website link.
    - **Login Form Panel:** Features an integrated horizontal brand lockup (`logo.png` + `WorkSync` + `[COMPANY_NAME]` badge), compact responsive spacing (`h-11` inputs, `space-y-3.5`, `overflow-y-auto` viewport protection), official teal `#0c9488` buttons, and a subtle "Operating for [COMPANY_NAME]" footer.
 2. **Global Sidebar Navigation (`assets/modules/sidebar.php`)**:
-   - **Header:** Renders the **WorkSync** brand logo alongside an operating company badge.
-   - **Footer:** Pinned footer displays the active "Company In Use" status badge and company link.
+   - **Header:** Fixed height (`h-16 shrink-0`) rendering the **WorkSync** brand logo alongside an operating company badge.
+   - **Scrollable Navigation Body:** Wraps all menu sections inside `flex-1 min-h-0 overflow-y-auto scroll-smooth sidebar-scroll` taking up all available vertical space with smooth internal scrolling.
+   - **Pinned Footer (`mt-auto`):** Locked directly to the bottom viewport edge with `mt-auto shrink-0 border-t`, displaying the active "Company In Use" status badge and company link without unwanted whitespace.
 3. **Top Header Navbar (`assets/modules/nav_bar.php`)**:
    - Kept clean, uncluttered, and focused exclusively on essential utility controls (sidebar toggle, theme toggle, notifications, and authenticated user profile menu).
