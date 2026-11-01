@@ -11,21 +11,21 @@
         }
     </style>
     <meta name="description"
-        content="Efficient and modern System Time In Time Out. Manage employee shifts, track attendance, and streamline workforce management seamlessly with Click in usintellix.">
-    <meta name="keywords" content="system time in time out, Click in, usintellix, time tracking, employee attendance, shift management, clock in, clock out">
+        content="Enterprise Shift Attendance & Workforce Management Platform with GPS Geofencing, real-time tracking, and automated reporting.">
+    <meta name="keywords" content="WorkSync, workforce management, shift attendance, GPS geofencing, employee tracking, clock in, clock out, time system">
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://time.usintellix.com/">
-    <meta property="og:title" content="Click in usintellix - System Time In Time Out">
-    <meta property="og:description" content="Efficient and modern System Time In Time Out. Manage employee shifts, track attendance, and streamline workforce management seamlessly with Click in usintellix.">
+    <meta property="og:title" content="WorkSync - Workforce & Shift Attendance">
+    <meta property="og:description" content="Enterprise Shift Attendance & Workforce Management Platform with GPS Geofencing, real-time tracking, and automated reporting.">
     <meta property="og:image" content="https://time.usintellix.com/images/logo.png">
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="https://time.usintellix.com/">
-    <meta property="twitter:title" content="Click in usintellix - System Time In Time Out">
-    <meta property="twitter:description" content="Efficient and modern System Time In Time Out. Manage employee shifts, track attendance, and streamline workforce management seamlessly with Click in usintellix.">
+    <meta property="twitter:title" content="WorkSync - Workforce & Shift Attendance">
+    <meta property="twitter:description" content="Enterprise Shift Attendance & Workforce Management Platform with GPS Geofencing, real-time tracking, and automated reporting.">
     <meta property="twitter:image" content="https://time.usintellix.com/images/logo.png">
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -36,14 +36,14 @@
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      "name": "Click in usintellix",
+      "name": "WorkSync",
       "operatingSystem": "Web",
       "applicationCategory": "BusinessApplication",
       "description": "Efficient and modern System Time In Time Out. Manage employee shifts, track attendance, and streamline workforce management.",
       "url": "https://time.usintellix.com/",
       "provider": {
         "@type": "Organization",
-        "name": "usintellix",
+        "name": "WorkSync",
         "url": "https://time.usintellix.com/"
       }
     }
@@ -57,6 +57,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
     <!-- ICON -->
     <link rel="icon" type="image/x-icon" href="<?=$parent?>images/favicon.ico?v=<?= time(); ?>">
+    <link rel="icon" type="image/png" sizes="64x64" href="<?=$parent?>images/favicon.png?v=<?= time(); ?>">
+    <link rel="apple-touch-icon" href="<?=$parent?>images/apple-touch-icon.png?v=<?= time(); ?>">
 
 
 <?php } 

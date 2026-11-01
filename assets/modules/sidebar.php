@@ -229,8 +229,8 @@ if (!function_exists('sidebar')):
     <aside id="sidebar" class="sidebar fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 lg:static lg:flex shrink-0 flex-col transition-transform duration-300 ease-in-out h-full">
       <!-- Brand -->
       <div class="h-16 px-6 flex items-center gap-3 border-b border-slate-200">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white">
-          <img src="<?= htmlspecialchars(($DIR ?? './') . $brandImg) ?>" alt="Logo" class="w-10 h-10">
+        <div class="w-9 h-9 flex items-center justify-center shrink-0">
+          <img src="<?= htmlspecialchars(($DIR ?? './') . $brandImg) ?>" alt="Logo" class="w-9 h-9 object-contain drop-shadow-sm">
         </div>
         <span class="text-xl font-semibold sidebar-text"><?= htmlspecialchars($brandTitle) ?></span>
       </div>

@@ -25,6 +25,7 @@
 6. [API Endpoints Reference](#6-api-endpoints-reference)
 7. [Installation, Setup & Deployment Guide](#7-installation-setup--deployment-guide)
 8. [Agent & Developer Maintenance Guidelines](#8-agent--developer-maintenance-guidelines)
+9. [Brand Identity & Visual Assets](#9-brand-identity--visual-assets)
 
 ---
 
@@ -367,3 +368,36 @@ To preserve documentation integrity as the system evolves, the following guideli
    - Every database query affecting user or attendance records must be strictly scoped to `acc_no = ?` (or `branch_id = ?`) to uphold multi-branch tenant isolation.
 4. **Modal Layering Standard**:
    - All modal overlays in the application must use `z-[100]` for the modal container and `z-[90]` (or higher) for the backdrop to prevent overlapping conflicts with the sidebar (`z-50`) or navbar (`z-40`).
+
+---
+
+## 9. Brand Identity & Visual Assets
+
+### 9.1 Brand Overview
+- **Brand Name:** WorkSync
+- **Tagline:** Workforce & Shift Attendance
+- **Design Concept:** **Concept 2 — Sync Loop**
+- **Core Concept Representation:** Two continuous circular synchronization arrows enclosing an analog clock face, symbolizing seamless real-time synchronization between workforce schedules, shift logging, and attendance tracking.
+
+### 9.2 Official Color Palette
+| Token / Role | Hex Code | Tailwind Equivalent | Description |
+|---|---|---|---|
+| **Primary Brand Teal** | `#0C9488` / `#149B88` | `teal-600` | Primary brand accent for buttons, active indicators, and app icon canvas |
+| **Midnight Navy** | `#0A1F32` / `#0F2231` | `slate-950` / custom | Primary wordmark, dark header navigation, high-contrast lockups |
+| **Light Slate / Ice** | `#F0F6F9` / `#F8FAFC` | `slate-50` / `slate-100` | Clean background canvas, input fill tints, card borders |
+| **Pure White** | `#FFFFFF` | `white` | Cards, modals, reversed mark foregrounds |
+
+### 9.3 Asset Directory (`images/`)
+All official brand assets are rendered in transparent high-resolution PNGs and multi-resolution ICO:
+
+| File Path | Dimensions | Format | Usage Context |
+|---|---|---|---|
+| `images/logo.png` | 512 × 512 | PNG (RGBA) | WorkSync circular Sync Loop emblem; rendered in sidebar header (`sidebar.php`), navigation, and social open graph cards |
+| `images/logo-main.png` | 1422 × 307 | PNG (RGBA) | Primary horizontal lockup (emblem + WorkSync wordmark + tagline); featured on `signin.php` login panel |
+| `images/logo-dark.png` | 758 × 174 | PNG (RGBA) | Reverse horizontal lockup for dark navy themes, dark headers, and high-contrast presentations |
+| `images/logo-1.png` | 1422 × 307 | PNG (RGBA) | Primary high-res lockup mirror |
+| `images/app-icon.png` | 512 × 512 | PNG (RGBA) | Rounded squircle mobile and desktop app icon with teal backdrop |
+| `images/apple-touch-icon.png` | 180 × 180 | PNG (RGBA) | iOS home screen bookmark icon (`link_list.php`) |
+| `images/favicon.ico` | 16, 32, 48, 64 | ICO | Multi-resolution browser tab icon |
+| `images/favicon.png` | 64 × 64 | PNG (RGBA) | High-DPI browser favicon (`link_list.php`) |
+

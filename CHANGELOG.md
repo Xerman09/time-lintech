@@ -9,6 +9,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased / Latest] - 2026-11-01
 
 ### Added
+- **Official Brand Assets & Visual Identity ("Concept 2 — Sync Loop")**:
+  - Extracted and deployed official high-resolution brand assets from the WorkSync brand guide sheet:
+    - `images/logo.png`: 512×512 transparent WorkSync Sync Loop & Clock emblem.
+    - `images/logo-main.png`: 1422×307 transparent horizontal lockup (emblem + WorkSync wordmark + "Workforce & Shift Attendance" tagline).
+    - `images/logo-dark.png`: 758×174 transparent reverse horizontal lockup for dark navy themes.
+    - `images/app-icon.png`: 512×512 rounded squircle app icon with official teal gradient background.
+    - `images/apple-touch-icon.png`: 180×180 iOS touch icon.
+    - `images/favicon.ico`: Multi-size (16, 32, 48, 64) Windows browser favicon.
+    - `images/favicon.png`: 64×64 PNG high-DPI favicon.
+  - Updated `assets/modules/sidebar.php` to render the clean `logo.png` emblem with `drop-shadow-sm` and `object-contain`.
+  - Updated `signin.php` with the new official horizontal brand lockup (`logo-main.png`), WorkSync portal tagline, teal visual accents, and refined page title.
+  - Updated `assets/modules/link_list.php` with brand metadata, OpenGraph tags, JSON-LD structured data, and multi-format favicon links.
+  - Added Section 9 to `SYSTEM_DOCUMENTATION.md` detailing the color palette, design concept, and asset usage specs.
 - **Official Brand Name Established: WorkSync**:
   - Formalized system identity as **WorkSync** across all documentation, repository configs, and global sidebar navigation branding.
 - **GPS Geolocation & Geofencing for Time-In**:

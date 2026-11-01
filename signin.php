@@ -30,7 +30,7 @@ if (isset($_SESSION['user_id'])) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <title>Sign In | Click in usintellix - System Time In Time Out</title>
+  <title>Sign In | WorkSync - Workforce & Shift Attendance</title>
 
   <style>
     body { font-family: 'Outfit', sans-serif; }
@@ -76,13 +76,13 @@ if (isset($_SESSION['user_id'])) {
       
       <!-- Content Overlay -->
       <div class="relative z-10 max-w-2xl text-white pb-12">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 backdrop-blur-md mb-6">
-          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
-          <span class="text-xs font-semibold tracking-wider text-indigo-100 uppercase">Welcome to the Portal</span>
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-500/20 border border-teal-400/30 backdrop-blur-md mb-6">
+          <span class="w-2 h-2 rounded-full bg-teal-300 animate-pulse"></span>
+          <span class="text-xs font-semibold tracking-wider text-teal-100 uppercase">WorkSync Portal</span>
         </div>
-        <h1 class="text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 leading-[1.1]">Sign in to continue</h1>
-        <p class="text-lg text-indigo-100/90 font-light max-w-xl">
-          Access your dashboard with your account, username, and password. Securely manage your workflow and resources in one place.
+        <h1 class="text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 leading-[1.1]">Workforce & Shift Attendance</h1>
+        <p class="text-lg text-teal-50/90 font-light max-w-xl">
+          Real-time workforce management, shift schedules, and GPS-verified attendance logging.
         </p>
       </div>
     </section>
@@ -90,12 +90,12 @@ if (isset($_SESSION['user_id'])) {
     <!-- Right login panel -->
     <section class="w-full lg:w-2/5 flex items-center justify-center p-6 sm:p-12 lg:p-16 bg-gradient-to-br from-slate-50 to-slate-100 relative">
       <!-- Decorative background blobs -->
-      <div class="absolute top-0 right-0 -mr-20 -mt-20 w-72 h-72 rounded-full bg-indigo-200/40 blur-3xl mix-blend-multiply pointer-events-none"></div>
+      <div class="absolute top-0 right-0 -mr-20 -mt-20 w-72 h-72 rounded-full bg-teal-200/40 blur-3xl mix-blend-multiply pointer-events-none"></div>
       <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-blue-200/40 blur-3xl mix-blend-multiply pointer-events-none"></div>
       
       <div class="w-full max-w-md glass-panel p-10 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative z-10">
-        <div class="flex justify-center mb-8">
-          <img src="<?= $dir ?>images/logo.png" alt="Brand" class="h-20 w-auto object-contain rounded-2xl shadow-sm border border-slate-100 bg-white p-2">
+        <div class="flex justify-center mb-7">
+          <img src="<?= $dir ?>images/logo-main.png" alt="WorkSync - Workforce & Shift Attendance" class="h-16 w-auto object-contain">
         </div>
         
         <div class="text-center mb-8">
