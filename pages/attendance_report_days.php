@@ -150,7 +150,7 @@ require_login();
 
 <body class="bg-gradient-to-br from-slate-100 via-slate-50 to-indigo-50 text-slate-800">
     <div class="min-h-screen w-full flex">
-        <?php sidebar('attendance'); ?>
+        <?php sidebar('report_days'); ?>
         <div class="flex-1 flex flex-col min-w-0">
             <?php navbar(); ?>
             <main class="flex-1">

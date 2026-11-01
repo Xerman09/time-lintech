@@ -15,6 +15,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Pinned the "Company In Use" status card firmly to the bottom edge using `mt-auto shrink-0`, eliminating unwanted white gaps below the badge when menu sections are short.
 
 ### Added
+- **Sidebar Reports & Leave Requests UI Polish (`assets/modules/sidebar.php`)**:
+  - Replaced repetitive generic `fa-solid fa-list` icons with distinct, contextual FontAwesome 6 icons:
+    - **Leave Requests:** `fa-solid fa-calendar-check`
+    - **Attendance Report:** `fa-solid fa-chart-column`
+    - **Employee Record Report:** `fa-solid fa-clipboard-user`
+    - **Today's Report:** `fa-solid fa-calendar-day`
+  - Fixed typographical error in label from `"Todays Report"` to `"Today's Report"`.
+  - Added standardized fixed-width icon framing (`w-5 text-center shrink-0`) across all sidebar links, establishing crisp vertical alignment for all text labels.
+  - Assigned distinct route keys (`report_days`, `report_record`, `report_today`) and updated corresponding views (`attendance_report_days.php`, `employee_report_record.php`, `attendance_report_today.php`, `daily_attendance_report.php`) so each screen highlights its own active sidebar item.
 - **Sidebar Navigation Prioritization (`assets/modules/sidebar.php`)**:
   - Reordered the sidebar menu to place **Shift** (`pages/shifts.php`) at the very top of the Human Resources section for instant access across all user roles (superadmin, admin, employees).
   - Enhanced active route resolution to match both `'shift'` and legacy `'attendance'` keys.

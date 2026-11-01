@@ -428,6 +428,7 @@ To ensure reliable environment variable loading across all web server environmen
 2. **Global Sidebar Navigation (`assets/modules/sidebar.php`)**:
    - **Header:** Fixed height (`h-16 shrink-0`) rendering the **WorkSync** brand logo alongside an operating company badge.
    - **Scrollable Navigation Body:** Wraps all menu sections inside `flex-1 min-h-0 overflow-y-auto scroll-smooth sidebar-scroll` with **Shift** (`pages/shifts.php`) positioned at the top for prioritized daily workforce access.
+   - **Distinct Navigation Icons & Typography:** Uses dedicated semantic FontAwesome 6 icons (`fa-clock`, `fa-users`, `fa-building-user`, `fa-calendar-check`, `fa-chart-column`, `fa-clipboard-user`, `fa-calendar-day`, `fa-building`) with standardized fixed-width alignment (`w-5 text-center shrink-0`) and grammatical labels (e.g. "Today's Report").
    - **Pinned Footer (`mt-auto`):** Locked directly to the bottom viewport edge with `mt-auto shrink-0 border-t`, displaying the active "Company In Use" status badge and company link without unwanted whitespace.
 3. **Top Header Navbar (`assets/modules/nav_bar.php`)**:
    - Kept clean, uncluttered, and focused exclusively on essential utility controls (sidebar toggle, theme toggle, notifications, and authenticated user profile menu).

@@ -38,7 +38,7 @@ require_login();
 </head>
 <body class="bg-slate-50 text-slate-800">
   <div class="min-h-screen w-full flex">
-    <?php sidebar('attendance'); ?>
+    <?php sidebar('report_today'); ?>
     <div class="flex-1 flex flex-col min-w-0">
       <?php navbar(); ?>
 

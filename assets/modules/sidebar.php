@@ -162,10 +162,10 @@ if (!function_exists('sidebar')):
           ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
           ->link('user', 'User Management', 'fa-solid fa-users', 'pages/users.php', '', ['superadmin', 'admin'])
           ->link('department', 'Department Management', 'fa-solid fa-building-user', 'pages/departments.php', '', ['superadmin', 'admin'])
-          ->link('leave_requests', 'Leave Requests', 'fa-solid fa-calendar-minus', 'pages/leave_requests.php')
-          ->link('report', 'Attendance Report', 'fa-solid fa-list', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
-          ->link('report', 'Employee Record Report', 'fa-solid fa-list', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
-          ->link('report', 'Todays Report', 'fa-solid fa-list', 'pages/attendance_report_today.php', '', ['superadmin', 'admin']);
+          ->link('leave_requests', 'Leave Requests', 'fa-solid fa-calendar-check', 'pages/leave_requests.php')
+          ->link('report_days', 'Attendance Report', 'fa-solid fa-chart-column', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
+          ->link('report_record', 'Employee Record Report', 'fa-solid fa-clipboard-user', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
+          ->link('report_today', "Today's Report", 'fa-solid fa-calendar-day', 'pages/attendance_report_today.php', '', ['superadmin', 'admin']);
 
         // ADMINISTRATION
         $b->section('ADMINISTRATION')
@@ -218,7 +218,16 @@ if (!function_exists('sidebar')):
     }
 
     // Helpers for active state
-    $isActive    = fn(string $key) => strtolower(trim($activePage)) === strtolower(trim($key)) || ($key === 'shift' && strtolower(trim($activePage)) === 'attendance');
+    $isActive    = function (string $key) use ($activePage): bool {
+      $a = strtolower(trim($activePage));
+      $k = strtolower(trim($key));
+      if ($a === $k) return true;
+      if ($k === 'shift' && in_array($a, ['shift', 'shifts'])) return true;
+      if ($k === 'report_days' && in_array($a, ['report_days', 'attendance.report_days'])) return true;
+      if ($k === 'report_record' && in_array($a, ['report_record', 'attendance.report_record'])) return true;
+      if ($k === 'report_today' && in_array($a, ['report_today', 'attendance.report_today'])) return true;
+      return false;
+    };
     $startsWith  = fn(string $prefix) => stripos($activePage, $prefix) === 0;
 
     $branding    = function_exists('get_system_branding') ? get_system_branding() : [
@@ -275,7 +284,7 @@ if (!function_exists('sidebar')):
                 <a href="<?= $parent . htmlspecialchars($href) ?>"
                   class="flex items-center justify-between px-6 py-2.5 <?= $hoverRow ?> <?= $isActive($key) ? $activeRow : '' ?>">
                   <span class="flex items-center gap-3">
-                    <?php if ($icon): ?><i class="<?= htmlspecialchars($icon) ?> text-slate-600"></i><?php endif; ?>
+                    <?php if ($icon): ?><i class="<?= htmlspecialchars($icon) ?> w-5 text-center text-slate-500 text-sm shrink-0 transition-colors"></i><?php endif; ?>
                     <span class="font-medium sidebar-text"><?= htmlspecialchars($label) ?></span>
                   </span>
                   <?php if ($badge): ?>
@@ -301,7 +310,7 @@ if (!function_exists('sidebar')):
                       aria-expanded="<?= $expanded ? 'true' : 'false' ?>"
                       data-target="#<?= $targetId ?>">
                       <span class="flex items-center gap-3">
-                        <?php if ($icon): ?><i class="<?= htmlspecialchars($icon) ?> text-slate-600"></i><?php endif; ?>
+                        <?php if ($icon): ?><i class="<?= htmlspecialchars($icon) ?> w-5 text-center text-slate-500 text-sm shrink-0 transition-colors"></i><?php endif; ?>
                         <span class="font-medium sidebar-text"><?= htmlspecialchars($label) ?></span>
                       </span>
                       <i class="js-caret fa-solid fa-angle-up text-slate-400 transition sidebar-text <?= $expanded ? 'rotate-180' : '' ?>"></i>
@@ -324,7 +333,7 @@ if (!function_exists('sidebar')):
                   <!-- Behave like a single link if no children -->
                   <a href="<?= htmlspecialchars($href) ?>"
                     class="flex items-center gap-3 px-6 py-2.5 <?= $hoverRow ?> <?= $isActive($key) ? $activeRow : '' ?>">
-                    <?php if ($icon): ?><i class="<?= htmlspecialchars($icon) ?> text-slate-600"></i><?php endif; ?>
+                    <?php if ($icon): ?><i class="<?= htmlspecialchars($icon) ?> w-5 text-center text-slate-500 text-sm shrink-0 transition-colors"></i><?php endif; ?>
                     <span class="font-medium sidebar-text"><?= htmlspecialchars($label) ?></span>
                   </a>
                 <?php endif; ?>
