@@ -1,0 +1,369 @@
+# WorkSync - System Documentation
+
+> **System Name:** WorkSync  
+> **Repository:** `time-lintech`  
+> **Platform:** Web-based Shift Attendance & Workforce Management System  
+> **Technology Stack:** PHP 8.x, MySQL/MariaDB (MySQLi), JavaScript (Vanilla ES6+), Tailwind CSS (CDN), Leaflet.js (OpenStreetMap), Font Awesome 6  
+> **Last Updated:** November 2026  
+
+---
+
+## Table of Contents
+1. [System Overview & Architecture](#1-system-overview--architecture)
+2. [Technology Stack & Dependencies](#2-technology-stack--dependencies)
+3. [Database Schema & Relationships](#3-database-schema--relationships)
+4. [Automatic Migration Engine & Git Hooks](#4-automatic-migration-engine--git-hooks)
+5. [Core Modules & Features](#5-core-modules--features)
+   - [5.1 Authentication & Session Management](#51-authentication--session-management)
+   - [5.2 Shift Attendance & Smart Punches](#52-shift-attendance--smart-punches)
+   - [5.3 Real-Time GPS Geolocation & Geofencing](#53-real-time-gps-geolocation--geofencing)
+   - [5.4 User Management & Location Administration](#54-user-management--location-administration)
+   - [5.5 Attendance Reporting & Analytics](#55-attendance-reporting--analytics)
+   - [5.6 Department & Overtime Rules](#56-department--overtime-rules)
+   - [5.7 Leave Request Management](#57-leave-request-management)
+   - [5.8 Company & Multi-Branch Management](#58-company--multi-branch-management)
+6. [API Endpoints Reference](#6-api-endpoints-reference)
+7. [Installation, Setup & Deployment Guide](#7-installation-setup--deployment-guide)
+8. [Agent & Developer Maintenance Guidelines](#8-agent--developer-maintenance-guidelines)
+
+---
+
+## 1. System Overview & Architecture
+
+**WorkSync** is an enterprise workforce attendance and shift tracking platform designed for multi-tenant and multi-branch operations. It provides automated timekeeping, intelligent break and shift management, GPS geofencing verification, customizable department policies, leave tracking, and detailed reporting with CSV export capabilities.
+
+### Multi-Branch Architecture
+Data isolation is strictly enforced per branch/company account using the account identifier `acc_no` (also represented as `branch_id`).
+- When an employee or administrator authenticates, their branch identifier (`$_SESSION['acc_no']`) is stored in the PHP session.
+- All subsequent database operations (SELECT, INSERT, UPDATE, DELETE) filter strictly by `acc_no = ?` or `branch_id = ?` to ensure multi-tenant data privacy and security.
+
+### System Directory Layout
+```text
+time/
+├── .agents/
+│   └── rules/                  # Workspace agent guidelines
+├── .githooks/
+│   └── post-merge              # Auto-runs database migration on `git pull`
+├── api/                        # Backend REST / JSON API endpoints
+│   ├── attendance_report.php
+│   ├── attendance_report_days.php
+│   ├── attendance_report_today.php
+│   ├── attendance_shift.php    # Clock in/out, break, GPS verification
+│   ├── companies.php
+│   ├── daily_attendance_report.php
+│   ├── departments.php
+│   ├── employee_record_report.php
+│   ├── leave_requests.php
+│   └── user_management.php     # User CRUD, schedule, geofence, logs
+├── assets/                     # Shared JS, CSS, navigation, sidebars
+│   ├── css/
+│   ├── js/
+│   └── modules/
+│       ├── nav_bar.php
+│       └── sidebar.php
+├── config/                     # Configuration helpers
+├── modules/                    # Database, session auth, utility helpers
+│   ├── auth.php                # Authentication guards (require_login)
+│   ├── db_connect.php          # Database connection + auto-migration engine
+│   └── function.php            # General utility and sanitizer routines
+├── pages/                      # Front-facing application views
+│   ├── attendance_report.php
+│   ├── attendance_report_days.php
+│   ├── attendance_report_today.php
+│   ├── companies.php
+│   ├── departments.php
+│   ├── employee_report_record.php
+│   ├── leave_requests.php
+│   ├── shifts.php              # Employee shift punch & GPS interface
+│   └── users.php               # User administration & geofence manager
+├── uploads/                    # User profile photos & migration lock files
+├── database_migration_v2.php   # Standalone CLI / web database migration script
+├── index.php                   # Portal landing page
+├── login.php                   # User login authentication
+├── README.md                   # Repository summary
+├── GEMINI.md                   # Agent persistent directives
+├── AGENTS.md                   # Agent guidelines for WorkSync
+└── SYSTEM_DOCUMENTATION.md     # Detailed system documentation (this file)
+```
+
+---
+
+## 2. Technology Stack & Dependencies
+
+| Layer | Component | Version / Description |
+| :--- | :--- | :--- |
+| **Backend Runtime** | PHP | 8.0+ (requires `mysqli`, `json`, `mbstring`, `openssl`) |
+| **Database** | MySQL / MariaDB | 5.7+ / 10.3+ with UTF8mb4 character set |
+| **Styling & UI** | Tailwind CSS | Latest via CDN, custom font *Outfit* |
+| **Icons** | Font Awesome | 6.5.2 via CDN |
+| **Mapping Engine** | Leaflet.js | 1.9.4 via CDN with OpenStreetMap tile layers |
+| **Geocoding** | Nominatim API | OpenStreetMap reverse-geocoding service |
+| **Environment** | vlucas/phpdotenv | v5.6+ for `.env` management |
+| **Mail Delivery** | PHPMailer | v6.9+ for email notifications |
+
+---
+
+## 3. Database Schema & Relationships
+
+### Core Database Tables
+
+#### 1. `users`
+Stores user authentication credentials, role permissions, and designated geofence configurations.
+- `user_id` (VARCHAR(50), PK): Unique employee/user code.
+- `acc_no` (INT): Branch/company identifier.
+- `username` (VARCHAR(100), UNIQUE): Login username.
+- `password` (VARCHAR(255)): Bcrypt password hash.
+- `email` (VARCHAR(255)): Primary email address.
+- `role` (ENUM('admin', 'user')): Authorization role.
+- `position` (VARCHAR(100)): Job title/position.
+- `department_id` (INT, FK): Department reference.
+- `status` (TINYINT): `1` for active, `0` for inactive/soft-deleted.
+- `track_location` (TINYINT): `1` if the user is required to be within geofence to Time-In, `0` if checking is disabled.
+- `geo_lat` (DECIMAL(10, 7)): Workplace target latitude.
+- `geo_lng` (DECIMAL(10, 7)): Workplace target longitude.
+- `geo_radius` (INT): Permitted radius in meters (default: `100`).
+- `geo_address` (VARCHAR(500)): Human-readable address of the workplace geofence.
+- `created_at` (TIMESTAMP): Record creation timestamp.
+
+#### 2. `attendance_shift`
+Tracks real-time shift punches and the GPS coordinates captured during Time-In.
+- `id` (INT, PK, AUTO_INCREMENT): Record ID.
+- `branch_id` (INT): Branch identifier.
+- `user_id` (VARCHAR(20)): Foreign key referencing `users.user_id`.
+- `work_date` (DATE): Shift work date (YYYY-MM-DD).
+- `time_in` (DATETIME): Time-In punch timestamp.
+- `break_in` (DATETIME): Break start timestamp.
+- `break_out` (DATETIME): Break end timestamp.
+- `time_out` (DATETIME): Time-Out punch timestamp.
+- `time_in_lat` (DECIMAL(10, 7)): Device GPS latitude captured at Time-In.
+- `time_in_lng` (DECIMAL(10, 7)): Device GPS longitude captured at Time-In.
+- `time_in_accuracy` (DECIMAL(10, 2)): GPS accuracy radius in meters reported by device.
+- `time_in_address` (VARCHAR(500)): Reverse-geocoded physical address at punch time.
+- `created_at` / `updated_at` (TIMESTAMP): Audit timestamps.
+
+#### 3. `user_information`
+Contains biographical and contact details for an employee.
+- `user_id` (VARCHAR(50), PK): Foreign key to `users.user_id`.
+- `first_name`, `middle_name`, `last_name`, `suffix`: Full legal name fields.
+- `contact_number` (VARCHAR(50)): Mobile phone number.
+- `address` (TEXT): Residential address.
+- `birthday` (DATE), `sex` (VARCHAR(20)), `civil_status` (VARCHAR(50)).
+- `image` (VARCHAR(255)): Uploaded profile avatar filename.
+
+#### 4. `user_weekly_schedule`
+Stores scheduled shift hours for each day of the week.
+- `id` (INT, PK, AUTO_INCREMENT).
+- `user_id` (VARCHAR(20), FK).
+- `day_of_week` (INT): `1` (Monday) through `7` (Sunday).
+- `is_rest_day` (TINYINT): `1` if marked rest day, `0` for working day.
+- `time_in` (TIME), `break_in` (TIME), `break_out` (TIME), `time_out` (TIME).
+
+#### 5. `departments` & `department_rules`
+- `department_id` (INT, PK): Department identifier.
+- `department_name` (VARCHAR(255)): Department name.
+- `is_open_schedule` (TINYINT): `1` allows flexible hours without schedule penalties.
+- `overtime_allowed` (TINYINT): `1` allows overtime logging.
+- `overtime_start_time` (TIME), `overtime_end_time` (TIME), `max_overtime_hours` (DECIMAL(5,2)).
+
+#### 6. `attendance_settings`
+Branch-wide policies for grace periods and attendance thresholds.
+- `branch_id` (INT, PK).
+- `grace_before_late_min` (INT): Grace period in minutes before counting tardiness (default: `5`).
+- `late_absent_threshold_min` (INT): Minutes tardy before converting to absent (default: `240` / 4 hours).
+
+---
+
+## 4. Automatic Migration Engine & Git Hooks
+
+The **WorkSync** system features a resilient zero-downtime schema verification engine (`ensureDatabaseSchemaUpToDate()` in [`modules/db_connect.php`](file:///c:/xampp/htdocs/time_system/time/modules/db_connect.php)).
+
+### How Auto-Migration Works
+1. Whenever `getDatabaseConnection()` is called, the system calculates an MD5 fingerprint of `database_migration_v2.php`, `db_connect.php`, and current schema flags.
+2. If the cached version in `uploads/.db_schema_version.lock` matches, it skips verification with zero database overhead.
+3. If new code has been deployed or the lock file is missing:
+   - Verifies the existence of all tables (`calendar_schedules`, `holidays`, `department_rules`, `overtime_requests`, `available_shifts`, `shift_claims`).
+   - Verifies and modifies column types (e.g. `user_id` to `VARCHAR(20)`).
+   - Verifies all Geolocation fields on `users` (`track_location`, `geo_lat`, `geo_lng`, `geo_radius`, `geo_address`).
+   - Verifies all Punch GPS fields on `attendance_shift` (`time_in_lat`, `time_in_lng`, `time_in_accuracy`, `time_in_address`).
+   - If any column is missing, executes `ALTER TABLE ADD COLUMN` automatically.
+   - Once all tables and columns are verified, writes the updated fingerprint to the lock file.
+
+### Git Post-Merge Hook (`.githooks/post-merge`)
+A post-merge hook is bundled in `.githooks/post-merge`. To ensure automatic migrations run immediately when pulling changes from GitHub:
+```bash
+git config core.hooksPath .githooks
+```
+Whenever `git pull` executes, the hook unlinks the lock file and runs `database_migration_v2.php`, ensuring immediate database synchronization.
+
+---
+
+## 5. Core Modules & Features
+
+### 5.1 Authentication & Session Management
+- **Login Portal (`login.php`)**: Authenticates users with username/password, verifies active status (`status = 1`), and initializes session state:
+  - `$_SESSION['user_id']`: Logged-in user's identifier.
+  - `$_SESSION['acc_no']`: Assigned branch/tenant ID.
+  - `$_SESSION['role']`: User privilege level (`admin` or `user`).
+- **Route Guard (`modules/auth.php`)**: `require_login()` redirects unauthenticated sessions to `login.php`.
+- **Role Verification**: Admin-specific actions and pages check `$_SESSION['role'] === 'admin'`.
+
+### 5.2 Shift Attendance & Smart Punches (`pages/shifts.php`)
+- **Action Buttons**:
+  - **Time In**: Starts shift, captures GPS location.
+  - **Break In**: Begins lunch/break period.
+  - **Break Out**: Concludes break period.
+  - **Time Out**: Closes the day's shift.
+- **Smart Actions**: Buttons dynamically enable and disable based on the current shift state (e.g., *Break Out* is disabled until *Break In* has occurred; clicking *Time Out* while on break automatically closes the open break simultaneously).
+- **Live Worked Time Counter**: Real-time counter continuously recalculates accumulated worked seconds, subtracting break durations in real time.
+- **Recent Shift History**: Personal 14-day history table with inline GPS pin buttons displaying exact clock-in coordinates.
+
+### 5.3 Real-Time GPS Geolocation & Geofencing
+1. When an employee clicks **Time In**, the browser requests GPS coordinates via `navigator.geolocation.getCurrentPosition()`.
+2. Coordinates (`latitude`, `longitude`, `accuracy`) are passed to OpenStreetMap Nominatim for reverse-geocoding into a street address.
+3. If `track_location = 1` for the user:
+   - The system calculates the distance in meters between device coordinates and designated workplace coordinates using the **Haversine Formula**:
+     $$\Delta\sigma = 2 \arcsin \sqrt{\sin^2\left(\frac{\Delta\phi}{2}\right) + \cos\phi_1 \cos\phi_2 \sin^2\left(\frac{\Delta\lambda}{2}\right)}$$
+     $$\text{Distance} = R \cdot \Delta\sigma \quad (\text{where } R = 6,371,000\text{ meters})$$
+   - If $\text{Distance} \le \text{Allowed Radius}$, the Time-In proceeds and GPS data is stored in `attendance_shift`.
+   - If $\text{Distance} > \text{Allowed Radius}$, the punch is rejected and the **Out of Range Modal** appears.
+4. **Out of Range Modal (`#noticeModal`)**:
+   - Shows the exact distance discrepancy (e.g., `33.51 km away, allowed radius: 50 m`).
+   - Renders an interactive Leaflet map connecting the employee's current location marker (red) to the workplace boundary circle (green) via a dashed line.
+   - Provides an **"Update & Retry Location"** button with a loading spinner that re-checks GPS coordinates and automatically completes the punch if the employee moves into the zone.
+   - Provides a **"Google Maps"** button that gives walking/driving directions to the workplace boundary.
+
+### 5.4 User Management & Location Administration (`pages/users.php`)
+- **User CRUD & Scheduling**: Administrators can manage accounts, roles, positions, and 7-day weekly work schedules.
+- **Interactive Geofence Area Picker**:
+  - Leaflet map with Nominatim address search.
+  - "Use My Current Location" button.
+  - Configurable radius buttons (`50m`, `100m`, `250m`, `500m`, `1km`).
+- **Bulk Geolocation Controls**:
+  - Global toolbar buttons: **"Stop All Location Check"** and **"Enable All Location Check"**.
+  - Checkbox selection bar: Bulk enable or disable location checking for selected users.
+  - Individual action buttons to toggle location tracking per employee.
+- **Historical Clock-In Location Logs Modal (`#locationLogsModal`)**:
+  - Accessible via header button or user row action button.
+  - Filters by employee, date range (`From` / `To`), text search, and GPS presence.
+  - Plots all punches on a Leaflet map (🟢 green = inside boundary, 🔴 red = outside boundary, 🟣 purple = no geofence).
+  - Data table with distance meters, target zone, and single-click **Export to CSV**.
+
+### 5.5 Attendance Reporting & Analytics
+- **Today's Attendance Report (`pages/attendance_report_today.php`)**:
+  - Displays all branch employees clocked in today, their current punch state, worked hours, and GPS addresses.
+  - One-click CSV export.
+- **Range / Days Attendance Report (`pages/attendance_report_days.php`)**:
+  - Multi-day breakdown per employee calculating worked hours, break durations, late arrivals (against weekly schedule), and undertime.
+  - Full CSV export with summary statistics.
+- **Employee Record Report (`pages/employee_report_record.php`)**:
+  - Monthly cutoff periods (`1st–15th` and `16th–31st`) or custom date ranges.
+  - Comprehensive attendance sheet per employee with inline GPS location buttons opening Google Maps.
+
+### 5.6 Department & Overtime Rules (`pages/departments.php`)
+- Create and organize organizational departments.
+- Configure department rules:
+  - `is_open_schedule`: Waives tardiness for flexible-schedule roles.
+  - `overtime_allowed`: Enables overtime requests.
+  - `overtime_start_time` / `overtime_end_time` & `max_overtime_hours`.
+
+### 5.7 Leave Request Management (`pages/leave_requests.php`)
+- Employees can submit leave requests with leave types (Vacation, Sick, Emergency) and date spans.
+- Administrators review, approve, or deny requests with automatic status updates.
+
+### 5.8 Company & Multi-Branch Management (`pages/companies.php`)
+- Manage multi-tenant branch accounts and branch metadata.
+
+---
+
+## 6. API Endpoints Reference
+
+All endpoints return JSON responses in the standardized format:
+```json
+{
+  "success": true,
+  "data": { ... },
+  "error": null
+}
+```
+
+### 1. Shift Attendance API — `api/attendance_shift.php`
+| Action | Method | Parameters | Description |
+| :--- | :--- | :--- | :--- |
+| `status` | `GET` | `tz` (optional timezone) | Returns current day punch status, active shift, and user geofence settings. |
+| `history` | `GET` | `limit` (default: 14), `tz` | Returns historical shifts for the logged-in user including GPS coordinates. |
+| `punch` | `POST` | `type` (`time_in`, `break_in`, `break_out`, `time_out`), `latitude`, `longitude`, `accuracy`, `address` | Executes shift punch. Enforces geofence check during `time_in`. |
+
+### 2. User Management API — `api/user_management.php`
+| Action | Method | Parameters | Description |
+| :--- | :--- | :--- | :--- |
+| `list` | `GET` | `page`, `limit`, `q`, `sort_by`, `sort_dir` | Returns paginated list of users with schedule and geolocation parameters. |
+| `get` | `GET` | `id` | Returns single user profile, weekly schedule, and geofence coordinates. |
+| `save` | `POST` | User fields, `track_location`, `geo_lat`, `geo_lng`, `geo_radius`, `geo_address`, `schedule_json` | Creates or updates user account, credentials, and target geofence. |
+| `toggle_location` | `POST` | `id`, `state` (optional `0` or `1`) | Toggles geolocation requirement for a single user. |
+| `bulk_location` | `POST` | `mode` (`all` or `selected`), `track_location` (`0` or `1`), `user_ids` (JSON array or comma-separated) | Bulk stops or enables location checking for all or selected users. |
+| `location_logs` | `GET` | `user_id`, `from`, `to`, `q`, `with_location`, `page`, `limit`, `format` (`json` or `csv`) | Returns historical clock-in locations, computed distance to workplace, and geofence compliance. |
+
+### 3. Attendance Reports APIs
+- **`api/attendance_report_today.php`**: `GET` params: `date` (YYYY-MM-DD), `format` (`json` or `csv`). Returns daily attendance with punch times, worked hours, and GPS coordinates.
+- **`api/attendance_report_days.php`**: `GET` params: `from`, `to`, `user`, `format` (`json` or `csv`). Returns date range attendance, late minutes, undertime, and break durations.
+- **`api/employee_record_report.php`**: `GET` params: `action=details`, `user_id`, `mode` (`cutoff` or `custom`), `year`, `month`, `cutoff` (`first` or `second`), `date_from`, `date_to`, `format` (`json` or `csv`).
+
+---
+
+## 7. Installation, Setup & Deployment Guide
+
+### Prerequisites
+- Apache / Nginx web server.
+- PHP 8.0 or higher.
+- MySQL 5.7+ or MariaDB 10.3+.
+- Composer (for dependency management).
+
+### 1. Clone & Place in Web Root
+```bash
+cd c:/xampp/htdocs/time_system/
+git clone <repository_url> time
+cd time
+```
+
+### 2. Configure Environment (`.env`)
+Create or edit `.env` in the root directory:
+```env
+DB_HOST=localhost
+DB_NAME=time
+DB_USER=root
+DB_PASS=
+DEFAULT_TIMEZONE=America/Chicago
+APP_ENV=production
+```
+
+### 3. Install Dependencies
+```bash
+composer install --no-dev --optimize-autoloader
+```
+
+### 4. Run Initial Database Migration
+Open your browser or run via PHP CLI:
+```bash
+php database_migration_v2.php
+```
+*Note: Any subsequent database schema changes will be verified and applied automatically upon connecting to the application.*
+
+### 5. Setup Git Auto-Migration Hook
+```bash
+git config core.hooksPath .githooks
+```
+
+---
+
+## 8. Agent & Developer Maintenance Guidelines
+
+To preserve documentation integrity as the system evolves, the following guidelines are **mandatory for all AI agents and human developers**:
+
+1. **Mandatory Documentation Update on Code Changes**:
+   - Whenever a new feature, database column, API endpoint, or UI component is added or modified, the developer/agent **MUST update `SYSTEM_DOCUMENTATION.md`** and append an entry to `CHANGELOG.md`.
+2. **Database Migration Rules**:
+   - Never run raw, untracked `ALTER TABLE` queries manually. Always add new columns and tables to `database_migration_v2.php` and the verification engine in `modules/db_connect.php`.
+3. **Data Scoping**:
+   - Every database query affecting user or attendance records must be strictly scoped to `acc_no = ?` (or `branch_id = ?`) to uphold multi-branch tenant isolation.
+4. **Modal Layering Standard**:
+   - All modal overlays in the application must use `z-[100]` for the modal container and `z-[90]` (or higher) for the backdrop to prevent overlapping conflicts with the sidebar (`z-50`) or navbar (`z-40`).
