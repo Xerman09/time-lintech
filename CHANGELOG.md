@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Pinned the "Company In Use" status card firmly to the bottom edge using `mt-auto shrink-0`, eliminating unwanted white gaps below the badge when menu sections are short.
 
 ### Added
+- **Attendance Report UI Overhaul (`pages/attendance_report_days.php` & `pages/attendance_report_today.php`)**:
+  - Redesigned Attendance Report into an enterprise SaaS matrix with Google Font Outfit, branded header icon squircle, and print optimization.
+  - Added quick date preset controls (`Today`, `Yesterday`, `This Week`, `Last 7 Days`, `This Month`, `Last Month`) for one-click auditing.
+  - Implemented sticky/frozen left column for employee names (`sticky left-0`), keeping names locked in view during horizontal scrolling across date columns.
+  - Enhanced KPI metric cards with color indicators for Present, Total Worked, Avg Worked, Late, Undertime, and Break times.
+  - Highlighted tardy punches with soft amber badges and styled worked hours with bold indigo indicators.
+  - Modernized Today's Attendance Report with matching brand styles, KPI cards, employee avatars, and print layout.
 - **Leave Approvals & Management Suite (`pages/leave_approvals.php`)**:
   - Built dedicated administrative Leave Approvals dashboard for managers and superadmins to review, approve, or reject employee leave applications.
   - Integrated KPI summary metric cards (`Pending Approvals`, `Approved Requests`, `Rejected Requests`, `Total Applications`, and approved days total).

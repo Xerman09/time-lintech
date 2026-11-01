@@ -1,7 +1,7 @@
 <?php
 $parent = '../';
-require_once $parent . '/modules/auth.php';
-include $parent . '/modules/function.php';
+require_once $parent . 'modules/auth.php';
+include_once $parent . 'modules/function.php';
 include_once $parent . 'assets/modules/nav_bar.php';
 include_once $parent . 'assets/modules/sidebar.php';
 include_once $parent . 'assets/modules/link_list.php';
@@ -14,138 +14,214 @@ require_login();
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Attendance · Today’s Report</title>
+    <title>Today's Attendance Report · WorkSync</title>
     <?php app_favicon(); ?>
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
     <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .main-body {
+            max-height: calc(100vh - 4rem);
+            overflow-y: auto;
+        }
+
         .card {
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 14px
-        }
-
-        .card-header {
-            padding: 16px 18px;
-            border-bottom: 1px solid #eef0f3;
-            font-weight: 600
-        }
-
-        .card-body {
-            padding: 18px 20px
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
         }
 
         .mono {
             font-variant-numeric: tabular-nums;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
         }
 
-        .btn {
-            border-radius: 12px;
-            padding: 10px 14px;
-            font-weight: 700
+        .input {
+            border: 1px solid #e2e8f0;
+            border-radius: 0.625rem;
+            padding: 0.5rem 0.75rem;
+            transition: all 0.2s;
         }
 
-        .btn-primary {
-            background: #4f46e5;
-            color: #fff
+        .input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
         }
 
-        .btn-outline {
-            border: 1px solid #cbd5e1;
-            background: #fff
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; color: #000000 !important; }
+            .main-body { max-height: none !important; overflow: visible !important; }
+            .card { border: none !important; box-shadow: none !important; }
+            table { width: 100% !important; border-collapse: collapse !important; }
+            th, td { border: 1px solid #cbd5e1 !important; padding: 6px 8px !important; }
+            .print-only { display: block !important; }
         }
 
-        .kpi {
-            border: 1px dashed #e2e8f0;
-            border-radius: 12px;
-            padding: 12px
-        }
-
-        .grid-cols-auto {
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))
-        }
+        .print-only { display: none; }
     </style>
 </head>
 
-<body class="bg-slate-50 text-slate-800">
+<body class="bg-slate-50/70 text-slate-800 antialiased">
     <div class="min-h-screen w-full flex">
-        <?php sidebar('report_today'); ?>
+        <div class="no-print">
+            <?php sidebar('report_today'); ?>
+        </div>
         <div class="flex-1 flex flex-col min-w-0">
-            <?php navbar(); ?>
-            <main class="flex-1">
-                <div class="mx-auto max-w-6xl px-4 py-6 space-y-6">
+            <div class="no-print">
+                <?php navbar(); ?>
+            </div>
 
-                    <section class="card">
-                        <div class="card-header flex items-center justify-between">
-                            <h1 class="text-xl">Today’s Attendance Report</h1>
-                            <div class="text-sm text-slate-500" id="tzLabel">—</div>
+            <main class="flex-1 main-body">
+                <div class="mx-auto max-w-7xl px-4 md:px-8 py-6 space-y-6">
+
+                    <!-- Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center text-xl shadow-xs shrink-0">
+                                <i class="fa-solid fa-calendar-day"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Today's Attendance Report</h1>
+                                    <span id="tzLabel" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200/80 inline-flex items-center gap-1.5">
+                                        <i class="fa-solid fa-earth-americas text-indigo-500 text-[10px]"></i> Timezone: —
+                                    </span>
+                                </div>
+                                <p class="text-xs md:text-sm text-slate-500">
+                                    Daily attendance activity, real-time punch timestamps, and cumulative worked hours.
+                                </p>
+                            </div>
                         </div>
-                        <div class="card-body space-y-4">
 
-                            <!-- Filters -->
-                            <div class="flex flex-col md:flex-row gap-3 items-start md:items-end">
+                        <!-- Action Controls -->
+                        <div class="flex items-center gap-2 no-print">
+                            <button id="btnCSV" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-xs inline-flex items-center gap-2 transition-all">
+                                <i class="fa-solid fa-file-csv text-emerald-600 text-sm"></i> Export CSV
+                            </button>
+                            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-xs inline-flex items-center gap-2 transition-all">
+                                <i class="fa-solid fa-print text-indigo-600 text-sm"></i> Print
+                            </button>
+                            <a href="attendance_report_days.php" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 border border-indigo-100 text-indigo-700 hover:bg-indigo-100 shadow-xs inline-flex items-center gap-2 transition-all">
+                                <i class="fa-solid fa-chart-column"></i> Range Report
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Print Title Header (Visible only on print) -->
+                    <div class="print-only text-center mb-6">
+                        <h2 class="text-2xl font-bold">WorkSync · Daily Attendance Report</h2>
+                        <p class="text-xs text-slate-500 mt-1" id="printReportMeta">Generated on: <?= date('F j, Y, g:i a') ?></p>
+                    </div>
+
+                    <!-- KPI Statistics Row -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
+                        <div class="card p-4 bg-white border-l-4 border-l-emerald-500">
+                            <div class="flex items-center justify-between">
                                 <div>
-                                    <label class="text-xs text-slate-500 block mb-1">Report Date</label>
-                                    <input id="dateInput" type="date" class="border border-slate-300 rounded-lg px-3 py-2 bg-white" />
+                                    <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Present Today</p>
+                                    <h3 id="kpiPresent" class="text-3xl font-bold text-slate-900 mono mt-1">0</h3>
+                                </div>
+                                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                                    <i class="fa-solid fa-user-check"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-emerald-600 font-semibold mt-2">Active punch-ins</p>
+                        </div>
+
+                        <div class="card p-4 bg-white border-l-4 border-l-indigo-500">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Worked Time</p>
+                                    <h3 id="kpiTotal" class="text-3xl font-bold text-slate-900 mono mt-1">00:00:00</h3>
+                                </div>
+                                <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
+                                    <i class="fa-solid fa-business-time"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2">Cumulative workforce hours</p>
+                        </div>
+
+                        <div class="card p-4 bg-white border-l-4 border-l-sky-500">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Average Worked Time</p>
+                                    <h3 id="kpiAvg" class="text-3xl font-bold text-slate-900 mono mt-1">00:00:00</h3>
+                                </div>
+                                <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-lg">
+                                    <i class="fa-solid fa-chart-line"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2">Per present employee</p>
+                        </div>
+                    </div>
+
+                    <!-- Filter Bar -->
+                    <div class="card p-4 bg-white no-print">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-xs">
+                            <div class="flex flex-col sm:flex-row sm:items-end gap-3 flex-1">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Report Date</label>
+                                    <input id="dateInput" type="date" class="input w-44 py-1.5 text-xs bg-slate-50/50 font-medium" />
                                 </div>
                                 <div>
-                                    <label class="text-xs text-slate-500 block mb-1">Timezone</label>
-                                    <select id="tzSelect" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Timezone</label>
+                                    <select id="tzSelect" class="input w-52 py-1.5 text-xs bg-slate-50/50 font-medium">
                                         <option value="America/Chicago">America/Chicago (Illinois)</option>
                                         <option value="Asia/Manila">Asia/Manila (Philippines)</option>
                                     </select>
                                 </div>
-                                <div class="flex gap-2">
-                                    <button id="btnRefresh" class="btn btn-primary"><i class="fa fa-rotate-right mr-2"></i>Refresh</button>
-                                    <button id="btnCSV" class="btn btn-outline"><i class="fa fa-file-csv mr-2"></i>Export CSV</button>
-                                </div>
-                                <div class="ml-auto text-sm text-slate-500 hidden md:block">
-                                    <span id="summaryDate">—</span>
-                                </div>
+                                <button id="btnRefresh" type="button" class="py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs inline-flex items-center gap-1.5 transition-all">
+                                    <i class="fa-solid fa-rotate"></i> Refresh Report
+                                </button>
                             </div>
-
-                            <!-- KPIs -->
-                            <div class="grid grid-cols-auto gap-3">
-                                <div class="kpi">
-                                    <div class="text-xs text-slate-500">Present</div>
-                                    <div id="kpiPresent" class="text-2xl font-semibold mono">0</div>
-                                </div>
-                                <div class="kpi">
-                                    <div class="text-xs text-slate-500">Total Worked</div>
-                                    <div id="kpiTotal" class="text-2xl font-semibold mono">00:00:00</div>
-                                </div>
-                                <div class="kpi">
-                                    <div class="text-xs text-slate-500">Avg Worked</div>
-                                    <div id="kpiAvg" class="text-2xl font-semibold mono">00:00:00</div>
-                                </div>
+                            <div class="text-xs font-semibold text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200/80">
+                                <span id="summaryDate">—</span>
                             </div>
-
-                            <!-- Table -->
-                            <div class="overflow-x-auto">
-                                <table class="min-w-full text-sm">
-                                    <thead>
-                                        <tr class="text-left text-slate-600 border-b border-slate-100">
-                                            <th class="py-2 pr-4">User</th>
-                                            <th class="py-2 pr-4">Date</th>
-                                            <th class="py-2 pr-4">Time In</th>
-                                            <th class="py-2 pr-4">Break In</th>
-                                            <th class="py-2 pr-4">Break Out</th>
-                                            <th class="py-2 pr-4">Time Out</th>
-                                            <th class="py-2 pr-4">Worked</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="tblBody">
-                                        <tr>
-                                            <td colspan="7" class="py-6 text-center text-slate-500">Loading…</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-
                         </div>
-                    </section>
+                    </div>
+
+                    <!-- Data Table -->
+                    <div class="card overflow-hidden bg-white">
+                        <div class="p-4 border-b border-slate-100 flex items-center justify-between no-print">
+                            <h2 class="text-sm font-bold text-slate-800">Daily Punch Logs</h2>
+                            <span class="text-xs text-slate-400 font-medium">Auto-synced with live punches</span>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/75 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                        <th class="py-3 px-4">Employee</th>
+                                        <th class="py-3 px-4">Date</th>
+                                        <th class="py-3 px-4 text-center">Time In</th>
+                                        <th class="py-3 px-4 text-center">Break In</th>
+                                        <th class="py-3 px-4 text-center">Break Out</th>
+                                        <th class="py-3 px-4 text-center">Time Out</th>
+                                        <th class="py-3 px-4 text-center">Worked Hours</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tblBody" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr>
+                                        <td colspan="7" class="py-12 px-4 text-center text-slate-400">
+                                            <i class="fa fa-spinner fa-spin text-xl mb-2 block text-indigo-500"></i>
+                                            Loading daily attendance...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
 
                 </div>
             </main>
@@ -180,9 +256,13 @@ require_login();
             return `${pad(h)}:${pad(m)}:${pad(s)}`;
         }
 
+        function escapeHtml(s) {
+            return (s ?? '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+        }
+
         const today = new Date();
         dateInput.value = today.toISOString().slice(0, 10);
-        tzSelect.value = 'America/Chicago'; // default to Illinois
+        tzSelect.value = 'America/Chicago';
 
         function fmtTimeTZ(epochSec, tz) {
             if (!epochSec) return '—';
@@ -200,9 +280,10 @@ require_login();
             const [y, m, d] = y_m_d.split('-').map(Number);
             const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
             return new Intl.DateTimeFormat(undefined, {
-                year: 'numeric',
                 month: 'short',
                 day: '2-digit',
+                year: 'numeric',
+                weekday: 'short',
                 timeZone: tz
             }).format(dt);
         }
@@ -210,51 +291,97 @@ require_login();
         async function loadReport() {
             const date = dateInput.value || new Date().toISOString().slice(0, 10);
             const tz = tzSelect.value || 'America/Chicago';
-            bodyEl.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500">Loading…</td></tr>`;
+            bodyEl.innerHTML = `<tr><td colspan="7" class="py-12 px-4 text-center text-slate-400"><i class="fa fa-spinner fa-spin text-xl mb-2 block text-indigo-500"></i>Loading daily report...</td></tr>`;
 
-            const url = `${API}?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`;
-            const res = await fetch(url, {
-                cache: 'no-store'
-            });
-            const json = await res.json();
+            btnRefresh.disabled = true;
+            btnRefresh.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Refreshing...';
 
-            if (!json.success) {
-                bodyEl.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-rose-600">${json.error || 'Failed to load'}</td></tr>`;
-                return;
+            try {
+                const url = `${API}?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`;
+                const res = await fetch(url, { cache: 'no-store' });
+                const json = await res.json();
+
+                if (!json.success) {
+                    bodyEl.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-rose-600 font-semibold text-sm">${escapeHtml(json.error || 'Failed to load report')}</td></tr>`;
+                    return;
+                }
+
+                const data = json.data;
+                tzLabel.innerHTML = `<i class="fa-solid fa-earth-americas text-indigo-500 text-[10px]"></i> Timezone: ${escapeHtml(data.tz_name)}`;
+                summaryDate.textContent = `Report Date: ${fmtDateTZ(data.date, data.tz_name)}`;
+
+                kpiPresent.textContent = data.present_count ?? 0;
+                kpiTotal.textContent = hms(data.total_worked ?? 0);
+                kpiAvg.textContent = hms(data.avg_worked ?? 0);
+
+                const items = data.items || [];
+                if (items.length === 0) {
+                    bodyEl.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="py-12 px-4 text-center">
+                                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2 text-lg">
+                                    <i class="fa-regular fa-calendar-xmark"></i>
+                                </div>
+                                <p class="text-sm font-semibold text-slate-700">No attendance records for this date</p>
+                                <p class="text-xs text-slate-400 mt-0.5">Employees have not clocked in or punches are outside the selected date.</p>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                bodyEl.innerHTML = items.map(it => {
+                    const initials = (it.user_name || 'U').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                    const hasWorked = (it.worked_hms && it.worked_hms !== '00:00:00');
+
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0 shadow-2xs">
+                                        ${escapeHtml(initials)}
+                                    </div>
+                                    <div>
+                                        <div class="font-bold text-slate-800 leading-tight">
+                                            ${escapeHtml(it.user_name)}
+                                        </div>
+                                        ${it.username ? `<div class="text-[11px] text-slate-400">@${escapeHtml(it.username)}</div>` : ''}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3 px-4 text-slate-600 font-medium">
+                                ${fmtDateTZ(it.work_date, data.tz_name)}
+                            </td>
+                            <td class="py-3 px-4 text-center mono text-xs font-semibold ${it.time_in_ts ? 'text-slate-800' : 'text-slate-300'}">
+                                ${fmtTimeTZ(it.time_in_ts, data.tz_name)}
+                            </td>
+                            <td class="py-3 px-4 text-center mono text-xs ${it.break_in_ts ? 'text-slate-600' : 'text-slate-300'}">
+                                ${fmtTimeTZ(it.break_in_ts, data.tz_name)}
+                            </td>
+                            <td class="py-3 px-4 text-center mono text-xs ${it.break_out_ts ? 'text-slate-600' : 'text-slate-300'}">
+                                ${fmtTimeTZ(it.break_out_ts, data.tz_name)}
+                            </td>
+                            <td class="py-3 px-4 text-center mono text-xs font-semibold ${it.time_out_ts ? 'text-slate-800' : 'text-slate-300'}">
+                                ${fmtTimeTZ(it.time_out_ts, data.tz_name)}
+                            </td>
+                            <td class="py-3 px-4 text-center mono text-xs ${hasWorked ? 'font-bold text-indigo-700' : 'text-slate-400'}">
+                                ${escapeHtml(it.worked_hms || '00:00:00')}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (e) {
+                bodyEl.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-rose-600 font-semibold text-sm">${escapeHtml(e.message)}</td></tr>`;
+            } finally {
+                btnRefresh.disabled = false;
+                btnRefresh.innerHTML = '<i class="fa-solid fa-rotate"></i> Refresh Report';
             }
-
-            const data = json.data;
-            tzLabel.textContent = `Timezone: ${data.tz_name}`;
-            summaryDate.textContent = `Report Date (${data.tz_name}): ${fmtDateTZ(data.date, data.tz_name)}`;
-
-            kpiPresent.textContent = data.present_count ?? 0;
-            kpiTotal.textContent = hms(data.total_worked ?? 0);
-            kpiAvg.textContent = hms(data.avg_worked ?? 0);
-
-            const items = data.items || [];
-            if (items.length === 0) {
-                bodyEl.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500">No records.</td></tr>`;
-                return;
-            }
-
-            bodyEl.innerHTML = items.map(it => `
-        <tr class="border-b border-slate-100">
-          <td class="py-2 pr-4">
-            ${it.user_name}${it.username ? ` <span class="text-slate-500">(${it.username})</span>` : ''}
-          </td>
-          <td class="py-2 pr-4">${fmtDateTZ(it.work_date, data.tz_name)}</td>
-          <td class="py-2 pr-4 mono">${fmtTimeTZ(it.time_in_ts, data.tz_name)}</td>
-          <td class="py-2 pr-4 mono">${fmtTimeTZ(it.break_in_ts, data.tz_name)}</td>
-          <td class="py-2 pr-4 mono">${fmtTimeTZ(it.break_out_ts, data.tz_name)}</td>
-          <td class="py-2 pr-4 mono">${fmtTimeTZ(it.time_out_ts, data.tz_name)}</td>
-          <td class="py-2 pr-4 mono">${it.worked_hms}</td>
-        </tr>
-      `).join('');
         }
 
         btnRefresh.addEventListener('click', () => {
             loadReport().catch(err => alert(err.message));
         });
+
         btnCSV.addEventListener('click', () => {
             const date = dateInput.value || new Date().toISOString().slice(0, 10);
             const tz = tzSelect.value || 'America/Chicago';

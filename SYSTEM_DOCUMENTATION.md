@@ -265,12 +265,15 @@ Whenever `git pull` executes, the hook unlinks the lock file and runs `database_
   - Data table with distance meters, target zone, and single-click **Export to CSV**.
 
 ### 5.5 Attendance Reporting & Analytics
-- **Today's Attendance Report (`pages/attendance_report_today.php`)**:
-  - Displays all branch employees clocked in today, their current punch state, worked hours, and GPS addresses.
-  - One-click CSV export.
 - **Range / Days Attendance Report (`pages/attendance_report_days.php`)**:
-  - Multi-day breakdown per employee calculating worked hours, break durations, late arrivals (against weekly schedule), and undertime.
-  - Full CSV export with summary statistics.
+  - Overhauled enterprise UI with Google Font Outfit, branded header, and quick date presets (`Today`, `Yesterday`, `This Week`, `Last 7 Days`, `This Month`, `Last Month`).
+  - Color-accented KPI metric cards (`Present`, `Total Worked`, `Average Worked`, `Total Late`, `Total Undertime`, `Total Break`).
+  - Advanced Pivot Matrix with **sticky pinned employee column** (`sticky left-0`) ensuring employee identification remains visible during multi-day horizontal scrolling.
+  - Tabular-nums monospace formatting, soft badges for tardiness highlighting, and print stylesheet (`@media print`) support.
+  - Single-click CSV export and timezone selection (`America/Chicago` / `Asia/Manila`).
+- **Today's Attendance Report (`pages/attendance_report_today.php`)**:
+  - Live daily attendance punch monitoring with KPI counters (`Present Today`, `Total Worked Time`, `Average Worked Time`).
+  - Employee avatar card cells, formatted punch timestamps (`Time In`, `Break In`, `Break Out`, `Time Out`), and CSV export.
 - **Employee Record Report (`pages/employee_report_record.php`)**:
   - Monthly cutoff periods (`1st–15th` and `16th–31st`) or custom date ranges.
   - Comprehensive attendance sheet per employee with inline GPS location buttons opening Google Maps.
