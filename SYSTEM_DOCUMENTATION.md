@@ -427,4 +427,4 @@ To ensure reliable environment variable loading across all web server environmen
    - **Header:** Renders the **WorkSync** brand logo alongside an operating company badge.
    - **Footer:** Pinned footer displays the active "Company In Use" status badge and company link.
 3. **Top Header Navbar (`assets/modules/nav_bar.php`)**:
-   - Displays an inline operating company badge (`bg-teal-50 border-teal-200 text-teal-800`) rendering exclusively the `.env` company name.
+   - Kept clean, uncluttered, and focused exclusively on essential utility controls (sidebar toggle, theme toggle, notifications, and authenticated user profile menu).

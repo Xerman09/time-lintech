@@ -73,6 +73,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Created `GEMINI.md` and `AGENTS.md` to instruct AI agents to continuously maintain system documentation.
 
 ### Fixed
+- **Navbar Clean-Up (`assets/modules/nav_bar.php`)**:
+  - Removed duplicate partner tags (`PARTNERS: Lintech • Usintellix • FIS`) from the global navigation bar, restoring a clean, minimal header focused exclusively on navigation, theme toggle, notifications, and user profile management.
 - **Sign-In Viewport Overflow & Layout Polish (`signin.php`)**:
   - Resolved vertical cutoff issue where oversized padding and stacked branding elements caused the top logo and bottom footer to clip outside the browser viewport on standard screens.
   - Redesigned the auth card header into a compact, horizontal brand lockup (`logo.png` + `WorkSync` + `COMPANY_NAME` badge) with direct company website link.
