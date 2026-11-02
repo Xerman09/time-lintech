@@ -151,7 +151,13 @@ try {
                 TIME_FORMAT(time_in, '%H:%i')    AS time_in,
                 TIME_FORMAT(break_in, '%H:%i')   AS break_in,
                 TIME_FORMAT(break_out, '%H:%i')  AS break_out,
-                TIME_FORMAT(time_out, '%H:%i')   AS time_out
+                TIME_FORMAT(time_out, '%H:%i')   AS time_out,
+                track_location,
+                location_mode,
+                geo_lat,
+                geo_lng,
+                geo_radius,
+                geo_address
             FROM user_weekly_schedule
             WHERE user_id = ?
             ORDER BY day_of_week ASC
@@ -167,12 +173,18 @@ try {
         while ($r = $res->fetch_assoc()) {
             $dow = (int)$r['day_of_week'];
             $rows[$dow] = [
-                'day_of_week' => $dow,
-                'is_rest_day' => (int)$r['is_rest_day'],
-                'time_in'     => $r['time_in'],
-                'break_in'    => $r['break_in'],
-                'break_out'   => $r['break_out'],
-                'time_out'    => $r['time_out'],
+                'day_of_week'    => $dow,
+                'is_rest_day'    => (int)$r['is_rest_day'],
+                'time_in'        => $r['time_in'],
+                'break_in'       => $r['break_in'],
+                'break_out'      => $r['break_out'],
+                'time_out'       => $r['time_out'],
+                'track_location' => (int)($r['track_location'] ?? 0),
+                'location_mode'  => (string)($r['location_mode'] ?? 'default'),
+                'geo_lat'        => isset($r['geo_lat']) && $r['geo_lat'] !== null ? (float)$r['geo_lat'] : null,
+                'geo_lng'        => isset($r['geo_lng']) && $r['geo_lng'] !== null ? (float)$r['geo_lng'] : null,
+                'geo_radius'     => max(10, (int)($r['geo_radius'] ?? 100)),
+                'geo_address'    => $r['geo_address'] ?? null,
             ];
         }
         $stmt->close();
@@ -181,12 +193,18 @@ try {
         for ($i = 1; $i <= 7; $i++) {
             if (!isset($rows[$i])) {
                 $rows[$i] = [
-                    'day_of_week' => $i,
-                    'is_rest_day' => 0,
-                    'time_in'     => null,
-                    'break_in'    => null,
-                    'break_out'   => null,
-                    'time_out'    => null,
+                    'day_of_week'    => $i,
+                    'is_rest_day'    => 0,
+                    'time_in'        => null,
+                    'break_in'       => null,
+                    'break_out'      => null,
+                    'time_out'       => null,
+                    'track_location' => 0,
+                    'location_mode'  => 'default',
+                    'geo_lat'        => null,
+                    'geo_lng'        => null,
+                    'geo_radius'     => 100,
+                    'geo_address'    => null,
                 ];
             }
         }
@@ -217,8 +235,8 @@ try {
             if (!empty($scheduleRows)) {
                 $ins = $conn->prepare("
                     INSERT INTO user_weekly_schedule
-                        (user_id, day_of_week, is_rest_day, time_in, break_in, break_out, time_out)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                        (user_id, day_of_week, is_rest_day, time_in, break_in, break_out, time_out, track_location, location_mode, geo_lat, geo_lng, geo_radius, geo_address)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 if (!$ins) throw new Exception('Failed to prepare insert schedule: ' . $conn->error);
 
@@ -226,21 +244,33 @@ try {
                     $dow = (int)($row['day_of_week'] ?? $row['dow'] ?? 0);
                     if ($dow < 1 || $dow > 7) continue;
 
-                    $isRest   = !empty($row['is_rest_day']) ? 1 : 0;
-                    $timeIn   = um_normalize_time($row['time_in']   ?? null);
-                    $breakIn  = um_normalize_time($row['break_in']  ?? null);
-                    $breakOut = um_normalize_time($row['break_out'] ?? null);
-                    $timeOut  = um_normalize_time($row['time_out']  ?? null);
+                    $isRest     = !empty($row['is_rest_day']) ? 1 : 0;
+                    $timeIn     = um_normalize_time($row['time_in']   ?? null);
+                    $breakIn    = um_normalize_time($row['break_in']  ?? null);
+                    $breakOut   = um_normalize_time($row['break_out'] ?? null);
+                    $timeOut    = um_normalize_time($row['time_out']  ?? null);
+                    $trackLoc   = !empty($row['track_location']) ? 1 : 0;
+                    $locMode    = in_array($row['location_mode'] ?? 'default', ['default', 'custom', 'none'], true) ? $row['location_mode'] : 'default';
+                    $geoLat     = isset($row['geo_lat']) && is_numeric($row['geo_lat']) ? (float)$row['geo_lat'] : null;
+                    $geoLng     = isset($row['geo_lng']) && is_numeric($row['geo_lng']) ? (float)$row['geo_lng'] : null;
+                    $geoRadius  = max(10, (int)($row['geo_radius'] ?? 100));
+                    $geoAddress = !empty($row['geo_address']) ? mb_substr(trim((string)$row['geo_address']), 0, 500) : null;
 
                     $ins->bind_param(
-                        'siissss',
+                        'siissssisddis',
                         $userId,
                         $dow,
                         $isRest,
                         $timeIn,
                         $breakIn,
                         $breakOut,
-                        $timeOut
+                        $timeOut,
+                        $trackLoc,
+                        $locMode,
+                        $geoLat,
+                        $geoLng,
+                        $geoRadius,
+                        $geoAddress
                     );
                     $ins->execute();
                 }

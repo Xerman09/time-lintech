@@ -152,8 +152,8 @@ function computeDistanceMeters(float $lat1, float $lng1, float $lat2, float $lng
     return $earthRadius * $c;
 }
 
-/** Fetch user's geolocation area configuration */
-function getUserGeoConfig(mysqli $conn, int $branchId, string $userId): array
+/** Fetch user's geolocation area configuration, taking day-of-week schedule into account */
+function getUserGeoConfig(mysqli $conn, int $branchId, string $userId, ?string $workDate = null): array
 {
     $default = [
         'track_location' => 0,
@@ -163,20 +163,65 @@ function getUserGeoConfig(mysqli $conn, int $branchId, string $userId): array
         'geo_address'    => null,
     ];
     try {
+        // Fetch user default geolocation settings
         $stmt = $conn->prepare("SELECT track_location, geo_lat, geo_lng, geo_radius, geo_address FROM users WHERE user_id=? AND acc_no=? LIMIT 1");
         if (!$stmt) return $default;
         $stmt->bind_param('si', $userId, $branchId);
         $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
+        $userRow = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        if (!$row) return $default;
-        return [
-            'track_location' => (int)($row['track_location'] ?? 0) === 1 ? 1 : 0,
-            'geo_lat'        => isset($row['geo_lat']) && $row['geo_lat'] !== null ? (float)$row['geo_lat'] : null,
-            'geo_lng'        => isset($row['geo_lng']) && $row['geo_lng'] !== null ? (float)$row['geo_lng'] : null,
-            'geo_radius'     => max(10, (int)($row['geo_radius'] ?? 100)),
-            'geo_address'    => $row['geo_address'] ?? null,
+        if (!$userRow) return $default;
+
+        $effective = [
+            'track_location' => (int)($userRow['track_location'] ?? 0) === 1 ? 1 : 0,
+            'geo_lat'        => isset($userRow['geo_lat']) && $userRow['geo_lat'] !== null ? (float)$userRow['geo_lat'] : null,
+            'geo_lng'        => isset($userRow['geo_lng']) && $userRow['geo_lng'] !== null ? (float)$userRow['geo_lng'] : null,
+            'geo_radius'     => max(10, (int)($userRow['geo_radius'] ?? 100)),
+            'geo_address'    => $userRow['geo_address'] ?? null,
         ];
+
+        // Check day-of-week schedule (1 = Monday, 7 = Sunday)
+        $targetDate = $workDate ?? todayLocal();
+        $dow = (int)date('N', strtotime($targetDate));
+
+        $stmt2 = $conn->prepare("SELECT is_rest_day, track_location, location_mode, geo_lat, geo_lng, geo_radius, geo_address FROM user_weekly_schedule WHERE user_id=? AND day_of_week=? LIMIT 1");
+        if ($stmt2) {
+            $stmt2->bind_param('si', $userId, $dow);
+            $stmt2->execute();
+            $sched = $stmt2->get_result()->fetch_assoc();
+            $stmt2->close();
+
+            if ($sched) {
+                // If it's a rest day, do not enforce location tracking
+                if (!empty($sched['is_rest_day'])) {
+                    $effective['track_location'] = 0;
+                    return $effective;
+                }
+
+                $schedTrack = (int)($sched['track_location'] ?? 0);
+                $locMode = (string)($sched['location_mode'] ?? 'default');
+
+                if ($schedTrack === 0) {
+                    // Location verification disabled for this specific day (e.g. Work From Home)
+                    $effective['track_location'] = 0;
+                    return $effective;
+                }
+
+                // Location verification enabled for today
+                $effective['track_location'] = 1;
+
+                if ($locMode === 'custom' && $sched['geo_lat'] !== null && $sched['geo_lng'] !== null) {
+                    // Day has a custom location configured
+                    $effective['geo_lat']     = (float)$sched['geo_lat'];
+                    $effective['geo_lng']     = (float)$sched['geo_lng'];
+                    $effective['geo_radius']  = max(10, (int)($sched['geo_radius'] ?? 100));
+                    $effective['geo_address'] = $sched['geo_address'] ?? $effective['geo_address'];
+                }
+                // If locMode === 'default', keep user's default geo_lat / geo_lng / geo_radius
+            }
+        }
+
+        return $effective;
     } catch (\Throwable $e) {
         return $default;
     }

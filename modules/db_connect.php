@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':geo-v2'
+        ':geo-schedule-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -190,6 +190,30 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                     $conn->query("ALTER TABLE `leave_requests` ADD COLUMN `{$col}` {$def}");
                 }
                 $verify = $conn->query("SHOW COLUMNS FROM `leave_requests` LIKE '{$col}'");
+                if (!$verify || $verify->num_rows === 0) {
+                    $allVerified = false;
+                }
+            } catch (\Throwable $e) {
+                $allVerified = false;
+            }
+        }
+
+        // 6. Ensure per-day schedule geolocation columns on `user_weekly_schedule`
+        $scheduleColumns = [
+            'track_location' => 'TINYINT(1) NOT NULL DEFAULT 0',
+            'location_mode'  => "VARCHAR(20) NOT NULL DEFAULT 'default'",
+            'geo_lat'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'geo_lng'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
+            'geo_radius'     => 'INT NOT NULL DEFAULT 100',
+            'geo_address'    => 'VARCHAR(500) NULL DEFAULT NULL',
+        ];
+        foreach ($scheduleColumns as $col => $def) {
+            try {
+                $check = $conn->query("SHOW COLUMNS FROM `user_weekly_schedule` LIKE '{$col}'");
+                if ($check && $check->num_rows === 0) {
+                    $conn->query("ALTER TABLE `user_weekly_schedule` ADD COLUMN `{$col}` {$def}");
+                }
+                $verify = $conn->query("SHOW COLUMNS FROM `user_weekly_schedule` LIKE '{$col}'");
                 if (!$verify || $verify->num_rows === 0) {
                     $allVerified = false;
                 }

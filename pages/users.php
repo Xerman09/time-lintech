@@ -548,14 +548,15 @@ require_login();
                                         <th class="text-left py-2 px-3">Break In</th>
                                         <th class="text-left py-2 px-3">Break Out</th>
                                         <th class="text-left py-2 px-3">Time Out</th>
+                                        <th class="text-left py-2 px-3 whitespace-nowrap">Location Requirement</th>
                                     </tr>
                                 </thead>
                                 <tbody class="align-middle">
                                     <tr>
-                                        <td class="py-1 px-3">Monday</td>
+                                        <td class="py-1 px-3 font-medium">Monday</td>
                                         <td class="py-1 px-3 text-center">
-                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600">
-                                                <input type="checkbox" id="sched-mon-rest" class="h-4 w-4">
+                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600 cursor-pointer">
+                                                <input type="checkbox" id="sched-mon-rest" class="h-4 w-4 rounded">
                                                 <span>RD</span>
                                             </label>
                                         </td>
@@ -563,12 +564,29 @@ require_login();
                                         <td class="py-1 px-3"><input type="time" id="sched-mon-break-in" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-mon-break-out" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-mon-time-out" class="input !py-1 !px-2" /></td>
+                                        <td class="py-1 px-3">
+                                            <div class="flex items-center gap-1.5 min-w-[210px]">
+                                                <select id="sched-mon-loc-mode" class="input !py-1 !px-2 text-xs !w-auto">
+                                                    <option value="default">Default Location</option>
+                                                    <option value="custom">Custom Area...</option>
+                                                    <option value="off">Off (No GPS / WFH)</option>
+                                                </select>
+                                                <button type="button" id="sched-mon-loc-btn" class="px-2 py-1 rounded text-xs border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hidden flex items-center gap-1 whitespace-nowrap" title="Set or edit custom location for Monday">
+                                                    <i class="fa fa-location-dot text-indigo-600"></i>
+                                                    <span id="sched-mon-loc-badge">Set Pin</span>
+                                                </button>
+                                                <input type="hidden" id="sched-mon-geo-lat" />
+                                                <input type="hidden" id="sched-mon-geo-lng" />
+                                                <input type="hidden" id="sched-mon-geo-radius" value="100" />
+                                                <input type="hidden" id="sched-mon-geo-address" />
+                                            </div>
+                                        </td>
                                     </tr>
                                     <tr>
-                                        <td class="py-1 px-3">Tuesday</td>
+                                        <td class="py-1 px-3 font-medium">Tuesday</td>
                                         <td class="py-1 px-3 text-center">
-                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600">
-                                                <input type="checkbox" id="sched-tue-rest" class="h-4 w-4">
+                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600 cursor-pointer">
+                                                <input type="checkbox" id="sched-tue-rest" class="h-4 w-4 rounded">
                                                 <span>RD</span>
                                             </label>
                                         </td>
@@ -576,12 +594,29 @@ require_login();
                                         <td class="py-1 px-3"><input type="time" id="sched-tue-break-in" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-tue-break-out" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-tue-time-out" class="input !py-1 !px-2" /></td>
+                                        <td class="py-1 px-3">
+                                            <div class="flex items-center gap-1.5 min-w-[210px]">
+                                                <select id="sched-tue-loc-mode" class="input !py-1 !px-2 text-xs !w-auto">
+                                                    <option value="default">Default Location</option>
+                                                    <option value="custom">Custom Area...</option>
+                                                    <option value="off">Off (No GPS / WFH)</option>
+                                                </select>
+                                                <button type="button" id="sched-tue-loc-btn" class="px-2 py-1 rounded text-xs border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hidden flex items-center gap-1 whitespace-nowrap" title="Set or edit custom location for Tuesday">
+                                                    <i class="fa fa-location-dot text-indigo-600"></i>
+                                                    <span id="sched-tue-loc-badge">Set Pin</span>
+                                                </button>
+                                                <input type="hidden" id="sched-tue-geo-lat" />
+                                                <input type="hidden" id="sched-tue-geo-lng" />
+                                                <input type="hidden" id="sched-tue-geo-radius" value="100" />
+                                                <input type="hidden" id="sched-tue-geo-address" />
+                                            </div>
+                                        </td>
                                     </tr>
                                     <tr>
-                                        <td class="py-1 px-3">Wednesday</td>
+                                        <td class="py-1 px-3 font-medium">Wednesday</td>
                                         <td class="py-1 px-3 text-center">
-                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600">
-                                                <input type="checkbox" id="sched-wed-rest" class="h-4 w-4">
+                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600 cursor-pointer">
+                                                <input type="checkbox" id="sched-wed-rest" class="h-4 w-4 rounded">
                                                 <span>RD</span>
                                             </label>
                                         </td>
@@ -589,12 +624,29 @@ require_login();
                                         <td class="py-1 px-3"><input type="time" id="sched-wed-break-in" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-wed-break-out" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-wed-time-out" class="input !py-1 !px-2" /></td>
+                                        <td class="py-1 px-3">
+                                            <div class="flex items-center gap-1.5 min-w-[210px]">
+                                                <select id="sched-wed-loc-mode" class="input !py-1 !px-2 text-xs !w-auto">
+                                                    <option value="default">Default Location</option>
+                                                    <option value="custom">Custom Area...</option>
+                                                    <option value="off">Off (No GPS / WFH)</option>
+                                                </select>
+                                                <button type="button" id="sched-wed-loc-btn" class="px-2 py-1 rounded text-xs border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hidden flex items-center gap-1 whitespace-nowrap" title="Set or edit custom location for Wednesday">
+                                                    <i class="fa fa-location-dot text-indigo-600"></i>
+                                                    <span id="sched-wed-loc-badge">Set Pin</span>
+                                                </button>
+                                                <input type="hidden" id="sched-wed-geo-lat" />
+                                                <input type="hidden" id="sched-wed-geo-lng" />
+                                                <input type="hidden" id="sched-wed-geo-radius" value="100" />
+                                                <input type="hidden" id="sched-wed-geo-address" />
+                                            </div>
+                                        </td>
                                     </tr>
                                     <tr>
-                                        <td class="py-1 px-3">Thursday</td>
+                                        <td class="py-1 px-3 font-medium">Thursday</td>
                                         <td class="py-1 px-3 text-center">
-                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600">
-                                                <input type="checkbox" id="sched-thu-rest" class="h-4 w-4">
+                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600 cursor-pointer">
+                                                <input type="checkbox" id="sched-thu-rest" class="h-4 w-4 rounded">
                                                 <span>RD</span>
                                             </label>
                                         </td>
@@ -602,12 +654,29 @@ require_login();
                                         <td class="py-1 px-3"><input type="time" id="sched-thu-break-in" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-thu-break-out" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-thu-time-out" class="input !py-1 !px-2" /></td>
+                                        <td class="py-1 px-3">
+                                            <div class="flex items-center gap-1.5 min-w-[210px]">
+                                                <select id="sched-thu-loc-mode" class="input !py-1 !px-2 text-xs !w-auto">
+                                                    <option value="default">Default Location</option>
+                                                    <option value="custom">Custom Area...</option>
+                                                    <option value="off">Off (No GPS / WFH)</option>
+                                                </select>
+                                                <button type="button" id="sched-thu-loc-btn" class="px-2 py-1 rounded text-xs border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hidden flex items-center gap-1 whitespace-nowrap" title="Set or edit custom location for Thursday">
+                                                    <i class="fa fa-location-dot text-indigo-600"></i>
+                                                    <span id="sched-thu-loc-badge">Set Pin</span>
+                                                </button>
+                                                <input type="hidden" id="sched-thu-geo-lat" />
+                                                <input type="hidden" id="sched-thu-geo-lng" />
+                                                <input type="hidden" id="sched-thu-geo-radius" value="100" />
+                                                <input type="hidden" id="sched-thu-geo-address" />
+                                            </div>
+                                        </td>
                                     </tr>
                                     <tr>
-                                        <td class="py-1 px-3">Friday</td>
+                                        <td class="py-1 px-3 font-medium">Friday</td>
                                         <td class="py-1 px-3 text-center">
-                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600">
-                                                <input type="checkbox" id="sched-fri-rest" class="h-4 w-4">
+                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600 cursor-pointer">
+                                                <input type="checkbox" id="sched-fri-rest" class="h-4 w-4 rounded">
                                                 <span>RD</span>
                                             </label>
                                         </td>
@@ -615,12 +684,29 @@ require_login();
                                         <td class="py-1 px-3"><input type="time" id="sched-fri-break-in" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-fri-break-out" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-fri-time-out" class="input !py-1 !px-2" /></td>
+                                        <td class="py-1 px-3">
+                                            <div class="flex items-center gap-1.5 min-w-[210px]">
+                                                <select id="sched-fri-loc-mode" class="input !py-1 !px-2 text-xs !w-auto">
+                                                    <option value="default">Default Location</option>
+                                                    <option value="custom">Custom Area...</option>
+                                                    <option value="off">Off (No GPS / WFH)</option>
+                                                </select>
+                                                <button type="button" id="sched-fri-loc-btn" class="px-2 py-1 rounded text-xs border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hidden flex items-center gap-1 whitespace-nowrap" title="Set or edit custom location for Friday">
+                                                    <i class="fa fa-location-dot text-indigo-600"></i>
+                                                    <span id="sched-fri-loc-badge">Set Pin</span>
+                                                </button>
+                                                <input type="hidden" id="sched-fri-geo-lat" />
+                                                <input type="hidden" id="sched-fri-geo-lng" />
+                                                <input type="hidden" id="sched-fri-geo-radius" value="100" />
+                                                <input type="hidden" id="sched-fri-geo-address" />
+                                            </div>
+                                        </td>
                                     </tr>
                                     <tr>
-                                        <td class="py-1 px-3">Saturday</td>
+                                        <td class="py-1 px-3 font-medium">Saturday</td>
                                         <td class="py-1 px-3 text-center">
-                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600">
-                                                <input type="checkbox" id="sched-sat-rest" class="h-4 w-4">
+                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600 cursor-pointer">
+                                                <input type="checkbox" id="sched-sat-rest" class="h-4 w-4 rounded">
                                                 <span>RD</span>
                                             </label>
                                         </td>
@@ -628,12 +714,29 @@ require_login();
                                         <td class="py-1 px-3"><input type="time" id="sched-sat-break-in" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-sat-break-out" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-sat-time-out" class="input !py-1 !px-2" /></td>
+                                        <td class="py-1 px-3">
+                                            <div class="flex items-center gap-1.5 min-w-[210px]">
+                                                <select id="sched-sat-loc-mode" class="input !py-1 !px-2 text-xs !w-auto">
+                                                    <option value="default">Default Location</option>
+                                                    <option value="custom">Custom Area...</option>
+                                                    <option value="off">Off (No GPS / WFH)</option>
+                                                </select>
+                                                <button type="button" id="sched-sat-loc-btn" class="px-2 py-1 rounded text-xs border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hidden flex items-center gap-1 whitespace-nowrap" title="Set or edit custom location for Saturday">
+                                                    <i class="fa fa-location-dot text-indigo-600"></i>
+                                                    <span id="sched-sat-loc-badge">Set Pin</span>
+                                                </button>
+                                                <input type="hidden" id="sched-sat-geo-lat" />
+                                                <input type="hidden" id="sched-sat-geo-lng" />
+                                                <input type="hidden" id="sched-sat-geo-radius" value="100" />
+                                                <input type="hidden" id="sched-sat-geo-address" />
+                                            </div>
+                                        </td>
                                     </tr>
                                     <tr>
-                                        <td class="py-1 px-3">Sunday</td>
+                                        <td class="py-1 px-3 font-medium">Sunday</td>
                                         <td class="py-1 px-3 text-center">
-                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600">
-                                                <input type="checkbox" id="sched-sun-rest" class="h-4 w-4">
+                                            <label class="inline-flex items-center gap-1 text-xs text-slate-600 cursor-pointer">
+                                                <input type="checkbox" id="sched-sun-rest" class="h-4 w-4 rounded">
                                                 <span>RD</span>
                                             </label>
                                         </td>
@@ -641,6 +744,23 @@ require_login();
                                         <td class="py-1 px-3"><input type="time" id="sched-sun-break-in" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-sun-break-out" class="input !py-1 !px-2" /></td>
                                         <td class="py-1 px-3"><input type="time" id="sched-sun-time-out" class="input !py-1 !px-2" /></td>
+                                        <td class="py-1 px-3">
+                                            <div class="flex items-center gap-1.5 min-w-[210px]">
+                                                <select id="sched-sun-loc-mode" class="input !py-1 !px-2 text-xs !w-auto">
+                                                    <option value="default">Default Location</option>
+                                                    <option value="custom">Custom Area...</option>
+                                                    <option value="off">Off (No GPS / WFH)</option>
+                                                </select>
+                                                <button type="button" id="sched-sun-loc-btn" class="px-2 py-1 rounded text-xs border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hidden flex items-center gap-1 whitespace-nowrap" title="Set or edit custom location for Sunday">
+                                                    <i class="fa fa-location-dot text-indigo-600"></i>
+                                                    <span id="sched-sun-loc-badge">Set Pin</span>
+                                                </button>
+                                                <input type="hidden" id="sched-sun-geo-lat" />
+                                                <input type="hidden" id="sched-sun-geo-lng" />
+                                                <input type="hidden" id="sched-sun-geo-radius" value="100" />
+                                                <input type="hidden" id="sched-sun-geo-address" />
+                                            </div>
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -1192,7 +1312,34 @@ require_login();
             breakIn: document.getElementById(`sched-${row.key}-break-in`),
             breakOut: document.getElementById(`sched-${row.key}-break-out`),
             timeOut: document.getElementById(`sched-${row.key}-time-out`),
+            locMode: document.getElementById(`sched-${row.key}-loc-mode`),
+            locBtn: document.getElementById(`sched-${row.key}-loc-btn`),
+            locBadge: document.getElementById(`sched-${row.key}-loc-badge`),
+            geoLat: document.getElementById(`sched-${row.key}-geo-lat`),
+            geoLng: document.getElementById(`sched-${row.key}-geo-lng`),
+            geoRadius: document.getElementById(`sched-${row.key}-geo-radius`),
+            geoAddress: document.getElementById(`sched-${row.key}-geo-address`),
         }));
+
+        function updateDayLocUI(r) {
+            if (!r.locMode) return;
+            const mode = r.locMode.value;
+            if (mode === 'custom') {
+                if (r.locBtn) r.locBtn.classList.remove('hidden');
+                const hasCoord = r.geoLat && r.geoLat.value && r.geoLng && r.geoLng.value;
+                const label = r.geoAddress && r.geoAddress.value
+                    ? r.geoAddress.value.substring(0, 16) + (r.geoAddress.value.length > 16 ? '...' : '')
+                    : (hasCoord ? `${Number(r.geoLat.value).toFixed(2)}, ${Number(r.geoLng.value).toFixed(2)}` : 'Set Pin');
+                if (r.locBadge) r.locBadge.textContent = label;
+                if (r.locBtn) {
+                    r.locBtn.classList.toggle('border-emerald-300', !!hasCoord);
+                    r.locBtn.classList.toggle('bg-emerald-50', !!hasCoord);
+                    r.locBtn.classList.toggle('text-emerald-700', !!hasCoord);
+                }
+            } else {
+                if (r.locBtn) r.locBtn.classList.add('hidden');
+            }
+        }
 
         function clearScheduleForm() {
             scheduleInputs.forEach(r => {
@@ -1201,6 +1348,12 @@ require_login();
                 if (r.breakIn) r.breakIn.value = '';
                 if (r.breakOut) r.breakOut.value = '';
                 if (r.timeOut) r.timeOut.value = '';
+                if (r.locMode) r.locMode.value = 'default';
+                if (r.geoLat) r.geoLat.value = '';
+                if (r.geoLng) r.geoLng.value = '';
+                if (r.geoRadius) r.geoRadius.value = '100';
+                if (r.geoAddress) r.geoAddress.value = '';
+                updateDayLocUI(r);
             });
         }
 
@@ -1218,19 +1371,205 @@ require_login();
                 if (row.breakIn) row.breakIn.value = item.break_in || '';
                 if (row.breakOut) row.breakOut.value = item.break_out || '';
                 if (row.timeOut) row.timeOut.value = item.time_out || '';
+
+                const track = Number(item.track_location ?? 0);
+                const mode = item.location_mode || (track === 0 ? 'off' : 'default');
+                if (row.locMode) {
+                    row.locMode.value = (track === 0) ? 'off' : (mode === 'custom' ? 'custom' : 'default');
+                }
+                if (row.geoLat) row.geoLat.value = item.geo_lat != null ? item.geo_lat : '';
+                if (row.geoLng) row.geoLng.value = item.geo_lng != null ? item.geo_lng : '';
+                if (row.geoRadius) row.geoRadius.value = item.geo_radius != null ? item.geo_radius : '100';
+                if (row.geoAddress) row.geoAddress.value = item.geo_address || '';
+
+                updateDayLocUI(row);
             });
         }
 
         function buildSchedulePayload() {
-            return scheduleInputs.map(r => ({
-                day_of_week: r.dow,
-                is_rest_day: r.rest && r.rest.checked ? 1 : 0,
-                time_in: r.timeIn && r.timeIn.value ? r.timeIn.value : '',
-                break_in: r.breakIn && r.breakIn.value ? r.breakIn.value : '',
-                break_out: r.breakOut && r.breakOut.value ? r.breakOut.value : '',
-                time_out: r.timeOut && r.timeOut.value ? r.timeOut.value : '',
-            }));
+            return scheduleInputs.map(r => {
+                const mode = r.locMode ? r.locMode.value : 'default';
+                const track = mode === 'off' ? 0 : 1;
+                return {
+                    day_of_week: r.dow,
+                    is_rest_day: r.rest && r.rest.checked ? 1 : 0,
+                    time_in: r.timeIn && r.timeIn.value ? r.timeIn.value : '',
+                    break_in: r.breakIn && r.breakIn.value ? r.breakIn.value : '',
+                    break_out: r.breakOut && r.breakOut.value ? r.breakOut.value : '',
+                    time_out: r.timeOut && r.timeOut.value ? r.timeOut.value : '',
+                    track_location: track,
+                    location_mode: mode,
+                    geo_lat: r.geoLat && r.geoLat.value !== '' ? Number(r.geoLat.value) : null,
+                    geo_lng: r.geoLng && r.geoLng.value !== '' ? Number(r.geoLng.value) : null,
+                    geo_radius: r.geoRadius && r.geoRadius.value !== '' ? Number(r.geoRadius.value) : 100,
+                    geo_address: r.geoAddress && r.geoAddress.value ? r.geoAddress.value : null,
+                };
+            });
         }
+
+        // Setup Day Location Modal
+        let activeDayLocRow = null;
+        let dayLocMapInstance = null;
+        let dayLocMarker = null;
+        let dayLocCircle = null;
+
+        const dayLocModal = document.getElementById('dayLocationModal');
+        const dayLocModalTitle = document.getElementById('dayLocModalTitle');
+        const dayLocSearchInput = document.getElementById('dayLocSearchInput');
+        const dayLocSearchBtn = document.getElementById('dayLocSearchBtn');
+        const dayLocAddress = document.getElementById('dayLocAddress');
+        const dayLocLat = document.getElementById('dayLocLat');
+        const dayLocLng = document.getElementById('dayLocLng');
+        const dayLocRadius = document.getElementById('dayLocRadius');
+        const dayLocModalClose = document.getElementById('dayLocModalClose');
+        const dayLocModalCancel = document.getElementById('dayLocModalCancel');
+        const dayLocModalSave = document.getElementById('dayLocModalSave');
+
+        function openDayLocModal(r) {
+            activeDayLocRow = r;
+            const dayNames = { 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 7: 'Sunday' };
+            dayLocModalTitle.textContent = `Custom Location for ${dayNames[r.dow] || 'Day'}`;
+
+            // Initialize values from row or fall back to main geo or Manila
+            const initialLat = r.geoLat.value !== '' ? Number(r.geoLat.value) : (geoLat.value !== '' ? Number(geoLat.value) : 14.5995);
+            const initialLng = r.geoLng.value !== '' ? Number(r.geoLng.value) : (geoLng.value !== '' ? Number(geoLng.value) : 120.9842);
+            const initialRadius = r.geoRadius.value !== '' ? Number(r.geoRadius.value) : 100;
+            const initialAddr = r.geoAddress.value || geoAddress.value || '';
+
+            dayLocLat.value = initialLat.toFixed(6);
+            dayLocLng.value = initialLng.toFixed(6);
+            dayLocRadius.value = initialRadius;
+            dayLocAddress.value = initialAddr;
+            dayLocSearchInput.value = '';
+
+            dayLocModal.classList.remove('hidden');
+
+            setTimeout(() => {
+                if (!dayLocMapInstance) {
+                    dayLocMapInstance = L.map('dayLocMap').setView([initialLat, initialLng], 15);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors',
+                        maxZoom: 19
+                    }).addTo(dayLocMapInstance);
+
+                    dayLocMarker = L.marker([initialLat, initialLng], { draggable: true }).addTo(dayLocMapInstance);
+                    dayLocCircle = L.circle([initialLat, initialLng], {
+                        radius: initialRadius,
+                        color: '#6366f1',
+                        fillColor: '#818cf8',
+                        fillOpacity: 0.2
+                    }).addTo(dayLocMapInstance);
+
+                    dayLocMapInstance.on('click', (e) => {
+                        setDayLocCoords(e.latlng.lat, e.latlng.lng, true);
+                    });
+
+                    dayLocMarker.on('dragend', () => {
+                        const pos = dayLocMarker.getLatLng();
+                        setDayLocCoords(pos.lat, pos.lng, true);
+                    });
+                } else {
+                    dayLocMapInstance.invalidateSize();
+                    dayLocMapInstance.setView([initialLat, initialLng], 15);
+                    dayLocMarker.setLatLng([initialLat, initialLng]);
+                    dayLocCircle.setLatLng([initialLat, initialLng]);
+                    dayLocCircle.setRadius(initialRadius);
+                }
+            }, 200);
+        }
+
+        function setDayLocCoords(lat, lng, fetchAddr = false) {
+            dayLocLat.value = Number(lat).toFixed(6);
+            dayLocLng.value = Number(lng).toFixed(6);
+            const rad = Math.max(10, Number(dayLocRadius.value) || 100);
+            if (dayLocMarker) dayLocMarker.setLatLng([lat, lng]);
+            if (dayLocCircle) {
+                dayLocCircle.setLatLng([lat, lng]);
+                dayLocCircle.setRadius(rad);
+            }
+            if (dayLocMapInstance) dayLocMapInstance.panTo([lat, lng]);
+
+            if (fetchAddr) {
+                fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data && data.display_name) {
+                            dayLocAddress.value = data.display_name;
+                        }
+                    })
+                    .catch(() => {});
+            }
+        }
+
+        if (dayLocRadius) {
+            dayLocRadius.addEventListener('input', () => {
+                const rad = Math.max(10, Number(dayLocRadius.value) || 100);
+                if (dayLocCircle) dayLocCircle.setRadius(rad);
+            });
+        }
+
+        if (dayLocSearchBtn) {
+            dayLocSearchBtn.addEventListener('click', async () => {
+                const q = dayLocSearchInput.value.trim();
+                if (!q) return;
+                try {
+                    dayLocSearchBtn.disabled = true;
+                    dayLocSearchBtn.textContent = '...';
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`);
+                    const data = await res.json();
+                    if (data && data.length > 0) {
+                        const lat = parseFloat(data[0].lat);
+                        const lon = parseFloat(data[0].lon);
+                        setDayLocCoords(lat, lon, false);
+                        dayLocAddress.value = data[0].display_name;
+                    } else {
+                        alert('Location not found. Try entering landmark or city.');
+                    }
+                } catch (e) {
+                    alert('Geocoding service unavailable.');
+                } finally {
+                    dayLocSearchBtn.disabled = false;
+                    dayLocSearchBtn.textContent = 'Search';
+                }
+            });
+        }
+
+        function closeDayLocModal() {
+            dayLocModal.classList.add('hidden');
+            activeDayLocRow = null;
+        }
+
+        if (dayLocModalClose) dayLocModalClose.addEventListener('click', closeDayLocModal);
+        if (dayLocModalCancel) dayLocModalCancel.addEventListener('click', closeDayLocModal);
+
+        if (dayLocModalSave) {
+            dayLocModalSave.addEventListener('click', () => {
+                if (!activeDayLocRow) return;
+                activeDayLocRow.geoLat.value = dayLocLat.value;
+                activeDayLocRow.geoLng.value = dayLocLng.value;
+                activeDayLocRow.geoRadius.value = dayLocRadius.value;
+                activeDayLocRow.geoAddress.value = dayLocAddress.value;
+                updateDayLocUI(activeDayLocRow);
+                closeDayLocModal();
+            });
+        }
+
+        // Wire change listeners on schedule inputs
+        scheduleInputs.forEach(r => {
+            if (r.locMode) {
+                r.locMode.addEventListener('change', () => {
+                    updateDayLocUI(r);
+                    if (r.locMode.value === 'custom') {
+                        openDayLocModal(r);
+                    }
+                });
+            }
+            if (r.locBtn) {
+                r.locBtn.addEventListener('click', () => {
+                    openDayLocModal(r);
+                });
+            }
+        });
 
         // Helpers
         function escapeHtml(s) {
@@ -2141,6 +2480,51 @@ require_login();
             await loadUsers();
         })();
     </script>
+    <!-- Day-Specific Location Modal -->
+    <div id="dayLocationModal" class="fixed inset-0 z-[60] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800" id="dayLocModalTitle">Custom Location</h3>
+                    <p class="text-xs text-slate-500">Search address or click on the map to set coordinates for this day.</p>
+                </div>
+                <button type="button" id="dayLocModalClose" class="text-slate-400 hover:text-slate-600 text-xl leading-none p-1 font-bold">&times;</button>
+            </div>
+
+            <div class="flex gap-2">
+                <input type="text" id="dayLocSearchInput" class="input !py-1.5 !px-2.5 text-xs flex-1" placeholder="Search building, street, or city..." />
+                <button type="button" id="dayLocSearchBtn" class="btn btn-light !py-1.5 !px-3 text-xs">Search</button>
+            </div>
+
+            <div id="dayLocMap" class="w-full h-48 rounded-xl border border-slate-200 bg-slate-100"></div>
+
+            <div class="space-y-2">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-0.5">Area Label / Address</label>
+                    <input type="text" id="dayLocAddress" class="input !py-1.5 !px-2.5 text-xs" placeholder="e.g. Branch 2, Client Site BGC, Field Office" />
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-0.5">Latitude</label>
+                        <input type="number" step="any" id="dayLocLat" class="input !py-1.5 !px-2 text-xs" placeholder="Lat" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-0.5">Longitude</label>
+                        <input type="number" step="any" id="dayLocLng" class="input !py-1.5 !px-2 text-xs" placeholder="Lng" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-0.5">Radius (m)</label>
+                        <input type="number" min="10" max="50000" step="10" id="dayLocRadius" class="input !py-1.5 !px-2 text-xs font-semibold" value="100" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" id="dayLocModalCancel" class="btn btn-light !py-1.5 !px-3 text-xs">Cancel</button>
+                <button type="button" id="dayLocModalSave" class="btn btn-primary !py-1.5 !px-4 text-xs font-semibold">Apply to Day</button>
+            </div>
+        </div>
+    </div>
 </body>
 
 </html>
