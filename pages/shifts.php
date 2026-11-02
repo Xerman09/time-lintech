@@ -1308,7 +1308,7 @@ require_login();
                 } else {
                     hint = 'You are not yet clocked in.';
                     stageTitle = 'Ready to Clock In';
-                    stageSub = 'Click Time In to start today's shift';
+                    stageSub = "Click Time In to start today's shift";
                 }
                 pillHtml = '<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>Ready to Clock In</span>';
                 if (liveWorkingDot) liveWorkingDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700';

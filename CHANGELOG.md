@@ -35,6 +35,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Updated cache-busting version strings in `app_favicon()` to ensure immediate browser tab refresh.
 
 ### Fixed
+- **Shift Attendance JavaScript Syntax Error (`pages/shifts.php`)**:
+  - Fixed `Uncaught SyntaxError: Unexpected identifier 's'` caused by an unescaped apostrophe in `stageSub = 'Click Time In to start today\'s shift'`. Corrected to double-quoted string.
 - **Sidebar Footer "Company In Use" Bottom Pinning (`assets/modules/sidebar.php`)**:
   - Restructured `<aside id="sidebar">` with `h-screen fixed inset-y-0 lg:sticky lg:top-0 lg:h-screen lg:flex flex-col` to ensure the sidebar always spans the exact height of the viewport across mobile and desktop.
   - Refactored `#sidebar-scroll` navigation area with `flex-1 min-h-0 overflow-y-auto scroll-smooth` wrapping all menu sections, allowing internal vertical scrolling without layout displacement.
