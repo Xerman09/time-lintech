@@ -531,13 +531,19 @@ html.dark .text-amber-700 {
 }
 
 /* Quick Actions buttons */
-html.dark .btn:disabled {
-    opacity: 0.35 !important;
+html.dark .btn:disabled,
+html.dark .btn-punch:disabled {
+    opacity: 0.45 !important;
     background: #1e293b !important;
     color: #64748b !important;
     border: 1px solid #334155 !important;
     box-shadow: none !important;
-    filter: grayscale(80%) !important;
+    filter: none !important;
+}
+
+html.dark #liveDigitalClock,
+html.dark #liveShiftStatusPill {
+    border-color: #334155 !important;
 }
 
 /* Leaflet Maps Dark Theme Integration */

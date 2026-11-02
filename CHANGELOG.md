@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased / Latest] - 2026-11-02
 
 ### Added
+- **Shift Attendance Comprehensive SaaS UI & UX Overhaul (`pages/shifts.php`, `assets/css/theme-dark.css`)**:
+  - **Live Digital Clock & Shift Status Pill:** Integrated real-time server-synchronized digital clock ticking in seconds (`America/Chicago` timezone) and an animated status pill (`Ready to Clock In`, `Working (Shift Active)`, `On Break`, `Shift Completed`).
+  - **4-Card Top KPI Metric Strip:** Added live informational metric cards for Worked Time (Live counter), Break Duration (accumulated and live break timer), Current Shift Stage with subtitle, and GPS Geofence Compliance with status pulse.
+  - **Tactile Quick Action Cards:** Re-engineered punch controls into large, responsive cards with distinct vibrant gradients, micro-interactions, dynamic subtext feedback (e.g. `✓ In: 08:02 AM`), and clean dark-mode disabled states.
+  - **Today's Punch Timeline Progression:** Added an intuitive 4-stage visual timeline tracker (`Time In` ➔ `Break In` ➔ `Break Out` ➔ `Time Out`) with status checkmarks and interactive Google Maps location pill.
+  - **14-Day History Table & Aggregations:** Upgraded the 14-day timesheet table with status badges (`Completed`, `In Progress`, `On Break`, `Absent/Off`), interactive location modal pins, and a summary footer calculating total shifts logged, total hours worked, and daily average.
+  - **SweetAlert2 Toast Feedback:** Added immediate animated toast confirmations in the top-right corner on every successful punch event.
 - **Brand Logo & Shift Attendance Dark Mode Alignment (`assets/modules/sidebar.php`, `pages/shifts.php`, `assets/css/theme-dark.css`)**:
   - **Sidebar Logo Dark Mode Engine:** Generated a dedicated dark-mode brand icon (`images/logo-dark-mode.png`) where the top arc and clock hands are rendered in crisp, brilliant pure white and the bottom arc in vibrant teal. Implemented automatic theme switching in `assets/modules/sidebar.php` (`logo.png` for light mode, `logo-dark-mode.png` for dark mode), ensuring the entire icon is 100% visible, fully formed, and sharp against dark backgrounds without clipped or invisible arcs.
   - **Shift Attendance Surface Alignment:** Tamed the decorative ambient blob from a bright white haze into a subtle dark indigo glow (`dark:bg-indigo-600/10`), aligned clock squircle badges, and ensured high text contrast for `#workedDisplay` and timestamps.

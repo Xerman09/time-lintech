@@ -225,14 +225,23 @@ Whenever `git pull` executes, the hook unlinks the lock file and runs `database_
 - **Role Verification**: Admin-specific actions and pages check `$_SESSION['role'] === 'admin'`.
 
 ### 5.2 Shift Attendance & Smart Punches (`pages/shifts.php`)
-- **Action Buttons**:
-  - **Time In**: Starts shift, captures GPS location.
+- **Live Digital Clock & Shift Status**:
+  - Real-time digital clock synchronized to branch timezone (`America/Chicago`) ticking every second.
+  - Animated live status pill indicating shift state (`Ready to Clock In`, `Working (Shift Active)`, `On Break`, `Shift Completed`).
+- **4-Card KPI Strip**:
+  - **Worked Time (Live)**: Tabular monospace live timer incrementing every second during active shift.
+  - **Break Duration**: Live break timer when on break, or total break minutes accumulated today.
+  - **Shift Stage**: Textual state indicator with next recommended action.
+  - **GPS Geofence**: Radar pulse indicator showing geofence verification compliance.
+- **Action Buttons & Tactile Cards**:
+  - **Time In**: Starts shift, captures GPS location. Displays recorded punch timestamp directly on button upon completion.
   - **Break In**: Begins lunch/break period.
   - **Break Out**: Concludes break period.
   - **Time Out**: Closes the day's shift.
 - **Smart Actions**: Buttons dynamically enable and disable based on the current shift state (e.g., *Break Out* is disabled until *Break In* has occurred; clicking *Time Out* while on break automatically closes the open break simultaneously).
-- **Live Worked Time Counter**: Real-time counter continuously recalculates accumulated worked seconds, subtracting break durations in real time.
-- **Recent Shift History**: Personal 14-day history table with inline GPS pin buttons displaying exact clock-in coordinates.
+- **Today's Punch Timeline**: Visual 4-step progression chain (`Time In` ➔ `Break In` ➔ `Break Out` ➔ `Time Out`) with status icons and clickable Google Maps location pill.
+- **Recent Shift History & Summary Analytics**: Personal 14-day history table with inline GPS pin buttons displaying exact clock-in coordinates, accompanied by a summary footer displaying total shifts logged, total worked hours, and daily average.
+- **Feedback & Notifications**: Instant SweetAlert2 toast popups confirming each punch action.
 
 ### 5.3 Real-Time GPS Geolocation & Geofencing
 1. When an employee clicks **Time In**, the browser requests GPS coordinates via `navigator.geolocation.getCurrentPosition()`.
