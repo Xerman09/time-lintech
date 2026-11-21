@@ -396,9 +396,11 @@ try {
                         u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
                         u.department_id,
                         u.last_name, u.first_name, u.middle_name,
-                        d.dept_name AS department_name
+                        d.dept_name AS department_name,
+                        b.name AS company_name
                     FROM users u
                     LEFT JOIN departments d ON d.id = u.department_id
+                    LEFT JOIN business_information b ON b.acc_no = u.acc_no
                     WHERE u.user_id=? AND u.acc_no=?";
             $stmt = $conn->prepare($sql);
             $stmt->bind_param('si', $id, $branchId);
