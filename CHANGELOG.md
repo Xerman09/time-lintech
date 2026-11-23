@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased / Latest] - 2026-11-02
 
 ### Added
+- **Portfolio & Social Media Showcase Asset Kit (`PORTFOLIO_AND_LINKEDIN_SUMMARY.md`, `portfolio_assets/`)**:
+  - Populated realistic enterprise showcase records for Lintech Corporation across business profiles, departments, active workforce accounts, and GPS geofence anchors.
+  - Captured 5 high-resolution (1440 × 900) core application screens in Light Mode under `portfolio_assets/`: Sign-In Screen, Shift Attendance Dashboard, Attendance Analytics Report, Interactive Department Modal with Overtime Rules, and User Management Directory.
+  - Authored `PORTFOLIO_AND_LINKEDIN_SUMMARY.md` complete with an embedded screenshot gallery, two tailored LinkedIn post variants (Engaging Showcase vs. Technical Deep Dive), an executive problem-solution case study, a Mermaid architecture flowchart, and a technical challenges & solutions breakdown.
 - **Mandatory Git Commit & Push Directive (`AGENTS.md`, `GEMINI.md`)**:
   - Embedded Rule #6 establishing that every agent lifecycle, feature implementation, UI adjustment, and bug fix must conclude with staging (`git add .`), committing with a descriptive message, and pushing (`git push origin main`) to the remote repository.
 - **Sign In UI & Dark Mode Contrast Overhaul (`signin.php`, `assets/css/theme-dark.css`)**:

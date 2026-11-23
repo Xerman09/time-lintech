@@ -524,3 +524,14 @@ To ensure reliable environment variable loading across all web server environmen
      - Segmented pill tab navigation (User Information, Schedule, Geolocation Area) with subtle elevation and smooth active state switching.
      - Redesigned form fields with crisp uppercase tracking labels, modern focus glow, password reveal toggle, and integrated interactive Geolocation card preview (#openGeoTabBtn).
      - Standardized modal action footer with left-aligned Reset action and right-aligned Cancel / Save User button group.
+
+### 9.5 Portfolio & Social Media Showcase Asset Kit
+The platform includes high-resolution showcase assets and comprehensive technical case studies for portfolio presentations and social media releases:
+- **Image Directory:** `portfolio_assets/`
+  - `01_signin_screen.png`: Sign In Authentication in Light Mode.
+  - `02_shift_dashboard.png`: Shift Attendance Dashboard with Live Counter & Timelines.
+  - `03_attendance_analytics.png`: Workforce Attendance Analytics & Grand Total Aggregation.
+  - `04_department_modal_rules.png`: Interactive Department Overtime Policy Modal.
+  - `05_workforce_user_management.png`: User Directory & Geofence Compliance Administration.
+- **Showcase & Post Kit:** [`PORTFOLIO_AND_LINKEDIN_SUMMARY.md`](./PORTFOLIO_AND_LINKEDIN_SUMMARY.md) containing an embedded gallery, two LinkedIn copy variants (engaging highlight vs. engineering deep dive), and a complete web portfolio case study with Mermaid architecture flowcharts.
+
