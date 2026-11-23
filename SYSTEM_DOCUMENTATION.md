@@ -447,6 +447,10 @@ To preserve documentation integrity as the system evolves, the following guideli
    - Every database query affecting user or attendance records must be strictly scoped to `acc_no = ?` (or `branch_id = ?`) to uphold multi-branch tenant isolation.
 4. **Modal Layering Standard**:
    - All modal overlays in the application must use `z-[100]` for the modal container and `z-[90]` (or higher) for the backdrop to prevent overlapping conflicts with the sidebar (`z-50`) or navbar (`z-40`).
+5. **API Standards**:
+   - Maintain standard JSON responses: `{ "success": true, "data": { ... }, "error": null }`.
+6. **Mandatory Git Commit & Push**:
+   - Every agent task lifecycle must conclude with staging (`git add .`), committing with a descriptive commit message, and pushing (`git push origin main` or the active working branch). Never finish without committing and pushing changes.
 
 ---
 
@@ -503,7 +507,7 @@ To ensure reliable environment variable loading across all web server environmen
 #### 9.4.3 UI Tagging Touchpoints
 1. **Landing / Sign-In Page (`signin.php`)**:
    - **Hero Slideshow Banner:** Cleanly displays "WorkSync Attendance Platform" with a dedicated "Platform In Use By" card showcasing exclusively the active company/partner and a direct website link.
-   - **Login Form Panel:** Features an integrated horizontal brand lockup (`logo.png` + `WorkSync` + `[COMPANY_NAME]` badge), compact responsive spacing (`h-11` inputs, `space-y-3.5`, `overflow-y-auto` viewport protection), official teal `#0c9488` buttons, and a subtle "Operating for [COMPANY_NAME]" footer.
+   - **Login Form Panel & Dark/Light Mode Theme:** Features an integrated horizontal brand lockup with dual-logo switching (`logo.png` in light mode, `logo-dark-mode.png` in dark mode) + `WorkSync` + `[COMPANY_NAME]` badge. Includes a floating dark/light theme toggle button (`#themeToggleBtn`) synchronized with `localStorage`. In dark mode, the sign-in card utilizes a deep, semi-translucent dark slate background (`bg-white/95 dark:bg-slate-900/90`) with crisp high-contrast white text (`#f8fafc`), clean dark-themed inputs, and an official teal `#0c9488` button. Compact responsive spacing (`h-11` inputs, `space-y-3.5`, `overflow-y-auto` viewport protection) and a subtle "Operating for [COMPANY_NAME]" footer.
 2. **Global Sidebar Navigation (`assets/modules/sidebar.php`)**:
    - **Header:** Fixed height (`h-16 shrink-0`) rendering the **WorkSync** brand logo alongside an operating company badge.
    - **Scrollable Navigation Body:** Wraps all menu sections inside `flex-1 min-h-0 overflow-y-auto scroll-smooth sidebar-scroll` with **Shift** (`pages/shifts.php`) positioned at the top for prioritized daily workforce access.

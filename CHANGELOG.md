@@ -9,6 +9,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased / Latest] - 2026-11-02
 
 ### Added
+- **Mandatory Git Commit & Push Directive (`AGENTS.md`, `GEMINI.md`)**:
+  - Embedded Rule #6 establishing that every agent lifecycle, feature implementation, UI adjustment, and bug fix must conclude with staging (`git add .`), committing with a descriptive message, and pushing (`git push origin main`) to the remote repository.
+- **Sign In UI & Dark Mode Contrast Overhaul (`signin.php`, `assets/css/theme-dark.css`)**:
+  - Re-engineered the sign-in authentication page to natively support both Dark and Light themes with seamless contrast.
+  - Eliminated the white-on-white text regression by giving the sign-in card a deep, semi-translucent dark slate background (`bg-white/95 dark:bg-slate-900/90`) and high-contrast typography (`dark:text-white` for headings, `dark:text-slate-300` for field labels, `dark:text-slate-400` for helper text).
+  - Integrated a dedicated floating dark/light theme toggle button (`#themeToggleBtn`) directly on the sign-in page, synchronized with `localStorage.getItem('worksync_theme')`.
+  - Upgraded inputs with styled dark backgrounds, subtle slate borders, and readable placeholder texts, coupled with crisp right-hand input icons.
+  - Switched the brand logo on the sign-in card to automatically display `logo-dark-mode.png` when dark mode is enabled, ensuring the top arc and clock hands shine in crisp white.
+  - Added dedicated `.signin-card` and `[class*="bg-white/95"]` overrides in `assets/css/theme-dark.css` for consistent rendering.
 - **Shift Attendance Comprehensive SaaS UI & UX Overhaul (`pages/shifts.php`, `assets/css/theme-dark.css`)**:
   - **Live Digital Clock & Shift Status Pill:** Integrated real-time server-synchronized digital clock ticking in seconds (`America/Chicago` timezone) and an animated status pill (`Ready to Clock In`, `Working (Shift Active)`, `On Break`, `Shift Completed`).
   - **4-Card Top KPI Metric Strip:** Added live informational metric cards for Worked Time (Live counter), Break Duration (accumulated and live break timer), Current Shift Stage with subtitle, and GPS Geofence Compliance with status pulse.

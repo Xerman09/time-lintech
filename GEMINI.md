@@ -35,3 +35,8 @@ Every AI coding agent operating in this repository **MUST** adhere to the follow
      { "success": true, "data": { ... }, "error": null }
      ```
    - When an API endpoint or action parameter is added or modified, update the [API Endpoints Reference in `SYSTEM_DOCUMENTATION.md`](./SYSTEM_DOCUMENTATION.md#6-api-endpoints-reference).
+
+6. **Mandatory Git Commit & Push**:
+   - Always commit all changes with a descriptive commit message and push to the remote repository after completing any feature, UI adjustment, or bug fix.
+   - Every agent task lifecycle must conclude with staging (`git add .`), committing, and pushing (`git push origin main` or the active working branch).
+

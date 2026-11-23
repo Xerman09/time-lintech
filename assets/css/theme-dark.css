@@ -141,7 +141,10 @@ html.dark aside#sidebar .bg-slate-50\/80 {
    Cards, Panels & Containers
    ========================================================================== */
 html.dark .card,
-html.dark .bg-white {
+html.dark .signin-card,
+html.dark .bg-white,
+html.dark [class*="bg-white/95"],
+html.dark [class*="bg-white/90"] {
     background-color: #111827 !important;
     border-color: #1f2937 !important;
 }
@@ -620,3 +623,30 @@ html.dark #noticeBtnClose:hover {
     background-color: #334155 !important;
     color: #ffffff !important;
 }
+
+/* ==========================================================================
+   Sign In & Auth Screens Dark Mode Polish
+   ========================================================================== */
+html.dark .signin-card {
+    background-color: rgba(15, 23, 42, 0.94) !important;
+    border-color: rgba(30, 41, 59, 0.9) !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+html.dark .signin-card input {
+    background-color: rgba(30, 41, 59, 0.65) !important;
+    border-color: rgba(51, 65, 85, 0.8) !important;
+    color: #ffffff !important;
+}
+
+html.dark .signin-card input:focus {
+    background-color: rgba(30, 41, 59, 0.95) !important;
+    border-color: #2dd4bf !important;
+    box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2) !important;
+    color: #ffffff !important;
+}
+
+html.dark .signin-card label {
+    color: #cbd5e1 !important;
+}
+
