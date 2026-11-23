@@ -527,11 +527,21 @@ To ensure reliable environment variable loading across all web server environmen
 
 ### 9.5 Portfolio & Social Media Showcase Asset Kit
 The platform includes high-resolution showcase assets and comprehensive technical case studies for portfolio presentations and social media releases:
-- **Image Directory:** `portfolio_assets/`
-  - `01_signin_screen.png`: Sign In Authentication in Light Mode.
+- **Image Directory:** `portfolio_assets/` (14 Complete Module Screens in Light Mode)
+  - `01_signin_screen.png`: Sign In Authentication & Co-Branded Portal.
   - `02_shift_dashboard.png`: Shift Attendance Dashboard with Live Counter & Timelines.
   - `03_attendance_analytics.png`: Workforce Attendance Analytics & Grand Total Aggregation.
   - `04_department_modal_rules.png`: Interactive Department Overtime Policy Modal.
   - `05_workforce_user_management.png`: User Directory & Geofence Compliance Administration.
-- **Showcase & Post Kit:** [`PORTFOLIO_AND_LINKEDIN_SUMMARY.md`](./PORTFOLIO_AND_LINKEDIN_SUMMARY.md) containing an embedded gallery, two LinkedIn copy variants (engaging highlight vs. engineering deep dive), and a complete web portfolio case study with Mermaid architecture flowcharts.
+  - `06_user_profile_schedule_modal.png`: User Profile, Weekly Shift Schedule & Geofence Modal.
+  - `07_department_management_overview.png`: Department Management Overview & Capacity Metrics.
+  - `08_leave_requests_portal.png`: Employee Leave Request Submission Portal.
+  - `09_leave_approvals_management.png`: Administrative Leave Approvals Management Dashboard.
+  - `10_today_attendance_report.png`: Today's Live Attendance Monitoring Report.
+  - `11_employee_record_report.png`: Employee Record Report & Timesheet Audit Trail.
+  - `12_leave_analytics_report.png`: Leave Utilization & Department Analytics Report.
+  - `13_companies_management.png`: Enterprise Companies & Multi-Branch Accounts Management.
+  - `14_user_profile_security.png`: User Profile & Security Configuration.
+- **Showcase & Post Kit:** [`PORTFOLIO_AND_LINKEDIN_SUMMARY.md`](./PORTFOLIO_AND_LINKEDIN_SUMMARY.md) containing an embedded gallery of all 14 modules, two LinkedIn copy variants (engaging highlight vs. engineering deep dive), and a complete web portfolio case study with Mermaid architecture flowcharts.
+
 
