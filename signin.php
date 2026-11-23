@@ -29,6 +29,11 @@ if (isset($_SESSION['user_id'])) {
   <link href="<?= $parent ?>assets/css/boxicons/boxicons.min.css?key=<?= time(); ?>" rel="stylesheet" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    }
+  </script>
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,14 +62,147 @@ if (isset($_SESSION['user_id'])) {
       inset: 0;
       z-index: 1;
       background: linear-gradient(135deg, rgba(30, 58, 138, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
+      transition: background 0.3s ease;
     }
 
-    /* Glassmorphic Auth Panel */
-    .glass-panel {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+    /* Light mode right pane */
+    #signin-right-pane {
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
+      border-left: 1px solid rgba(226, 232, 240, 0.8);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+    .signin-blob-1 {
+      background: radial-gradient(circle, rgba(20, 184, 166, 0.15) 0%, transparent 70%);
+      transition: all 0.3s ease;
+    }
+    .signin-blob-2 {
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, transparent 70%);
+      transition: all 0.3s ease;
+    }
+    .signin-logo-box {
+      background: #f0fdfa;
+      border: 1px solid rgba(20, 184, 166, 0.3);
+      transition: all 0.2s ease;
+    }
+    .theme-toggle-btn {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #e2e8f0;
+      color: #64748b;
+      transition: all 0.2s ease;
+    }
+
+    /* =========================================================
+       SUPERIOR DARK MODE FOR SIGN-IN SCREEN
+       ========================================================= */
+    html.dark body {
+      background-color: #070a12 !important;
+    }
+
+    html.dark .hero-overlay {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(7, 10, 18, 0.98) 100%) !important;
+    }
+
+    html.dark #signin-right-pane {
+      background: radial-gradient(at 0% 0%, rgba(30, 41, 59, 0.75) 0px, transparent 60%),
+                  radial-gradient(at 100% 100%, rgba(15, 23, 42, 0.85) 0px, transparent 60%),
+                  #070a12 !important;
+      border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+
+    html.dark .signin-blob-1 {
+      background: radial-gradient(circle, rgba(13, 148, 136, 0.25) 0%, transparent 70%) !important;
+      filter: blur(50px);
+    }
+    html.dark .signin-blob-2 {
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.2) 0%, transparent 70%) !important;
+      filter: blur(50px);
+    }
+
+    html.dark .signin-card {
+      background: rgba(15, 23, 42, 0.94) !important;
+      backdrop-filter: blur(24px) !important;
+      -webkit-backdrop-filter: blur(24px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.9), 0 0 35px rgba(13, 148, 136, 0.1) !important;
+    }
+
+    html.dark .signin-logo-box {
+      background: rgba(30, 41, 59, 0.95) !important;
+      border: 1px solid rgba(71, 85, 105, 0.8) !important;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    html.dark .theme-toggle-btn {
+      background: rgba(30, 41, 59, 0.9) !important;
+      border: 1px solid rgba(71, 85, 105, 0.8) !important;
+      color: #fbbf24 !important;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5) !important;
+    }
+    html.dark .theme-toggle-btn:hover {
+      background: rgba(51, 65, 85, 0.95) !important;
+      color: #fde047 !important;
+      border-color: rgba(148, 163, 184, 0.7) !important;
+    }
+
+    html.dark .signin-card h2 {
+      color: #ffffff !important;
+    }
+
+    html.dark .signin-card .text-slate-500,
+    html.dark .signin-card .text-slate-400 {
+      color: #94a3b8 !important;
+    }
+
+    html.dark .signin-card label {
+      color: #cbd5e1 !important;
+      letter-spacing: 0.05em;
+    }
+
+    html.dark .signin-card input[type="text"],
+    html.dark .signin-card input[type="password"] {
+      background-color: rgba(30, 41, 59, 0.75) !important;
+      border: 1px solid rgba(71, 85, 105, 0.85) !important;
+      color: #ffffff !important;
+    }
+
+    html.dark .signin-card input[type="text"]::placeholder,
+    html.dark .signin-card input[type="password"]::placeholder {
+      color: #64748b !important;
+    }
+
+    html.dark .signin-card input[type="text"]:focus,
+    html.dark .signin-card input[type="password"]:focus {
+      background-color: rgba(30, 41, 59, 0.98) !important;
+      border-color: #14b8a6 !important;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.3) !important;
+      color: #ffffff !important;
+    }
+
+    html.dark .signin-card .bx-id-card,
+    html.dark .signin-card .bx-user,
+    html.dark .signin-card #toggle-password {
+      color: #94a3b8 !important;
+    }
+
+    html.dark .signin-card #toggle-password:hover {
+      color: #f8fafc !important;
+      background-color: rgba(51, 65, 85, 0.6) !important;
+    }
+
+    html.dark .signin-card #remember-me {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+    }
+
+    html.dark .signin-card .border-t,
+    html.dark .signin-card .border-b {
+      border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    html.dark .signin-company-badge {
+      color: #5eead4 !important;
+      background-color: rgba(13, 148, 136, 0.22) !important;
+      border-color: rgba(20, 184, 166, 0.45) !important;
     }
   </style>
 </head>
@@ -113,45 +251,45 @@ if (isset($_SESSION['user_id'])) {
     </section>
 
     <!-- Right login panel -->
-    <section class="w-full lg:w-2/5 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 bg-gradient-to-br from-slate-50 via-slate-100/60 to-slate-200/50 dark:from-slate-950 dark:via-[#0f172a] dark:to-[#0b0f19] relative h-full overflow-y-auto transition-colors duration-200">
+    <section id="signin-right-pane" class="w-full lg:w-2/5 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 relative h-full overflow-y-auto">
       <!-- Dark / Light Mode Floating Toggle -->
-      <button id="themeToggleBtn" type="button" class="absolute top-4 right-4 z-20 w-10 h-10 rounded-xl flex items-center justify-center bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-amber-400 backdrop-blur-md shadow-sm hover:scale-105 active:scale-95 transition-all" title="Toggle Light / Dark Mode" aria-label="Toggle theme">
+      <button id="themeToggleBtn" type="button" class="theme-toggle-btn absolute top-4 right-4 z-20 w-10 h-10 rounded-xl flex items-center justify-center backdrop-blur-md shadow-sm hover:scale-105 active:scale-95 transition-all" title="Toggle Light / Dark Mode" aria-label="Toggle theme">
         <i id="themeToggleIcon" class="fa-solid fa-moon text-sm"></i>
       </button>
 
       <!-- Decorative background blobs -->
-      <div class="absolute top-0 right-0 -mr-20 -mt-20 w-72 h-72 rounded-full bg-teal-200/30 dark:bg-teal-900/15 blur-3xl mix-blend-multiply dark:mix-blend-screen pointer-events-none"></div>
-      <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-blue-200/30 dark:bg-indigo-950/25 blur-3xl mix-blend-multiply dark:mix-blend-screen pointer-events-none"></div>
+      <div class="signin-blob-1 absolute top-0 right-0 -mr-20 -mt-20 w-72 h-72 rounded-full pointer-events-none"></div>
+      <div class="signin-blob-2 absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full pointer-events-none"></div>
       
-      <div class="signin-card w-full max-w-[420px] bg-white/95 dark:bg-slate-900/90 backdrop-blur-2xl p-6 sm:p-8 rounded-3xl shadow-[0_12px_40px_rgb(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-slate-200/80 dark:border-slate-800/90 relative z-10 my-auto transition-all duration-200">
+      <div class="signin-card w-full max-w-[420px] bg-white/95 p-6 sm:p-8 rounded-3xl shadow-[0_12px_40px_rgb(0,0,0,0.06)] border border-slate-200/80 relative z-10 my-auto transition-all duration-200">
         <!-- Brand Header Bar -->
-        <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100 dark:border-slate-800/80">
+        <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
           <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-xl bg-teal-50 dark:bg-slate-800 border border-teal-200/70 dark:border-slate-700 p-1 flex items-center justify-center shrink-0 shadow-xs">
+            <div class="signin-logo-box w-10 h-10 rounded-xl p-1 flex items-center justify-center shrink-0 shadow-xs">
               <img src="<?= $dir ?>images/logo.png?v=<?= file_exists($dir . 'images/logo.png') ? filemtime($dir . 'images/logo.png') : time(); ?>" alt="WorkSync" class="w-7 h-7 object-contain dark:hidden">
               <img src="<?= $dir ?>images/logo-dark-mode.png?v=<?= file_exists($dir . 'images/logo-dark-mode.png') ? filemtime($dir . 'images/logo-dark-mode.png') : time(); ?>" alt="WorkSync" class="w-7 h-7 object-contain hidden dark:block">
             </div>
             <div class="flex flex-col">
               <div class="flex items-center gap-1.5 leading-none">
-                <span class="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">WorkSync</span>
-                <span class="text-slate-300 dark:text-slate-600">•</span>
-                <span class="text-[11px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/70 border border-teal-200/80 dark:border-teal-700/50 px-1.5 py-0.5 rounded leading-none">
+                <span class="text-base font-extrabold text-slate-900 tracking-tight">WorkSync</span>
+                <span class="text-slate-300">•</span>
+                <span class="signin-company-badge text-[11px] font-bold text-teal-700 bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 rounded leading-none">
                   <?= htmlspecialchars($companyName) ?>
                 </span>
               </div>
-              <span class="text-[10px] text-slate-400 dark:text-slate-400 font-medium mt-1">Workforce & Shift Attendance</span>
+              <span class="text-[10px] text-slate-400 font-medium mt-1">Workforce & Shift Attendance</span>
             </div>
           </div>
           <?php if (!empty($companyUrl)): ?>
-            <a href="<?= htmlspecialchars($companyUrl) ?>" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors p-1" title="Visit <?= htmlspecialchars($companyName) ?> Website">
+            <a href="<?= htmlspecialchars($companyUrl) ?>" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-teal-600 transition-colors p-1" title="Visit <?= htmlspecialchars($companyName) ?> Website">
               <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
             </a>
           <?php endif; ?>
         </div>
         
         <div class="mb-4">
-          <h2 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Welcome back</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Please enter your credentials to access <?= htmlspecialchars($companyName) ?>.</p>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Welcome back</h2>
+          <p class="text-xs text-slate-500 mt-1">Please enter your credentials to access <?= htmlspecialchars($companyName) ?>.</p>
         </div>
 
         <?php
@@ -165,26 +303,26 @@ if (isset($_SESSION['user_id'])) {
 
         <form action="controllers/LoginAction.php" method="POST" autocomplete="on" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1" for="input-account">Account</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" for="input-account">Account</label>
             <div class="relative">
-              <input class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:focus:ring-teal-400/25 focus:border-teal-500 dark:focus:border-teal-400 transition-all duration-200 placeholder:text-slate-400 dark:placeholder:text-slate-500" type="text" name="account" id="input-account" placeholder="e.g. Branch / Company code" required />
+              <input class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all duration-200 placeholder:text-slate-400" type="text" name="account" id="input-account" placeholder="e.g. Branch / Company code" required />
               <i class="bx bx-id-card absolute right-3.5 top-1/2 -translate-y-1/2 text-lg text-slate-400 pointer-events-none"></i>
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1" for="input-username">Username</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" for="input-username">Username</label>
             <div class="relative">
-              <input class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:focus:ring-teal-400/25 focus:border-teal-500 dark:focus:border-teal-400 transition-all duration-200 placeholder:text-slate-400 dark:placeholder:text-slate-500" type="text" name="username" id="input-username" placeholder="your.username" required />
+              <input class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all duration-200 placeholder:text-slate-400" type="text" name="username" id="input-username" placeholder="your.username" required />
               <i class="bx bx-user absolute right-3.5 top-1/2 -translate-y-1/2 text-lg text-slate-400 pointer-events-none"></i>
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1" for="password-input">Password</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" for="password-input">Password</label>
             <div class="relative">
-              <input class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:focus:ring-teal-400/25 focus:border-teal-500 dark:focus:border-teal-400 transition-all duration-200 placeholder:text-slate-400 dark:placeholder:text-slate-500" type="password" name="psword" id="password-input" placeholder="••••••••" required />
-              <button type="button" id="toggle-password" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700/60 text-slate-400 dark:text-slate-400 transition-colors" aria-label="Show/Hide password">
+              <input class="w-full h-11 px-3.5 pr-10 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all duration-200 placeholder:text-slate-400" type="password" name="psword" id="password-input" placeholder="••••••••" required />
+              <button type="button" id="toggle-password" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 transition-colors" aria-label="Show/Hide password">
                 <i class="bx bx-hide text-lg" aria-hidden="true"></i>
               </button>
             </div>
@@ -192,31 +330,31 @@ if (isset($_SESSION['user_id'])) {
 
           <div class="flex items-center justify-between pt-0.5">
             <label class="flex items-center gap-2 cursor-pointer group">
-              <input type="checkbox" id="remember-me" name="remember_me" class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-teal-600 focus:ring-teal-500 transition-colors cursor-pointer" /> 
-              <span class="text-xs text-slate-600 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">Remember me</span>
+              <input type="checkbox" id="remember-me" name="remember_me" class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 transition-colors cursor-pointer" /> 
+              <span class="text-xs text-slate-600 group-hover:text-slate-900 transition-colors">Remember me</span>
             </label>
-            <a href="forgot.php" class="text-xs font-medium text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 hover:underline transition-colors">Forgot password?</a>
+            <a href="forgot.php" class="text-xs font-medium text-teal-600 hover:text-teal-700 hover:underline transition-colors">Forgot password?</a>
           </div>
 
-          <button class="w-full h-11 mt-1 rounded-xl bg-gradient-to-r from-teal-600 to-teal-700 hover:from-teal-500 hover:to-teal-600 text-white font-semibold text-sm shadow-md shadow-teal-600/20 dark:shadow-teal-900/40 hover:shadow-teal-600/35 transition-all duration-200 active:scale-[0.99]" type="submit" name="submit" value="SIGN IN">
+          <button class="w-full h-11 mt-1 rounded-xl bg-gradient-to-r from-teal-600 to-teal-700 hover:from-teal-500 hover:to-teal-600 text-white font-semibold text-sm shadow-md shadow-teal-600/20 hover:shadow-teal-600/35 transition-all duration-200 active:scale-[0.99]" type="submit" name="submit" value="SIGN IN">
             Sign In
           </button>
           
           <div class="pt-2 text-center flex items-center justify-center gap-1.5 text-xs">
-            <span class="text-slate-500 dark:text-slate-400">Don't have an account?</span>
-            <a href="register_company.php" class="font-bold text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 hover:underline transition-colors">
+            <span class="text-slate-500">Don't have an account?</span>
+            <a href="register_company.php" class="font-bold text-teal-600 hover:text-teal-700 hover:underline transition-colors">
               Register Company &rarr;
             </a>
           </div>
         </form>
 
         <!-- Company Tagging Footer -->
-        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-400">
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
           <div class="flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
-            <span>Operating for <strong class="font-semibold text-slate-700 dark:text-slate-200"><?= htmlspecialchars($companyName) ?></strong></span>
+            <span>Operating for <strong class="signin-footer-name font-semibold text-slate-700"><?= htmlspecialchars($companyName) ?></strong></span>
           </div>
-          <span class="text-[10px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">WorkSync</span>
+          <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">WorkSync</span>
         </div>
       </div>
     </section>

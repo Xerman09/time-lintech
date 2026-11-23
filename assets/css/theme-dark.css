@@ -627,26 +627,81 @@ html.dark #noticeBtnClose:hover {
 /* ==========================================================================
    Sign In & Auth Screens Dark Mode Polish
    ========================================================================== */
+html.dark #signin-right-pane,
+html.dark .signin-right-pane {
+    background: radial-gradient(at 0% 0%, rgba(30, 41, 59, 0.75) 0px, transparent 60%),
+                radial-gradient(at 100% 100%, rgba(15, 23, 42, 0.85) 0px, transparent 60%),
+                #070a12 !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .signin-blob-1 {
+    background: radial-gradient(circle, rgba(13, 148, 136, 0.25) 0%, transparent 70%) !important;
+    filter: blur(50px) !important;
+}
+
+html.dark .signin-blob-2 {
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.2) 0%, transparent 70%) !important;
+    filter: blur(50px) !important;
+}
+
 html.dark .signin-card {
     background-color: rgba(15, 23, 42, 0.94) !important;
-    border-color: rgba(30, 41, 59, 0.9) !important;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.9), 0 0 35px rgba(13, 148, 136, 0.1) !important;
+}
+
+html.dark .signin-logo-box {
+    background: rgba(30, 41, 59, 0.95) !important;
+    border: 1px solid rgba(71, 85, 105, 0.8) !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.dark .theme-toggle-btn {
+    background: rgba(30, 41, 59, 0.9) !important;
+    border: 1px solid rgba(71, 85, 105, 0.8) !important;
+    color: #fbbf24 !important;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.dark .theme-toggle-btn:hover {
+    background: rgba(51, 65, 85, 0.95) !important;
+    color: #fde047 !important;
+    border-color: rgba(148, 163, 184, 0.7) !important;
 }
 
 html.dark .signin-card input {
-    background-color: rgba(30, 41, 59, 0.65) !important;
-    border-color: rgba(51, 65, 85, 0.8) !important;
+    background-color: rgba(30, 41, 59, 0.75) !important;
+    border-color: rgba(71, 85, 105, 0.85) !important;
     color: #ffffff !important;
 }
 
+html.dark .signin-card input::placeholder {
+    color: #64748b !important;
+}
+
 html.dark .signin-card input:focus {
-    background-color: rgba(30, 41, 59, 0.95) !important;
-    border-color: #2dd4bf !important;
-    box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2) !important;
+    background-color: rgba(30, 41, 59, 0.98) !important;
+    border-color: #14b8a6 !important;
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.3) !important;
     color: #ffffff !important;
 }
 
 html.dark .signin-card label {
     color: #cbd5e1 !important;
+    letter-spacing: 0.05em;
 }
+
+html.dark .signin-company-badge {
+    color: #5eead4 !important;
+    background-color: rgba(13, 148, 136, 0.22) !important;
+    border-color: rgba(20, 184, 166, 0.45) !important;
+}
+
+html.dark .signin-footer-name {
+    color: #f1f5f9 !important;
+}
+
 
