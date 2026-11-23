@@ -45,13 +45,12 @@ require_login();
     </style>
 </head>
 
-<body class="bg-slate-50">
-    <div id="wrapper">
-        <?php nav_bar(); ?>
-        <?php sidebar(); ?>
-
-        <div id="content-page" class="content-page transition-all duration-300">
-            <div class="container-fluid mx-auto p-6 mt-16">
+<body class="bg-slate-50/70 text-slate-800 antialiased">
+    <div class="min-h-screen w-full flex">
+        <?php sidebar('shift'); ?>
+        <div class="flex-1 flex flex-col min-w-0">
+            <?php navbar(); ?>
+            <main class="flex-1 overflow-y-auto p-4 md:p-8">
                 
                 <div class="flex justify-between items-center mb-6">
                     <div>
@@ -81,7 +80,7 @@ require_login();
                     </div>
                 </div>
                 
-            </div>
+            </main>
         </div>
     </div>
 

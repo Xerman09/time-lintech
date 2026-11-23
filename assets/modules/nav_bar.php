@@ -216,4 +216,12 @@
             }
         });
     </script>
-<?php } ?>
+<?php }
+
+if (!function_exists('nav_bar')) {
+    function nav_bar()
+    {
+        navbar();
+    }
+}
+?>

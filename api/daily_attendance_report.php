@@ -145,9 +145,6 @@ try {
                  LIMIT ? OFFSET ?";
         $stmt = $conn->prepare($sql);
         if (!$stmt) throw new Exception('Prepare failed (list): '.$conn->error);
-        $stmt->bind_param('issssssi', $branchId, $date, $branchId, $q, $q, $q, $q, $q, $limit, $offset);
-        // Oops: we bound 10 vars but declared 9 types; fix with correct types string:
-        // 'i' (branch a) + 's' (date) + 'i' (branch filter) + 's' x5 (q repeated) + 'i' + 'i'
         $stmt->bind_param('isisssssii', $branchId, $date, $branchId, $q, $q, $q, $q, $q, $limit, $offset);
         $stmt->execute();
         $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);

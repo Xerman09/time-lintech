@@ -6,11 +6,11 @@
 > **Platform Category:** Enterprise B2B SaaS / Workforce Operations & Shift Intelligence  
 > **Architecture:** Multi-Tenant Relational PHP 8.x / MySQL with Real-Time Geofenced Attendance  
 > **Showcase Theme Mode:** Light Mode (High-DPI 1440 × 900 Desktop Viewport)  
-> **Total Captured Modules & Views:** 14 Complete Feature Screens
+> **Total Captured Modules & Views:** 22 Complete Feature Screens & Modals  
 
 ---
 
-## 1. Complete System Feature Gallery (14 Core Modules)
+## 1. Complete System Feature Gallery (22 Core Modules & Portals)
 
 All assets are stored locally under [`./portfolio_assets/`](./portfolio_assets/).
 
@@ -182,6 +182,102 @@ All assets are stored locally under [`./portfolio_assets/`](./portfolio_assets/)
 
 ---
 
+### Module 15: Enterprise Company Registration & Tenant Onboarding Gateway
+![15 Register Company](./portfolio_assets/15_register_company.png)
+* **Asset:** `portfolio_assets/15_register_company.png`
+* **Route:** `register_company.php`
+* **Architectural Highlights:**
+  - Multi-tenant tenant self-service onboarding wizard.
+  - Dual-card split structure capturing primary administrative user credentials and corporate entity details.
+  - Instant account code provisioning with branch database association.
+  - Direct deep links back to sign-in gateway and terms of service.
+
+---
+
+### Module 16: Security & Password Management Center
+![16 Change Password Security](./portfolio_assets/16_change_password_security.png)
+* **Asset:** `portfolio_assets/16_change_password_security.png`
+* **Route:** `pages/change_password.php`
+* **Architectural Highlights:**
+  - Dedicated security portal isolating credential rotation flows.
+  - Current password verification against stored bcrypt hashes before granting modification.
+  - Dual confirmation matching rules and instant password visibility toggling.
+  - Secure session token continuity post-update.
+
+---
+
+### Module 17: FullCalendar Interactive Shift Schedule & Holiday Planner
+![17 Calendar Interactive Planner](./portfolio_assets/17_calendar_interactive_planner.png)
+* **Asset:** `portfolio_assets/17_calendar_interactive_planner.png`
+* **Route:** `pages/calendar.php`
+* **Architectural Highlights:**
+  - FullCalendar.js interactive grid rendering dynamic monthly shift events, company holidays, and rest days.
+  - Color-coded event classification (Emerald for Regular Shifts, Amber for Company Holidays, Rose for Rest Days).
+  - One-click event addition modal (`#eventModal`) with automated tenant isolation.
+  - Month, week, day, and agenda views with real-time DOM re-rendering.
+
+---
+
+### Module 18: Calendar Dashboard List & Schedule Manifest
+![18 Calendar Dashboard List](./portfolio_assets/18_calendar_dashboard_list.png)
+* **Asset:** `portfolio_assets/18_calendar_dashboard_list.png`
+* **Route:** `pages/calendar_list.php`
+* **Architectural Highlights:**
+  - High-density tabular schedule manifest of corporate holidays and calendar entries.
+  - Calendar event type badges (`Working Day`, `Rest Day`, `Company Holiday`).
+  - Granular CRUD actions allowing administrators to edit or delete calendar items.
+  - Synchronized directly with the interactive FullCalendar view.
+
+---
+
+### Module 19: Department Overtime & Schedule Policy Matrix
+![19 Department Settings Matrix](./portfolio_assets/19_department_settings_matrix.png)
+* **Asset:** `portfolio_assets/19_department_settings_matrix.png`
+* **Route:** `pages/department_settings.php`
+* **Architectural Highlights:**
+  - Matrix configuration view managing organization-wide department policies.
+  - Overtime allowance toggles, maximum overtime hour ceilings, and flexible schedule rules.
+  - Immediate policy propagation to employee shift calculations and attendance logging.
+  - Modern WorkSync SaaS shell integration with light/dark theme responsiveness.
+
+---
+
+### Module 20: Daily Multi-Timezone Attendance Report & KPI Board
+![20 Daily Timezone Attendance Report](./portfolio_assets/20_daily_timezone_attendance_report.png)
+* **Asset:** `portfolio_assets/20_daily_timezone_attendance_report.png`
+* **Route:** `pages/daily_attendance_report.php`
+* **Architectural Highlights:**
+  - Multi-timezone runtime switching engine (`America/Chicago` Illinois vs. `Asia/Manila` Philippines).
+  - 5-Card Operational KPI Strip: Live counts for `Absent`, `Present`, `Working`, `On Break`, and `Completed`.
+  - Date picker with instant employee search filter and asynchronous pagination.
+  - Direct one-click CSV export engine for daily payroll auditing.
+
+---
+
+### Module 21: All-Employees Range Timesheet & Grand Total Worked Hours
+![21 All Employees Timesheet Report](./portfolio_assets/21_all_employees_timesheet_report.png)
+* **Asset:** `portfolio_assets/21_all_employees_timesheet_report.png`
+* **Route:** `pages/attendance_report.php`
+* **Architectural Highlights:**
+  - Comprehensive organizational timesheet aggregator displaying cumulative hours across all departments.
+  - Real-time grand total worked hours counter (`Worked (Grand Total): 93:39:41`).
+  - Granular audit trail displaying raw `time_in`, `break_in`, `break_out`, and `time_out` timestamps.
+  - Asynchronous pagination with custom page sizes (25, 50, 100) and instant CSV export.
+
+---
+
+### Module 22: Employee Self-Service Account Request Gateway
+![22 Employee Signup Gateway](./portfolio_assets/22_employee_signup_gateway.png)
+* **Asset:** `portfolio_assets/22_employee_signup_gateway.png`
+* **Route:** `signup.php`
+* **Architectural Highlights:**
+  - Multi-section self-service employee registration portal.
+  - Captures user credentials, personal identifiers, and corporate branch affiliations.
+  - Document and image upload integration for workforce verification.
+  - Seamless redirection to the central WorkSync sign-in gateway.
+
+---
+
 ## 2. Social Media Showcase Materials (LinkedIn Variants)
 
 ### Option 1: Engaging Product Showcase (Recruiter & Professional Network)
@@ -191,19 +287,20 @@ All assets are stored locally under [`./portfolio_assets/`](./portfolio_assets/)
 
 Managing workforce attendance across distributed facilities and variable shifts often results in time theft, inaccurate manual logs, and costly payroll reconciliation headaches.
 
-I engineered WorkSync from the ground up as a complete, 14-module B2B SaaS platform that unifies real-time shift intelligence, spatial GPS validation, and automated compliance:
+I engineered WorkSync from the ground up as a complete, 22-module B2B SaaS platform that unifies real-time shift intelligence, spatial GPS validation, and automated compliance:
 
 🔥 Core Feature Highlights:
 📍 GPS Geofenced Verification: Precision geolocation validation with configurable perimeter boundaries (e.g. 150m). Clock-ins outside designated premises are instantly flagged with an interactive map preview.
 ⏱️ Real-Time Shift State Machine: Live digital clock synchronization (`America/Chicago`) paired with cumulative worked-time counters, automated stage transitions, and break tracking.
 📋 Leave Management Lifecycle: Complete employee submission portal and administrative review center with real-time pending notification badges and utilization reports.
 🏢 Multi-Tenant Branch Architecture: Strictly isolated tenant scoping (`acc_no = ?`) enabling enterprise white-labeling and multi-facility operations.
-📊 Executive Analytics & Instant CSV Export: Today's live attendance monitoring, individual timesheet audit trails, and department-level overtime threshold caps.
+📊 Executive Analytics & Instant CSV Export: Today's live attendance monitoring, individual timesheet audit trails, department-level overtime threshold caps, and multi-timezone daily reports.
+📅 Interactive Shift & Holiday Calendars: FullCalendar schedule matrix and holiday management for organizational planning.
 🌓 Zero-Flicker Dual Theme Engine: Seamless Dark/Light mode switching with pre-DOM hydration preventing white page flashes.
 
-🛠️ Tech Stack: PHP 8.x, MySQL/MariaDB, Vanilla JavaScript (ES6+), Leaflet.js / OpenStreetMap, Tailwind CSS, SweetAlert2.
+🛠️ Tech Stack: PHP 8.x, MySQL/MariaDB, Vanilla JavaScript (ES6+), Leaflet.js / OpenStreetMap, FullCalendar, Tailwind CSS, SweetAlert2.
 
-Take a look at the 14-module feature walkthrough in the images below! How does your organization currently handle field attendance and shift compliance? Let's discuss in the comments! 👇
+Take a look at the 22-module feature walkthrough in the images below! How does your organization currently handle field attendance and shift compliance? Let's discuss in the comments! 👇
 
 #SoftwareEngineering #WebDevelopment #FullStack #PHP #MySQL #SaaS #WorkforceManagement #UIUX #SystemArchitecture #TechPortfolio
 ```
@@ -215,7 +312,7 @@ Take a look at the 14-module feature walkthrough in the images below! How does y
 ```markdown
 Building a high-concurrency shift attendance and workforce platform taught me that a "Time In" punch is far more than an `INSERT` statement.
 
-Here is an architectural breakdown of how I designed WorkSync to maintain bulletproof state integrity, sub-10ms spatial verification, and strict multi-tenant isolation across 14 integrated modules:
+Here is an architectural breakdown of how I designed WorkSync to maintain bulletproof state integrity, sub-10ms spatial verification, and strict multi-tenant isolation across 22 integrated modules:
 
 1️⃣ Preventing Illegal Shift Transitions with an Atomic State Machine
 Double punches, out-of-order punch events, and orphaned break intervals are the primary sources of corrupted timekeeping data.
@@ -229,7 +326,7 @@ Rather than offloading geofencing to costly external APIs that introduce latency
 - On violation, the platform injects an interactive Leaflet.js map detailing the geodesic distance discrepancy and permitted perimeter.
 
 3️⃣ Zero-Flicker Dual-Layer Theme Hydration Architecture
-To support both Light and Dark themes across all 14 modules without Flash of Unstyled Content (FOUC):
+To support both Light and Dark themes across all 22 modules without Flash of Unstyled Content (FOUC):
 - An inline hydration script in `<head>` executes before DOM and CSS parsing.
 - Reads `localStorage.getItem('worksync_theme')` with OS preference fallback (`prefers-color-scheme`).
 - Instantly injects the `dark` class onto `document.documentElement` within 1ms.
@@ -249,7 +346,7 @@ What architectural patterns do you rely on to keep mission-critical timekeeping 
 ## 3. Web Portfolio Case Study
 
 ### 3.1 Executive Summary
-**WorkSync** is an enterprise-grade Shift Attendance and Workforce Management platform engineered to address the complexities of modern multi-branch operations, remote teams, and field workforce tracking. Built as a high-performance web application, WorkSync unifies real-time shift logging, mathematical GPS geofence verification, department schedule compliance, leave approvals, and executive payroll reporting into an intuitive, responsive interface across 14 dedicated modules.
+**WorkSync** is an enterprise-grade Shift Attendance and Workforce Management platform engineered to address the complexities of modern multi-branch operations, remote teams, and field workforce tracking. Built as a high-performance web application, WorkSync unifies real-time shift logging, mathematical GPS geofence verification, department schedule compliance, leave approvals, interactive FullCalendar scheduling, and executive payroll reporting into an intuitive, responsive interface across 22 dedicated modules.
 
 ---
 

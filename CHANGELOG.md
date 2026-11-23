@@ -6,7 +6,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [Unreleased / Latest] - 2026-11-02
+## [Unreleased / Latest] - 2026-11-24
+
+### Added
+- **Full Platform 22-Module Showcase Suite (`PORTFOLIO_AND_LINKEDIN_SUMMARY.md`, `portfolio_assets/`)**:
+  - Expanded portfolio asset captures from 14 to all **22 distinct modules, reports, portals, and modal dialogs** across the entire WorkSync repository at 1440 × 900 in Light Mode:
+    - `01_signin_screen.png`: Sign In Authentication & Co-Branded Gateway (`signin.php`).
+    - `02_shift_dashboard.png`: Real-Time Shift Attendance & Clock-In Dashboard (`pages/shifts.php`).
+    - `03_attendance_analytics.png`: Historical Attendance Range Analytics (`pages/attendance_report_days.php`).
+    - `04_department_modal_rules.png`: Department Overtime Policy Rules Modal (`#deptModal`).
+    - `05_workforce_user_management.png`: Workforce Directory & Geofence Enforcement (`pages/users.php`).
+    - `06_user_profile_schedule_modal.png`: User Profile, Weekly Shift Schedule & Geofence Modal (`#userModal`).
+    - `07_department_management_overview.png`: Department Management Overview & Capacity KPI Strip (`pages/departments.php`).
+    - `08_leave_requests_portal.png`: Employee Leave Request Submission Portal (`pages/leave_requests.php`).
+    - `09_leave_approvals_management.png`: Administrative Leave Approvals Management Dashboard (`pages/leave_approvals.php`).
+    - `10_today_attendance_report.png`: Today's Live Workforce Attendance Monitoring Report (`pages/attendance_report_today.php`).
+    - `11_employee_record_report.png`: Individual Employee Record & Timesheet Audit Trail (`pages/employee_report_record.php`).
+    - `12_leave_analytics_report.png`: Leave Utilization & Department Balance Analytics (`pages/leave_report.php`).
+    - `13_companies_management.png`: Enterprise Companies & Multi-Branch Accounts Management (`pages/companies.php`).
+    - `14_user_profile_security.png`: User Profile Configuration & Appearance Preferences (`pages/profile.php`).
+    - `15_register_company.png`: Enterprise Company Registration & Tenant Onboarding Gateway (`register_company.php`).
+    - `16_change_password_security.png`: Dedicated Security & Password Management Center (`pages/change_password.php`).
+    - `17_calendar_interactive_planner.png`: FullCalendar Interactive Shift Schedule & Holiday Planner (`pages/calendar.php`).
+    - `18_calendar_dashboard_list.png`: Calendar Dashboard List & Schedule Manifest (`pages/calendar_list.php`).
+    - `19_department_settings_matrix.png`: Department Overtime & Schedule Policy Matrix (`pages/department_settings.php`).
+    - `20_daily_timezone_attendance_report.png`: Daily Multi-Timezone Attendance Report & KPI Board (`pages/daily_attendance_report.php`).
+    - `21_all_employees_timesheet_report.png`: All-Employees Range Timesheet & Grand Total Worked Hours (`pages/attendance_report.php`).
+    - `22_employee_signup_gateway.png`: Employee Self-Service Account Request Gateway (`signup.php`).
+  - Updated `PORTFOLIO_AND_LINKEDIN_SUMMARY.md` with complete architectural breakdowns for all 22 modules, updated LinkedIn promotional posts, and comprehensive portfolio case study narratives.
+  - Added backward-compatible `nav_bar()` alias in `assets/modules/nav_bar.php` resolving legacy page calls.
+  - Modernized layout shell across legacy pages (`pages/calendar.php`, `pages/calendar_list.php`, `pages/department_settings.php`) to the standard responsive SaaS container (`min-h-screen w-full flex`).
+
+### Fixed
+- **Daily Attendance Report API Parameter Binding (`api/daily_attendance_report.php`)**:
+  - Removed duplicate `bind_param('issssssi', ...)` invocation with mismatched parameter count that caused fatal ArgumentCountError (HTTP 400/500).
+- **Daily Attendance Report Responsive Filter Layout (`pages/daily_attendance_report.php`)**:
+  - Re-engineered filter header to a 12-column responsive grid with dedicated space for Search, Reset, and CSV Export actions, eliminating button clipping at desktop viewport resolutions.
+
+---
+
+## [1.0.0] - 2026-11-02
 
 ### Added
 - **Portfolio & Social Media Showcase Asset Kit (`PORTFOLIO_AND_LINKEDIN_SUMMARY.md`, `portfolio_assets/`)**:

@@ -527,21 +527,29 @@ To ensure reliable environment variable loading across all web server environmen
 
 ### 9.5 Portfolio & Social Media Showcase Asset Kit
 The platform includes high-resolution showcase assets and comprehensive technical case studies for portfolio presentations and social media releases:
-- **Image Directory:** `portfolio_assets/` (14 Complete Module Screens in Light Mode)
+- **Image Directory:** `portfolio_assets/` (22 Complete Module Screens in Light Mode at 1440 × 900)
   - `01_signin_screen.png`: Sign In Authentication & Co-Branded Portal.
   - `02_shift_dashboard.png`: Shift Attendance Dashboard with Live Counter & Timelines.
-  - `03_attendance_analytics.png`: Workforce Attendance Analytics & Grand Total Aggregation.
-  - `04_department_modal_rules.png`: Interactive Department Overtime Policy Modal.
-  - `05_workforce_user_management.png`: User Directory & Geofence Compliance Administration.
-  - `06_user_profile_schedule_modal.png`: User Profile, Weekly Shift Schedule & Geofence Modal.
-  - `07_department_management_overview.png`: Department Management Overview & Capacity Metrics.
-  - `08_leave_requests_portal.png`: Employee Leave Request Submission Portal.
-  - `09_leave_approvals_management.png`: Administrative Leave Approvals Management Dashboard.
-  - `10_today_attendance_report.png`: Today's Live Attendance Monitoring Report.
-  - `11_employee_record_report.png`: Employee Record Report & Timesheet Audit Trail.
-  - `12_leave_analytics_report.png`: Leave Utilization & Department Analytics Report.
-  - `13_companies_management.png`: Enterprise Companies & Multi-Branch Accounts Management.
-  - `14_user_profile_security.png`: User Profile & Security Configuration.
-- **Showcase & Post Kit:** [`PORTFOLIO_AND_LINKEDIN_SUMMARY.md`](./PORTFOLIO_AND_LINKEDIN_SUMMARY.md) containing an embedded gallery of all 14 modules, two LinkedIn copy variants (engaging highlight vs. engineering deep dive), and a complete web portfolio case study with Mermaid architecture flowcharts.
+  - `03_attendance_analytics.png`: Workforce Attendance Analytics & Grand Total Aggregation (`attendance_report_days.php`).
+  - `04_department_modal_rules.png`: Interactive Department Overtime Policy Modal (`#deptModal`).
+  - `05_workforce_user_management.png`: User Directory & Geofence Compliance Administration (`users.php`).
+  - `06_user_profile_schedule_modal.png`: User Profile, Weekly Shift Schedule & Geofence Modal (`#userModal`).
+  - `07_department_management_overview.png`: Department Management Overview & Capacity Metrics (`departments.php`).
+  - `08_leave_requests_portal.png`: Employee Leave Request Submission Portal (`leave_requests.php`).
+  - `09_leave_approvals_management.png`: Administrative Leave Approvals Management Dashboard (`leave_approvals.php`).
+  - `10_today_attendance_report.png`: Today's Live Attendance Monitoring Report (`attendance_report_today.php`).
+  - `11_employee_record_report.png`: Employee Record Report & Timesheet Audit Trail (`employee_report_record.php`).
+  - `12_leave_analytics_report.png`: Leave Utilization & Department Analytics Report (`leave_report.php`).
+  - `13_companies_management.png`: Enterprise Companies & Multi-Branch Accounts Management (`companies.php`).
+  - `14_user_profile_security.png`: User Profile & Security Configuration (`profile.php`).
+  - `15_register_company.png`: Enterprise Company Registration & Tenant Onboarding Gateway (`register_company.php`).
+  - `16_change_password_security.png`: Dedicated Security & Password Management Center (`change_password.php`).
+  - `17_calendar_interactive_planner.png`: FullCalendar Interactive Schedule & Holiday Planner (`calendar.php`).
+  - `18_calendar_dashboard_list.png`: Calendar Dashboard List & Schedule Manifest (`calendar_list.php`).
+  - `19_department_settings_matrix.png`: Department Overtime Policy & Schedule Settings Matrix (`department_settings.php`).
+  - `20_daily_timezone_attendance_report.png`: Daily Multi-Timezone Attendance Report & KPI Board (`daily_attendance_report.php`).
+  - `21_all_employees_timesheet_report.png`: All-Employees Range Timesheet & Grand Total Worked Hours (`attendance_report.php`).
+  - `22_employee_signup_gateway.png`: Employee Self-Service Account Request Gateway (`signup.php`).
+- **Showcase & Post Kit:** [`PORTFOLIO_AND_LINKEDIN_SUMMARY.md`](./PORTFOLIO_AND_LINKEDIN_SUMMARY.md) containing an embedded gallery of all 22 modules, two LinkedIn copy variants (engaging highlight vs. engineering deep dive), and a complete web portfolio case study with Mermaid architecture flowcharts.
 
 
