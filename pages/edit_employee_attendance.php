@@ -643,7 +643,10 @@ require_login();
 
             async function loadEmployees() {
                 try {
-                    const res = await fetch(`${API_URL}?action=employees&scope=${SCOPE}`, { credentials: 'same-origin' });
+                    const res = await fetch(`${API_URL}?action=employees&scope=${SCOPE}&_t=${Date.now()}`, {
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                    });
                     const json = await res.json();
                     if (!json.success) return;
 
@@ -689,10 +692,14 @@ require_login();
                     q: searchInputEl.value.trim(),
                     page: String(currentPage),
                     limit: pageSizeEl.value,
+                    _t: String(Date.now()),
                 });
 
                 try {
-                    const res = await fetch(`${API_URL}?${params.toString()}`, { credentials: 'same-origin' });
+                    const res = await fetch(`${API_URL}?${params.toString()}`, {
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                    });
                     const json = await res.json();
                     if (!json.success) {
                         throw new Error(json.error || 'Failed to load attendance records.');
@@ -1035,7 +1042,26 @@ require_login();
 
                     closeEditModal();
                     showToast(payload.id > 0 ? 'Employee attendance updated.' : 'Employee attendance added.');
-                    loadAttendance(currentPage);
+
+                    // Ensure the saved record is visible in the active filters
+                    if (payload.work_date) {
+                        if (dateFromEl.value && payload.work_date < dateFromEl.value) {
+                            dateFromEl.value = payload.work_date;
+                            document.querySelectorAll('#datePresets .preset-btn').forEach(b => b.classList.remove('active'));
+                        }
+                        if (dateToEl.value && payload.work_date > dateToEl.value) {
+                            dateToEl.value = payload.work_date;
+                            document.querySelectorAll('#datePresets .preset-btn').forEach(b => b.classList.remove('active'));
+                        }
+                    }
+                    if (employeeFilterEl.value && payload.user_id && employeeFilterEl.value !== payload.user_id) {
+                        employeeFilterEl.value = payload.user_id;
+                    }
+                    if (payload.id === 0 && searchInputEl.value.trim() !== '') {
+                        searchInputEl.value = '';
+                    }
+
+                    await loadAttendance(payload.id > 0 ? currentPage : 1);
                 } catch (err) {
                     showModalError(err.message);
                 } finally {
@@ -1061,7 +1087,7 @@ require_login();
                     }
                     closeDeleteModal();
                     showToast('Attendance record deleted.');
-                    loadAttendance(currentPage);
+                    await loadAttendance(currentPage);
                 } catch (err) {
                     showToast(err.message, 'error');
                 } finally {

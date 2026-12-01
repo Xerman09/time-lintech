@@ -633,10 +633,14 @@ $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), E
                     date_to: dateToEl.value,
                     page: String(currentPage),
                     limit: pageSizeEl.value,
+                    _t: String(Date.now()),
                 });
 
                 try {
-                    const res = await fetch(`${API_URL}?${params.toString()}`, { credentials: 'same-origin' });
+                    const res = await fetch(`${API_URL}?${params.toString()}`, {
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                    });
                     const json = await res.json();
                     if (!json.success) {
                         throw new Error(json.error || 'Failed to load attendance records.');
@@ -948,7 +952,20 @@ $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), E
 
                     closeEditModal();
                     showToast(payload.id > 0 ? 'Your attendance was updated.' : 'Attendance record added.');
-                    loadAttendance(currentPage);
+
+                    // Ensure the saved work_date is within the currently displayed date filter
+                    if (payload.work_date) {
+                        if (dateFromEl.value && payload.work_date < dateFromEl.value) {
+                            dateFromEl.value = payload.work_date;
+                            document.querySelectorAll('#datePresets .preset-btn').forEach(b => b.classList.remove('active'));
+                        }
+                        if (dateToEl.value && payload.work_date > dateToEl.value) {
+                            dateToEl.value = payload.work_date;
+                            document.querySelectorAll('#datePresets .preset-btn').forEach(b => b.classList.remove('active'));
+                        }
+                    }
+
+                    await loadAttendance(payload.id > 0 ? currentPage : 1);
                 } catch (err) {
                     showModalError(err.message);
                 } finally {
@@ -974,7 +991,7 @@ $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), E
                     }
                     closeDeleteModal();
                     showToast('Attendance record deleted.');
-                    loadAttendance(currentPage);
+                    await loadAttendance(currentPage);
                 } catch (err) {
                     showToast(err.message, 'error');
                 } finally {
