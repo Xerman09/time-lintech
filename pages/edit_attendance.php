@@ -7,12 +7,6 @@ include_once $parent . 'assets/modules/sidebar.php';
 include_once $parent . 'assets/modules/link_list.php';
 include_once $parent . 'assets/modules/script_list.php';
 require_login();
-
-$role = strtolower(trim((string)($_SESSION['role'] ?? 'employee')));
-if (!in_array($role, ['admin', 'superadmin'], true)) {
-    header('Location: shifts.php');
-    exit;
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">

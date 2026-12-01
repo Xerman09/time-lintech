@@ -142,17 +142,12 @@ function ea_read_input(): array
 }
 
 try {
-    // 1. Auth & Role Check
-    $branchId = (int)($_SESSION['acc_no'] ?? 0);
+    // 1. Auth Check (any authenticated user in the branch with the link)
+    $branchId = (int)($_SESSION['acc_no'] ?? $_SESSION['account'] ?? 0);
     $actorId  = (string)($_SESSION['user_id_crm'] ?? ($_SESSION['id'] ?? ''));
-    $role     = strtolower(trim((string)($_SESSION['role'] ?? '')));
 
     if ($branchId <= 0 || $actorId === '') {
         ea_json_out(['success' => false, 'data' => null, 'error' => 'Not authenticated. Please sign in again.'], 401);
-    }
-
-    if (!in_array($role, ['admin', 'superadmin'], true)) {
-        ea_json_out(['success' => false, 'data' => null, 'error' => 'Forbidden. Admin access is required to edit attendance.'], 403);
     }
 
     $conn = getDatabaseConnection();
