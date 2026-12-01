@@ -159,6 +159,29 @@ try {
 
     $input  = ea_read_input();
     $action = trim((string)($_GET['action'] ?? $input['action'] ?? 'list'));
+    $scope  = strtolower(trim((string)($_GET['scope'] ?? $input['scope'] ?? 'all')));
+    $isSelfScope = ($scope === 'self');
+
+    // Safely determine if `users` table has first_name/middle_name/last_name columns in addition to `user_information`
+    $hasUserNameCols = false;
+    try {
+        $colChk = $conn->query("SHOW COLUMNS FROM `users` LIKE 'first_name'");
+        if ($colChk && $colChk->num_rows > 0) {
+            $hasUserNameCols = true;
+        }
+    } catch (\Throwable $ignored) {
+    }
+
+    $firstExpr  = $hasUserNameCols ? "COALESCE(NULLIF(ui.first_name, ''), NULLIF(u.first_name, ''), '')" : "COALESCE(ui.first_name, '')";
+    $middleExpr = $hasUserNameCols ? "COALESCE(NULLIF(ui.middle_name, ''), NULLIF(u.middle_name, ''), '')" : "COALESCE(ui.middle_name, '')";
+    $lastExpr   = $hasUserNameCols ? "COALESCE(NULLIF(ui.last_name, ''), NULLIF(u.last_name, ''), '')" : "COALESCE(ui.last_name, '')";
+    $fullNameSql = "
+        TRIM(CONCAT(
+            {$firstExpr},
+            CASE WHEN {$middleExpr} <> '' THEN CONCAT(' ', {$middleExpr}) ELSE '' END,
+            CASE WHEN {$lastExpr} <> '' THEN CONCAT(' ', {$lastExpr}) ELSE '' END
+        ))
+    ";
 
     switch ($action) {
         // ---------- List branch employees for dropdown ----------
@@ -170,23 +193,20 @@ try {
                     u.role,
                     u.status,
                     COALESCE(d.dept_name, '') AS dept_name,
-                    TRIM(CONCAT(
-                        COALESCE(NULLIF(ui.first_name, ''), NULLIF(u.first_name, ''), ''),
-                        CASE WHEN COALESCE(NULLIF(ui.middle_name, ''), NULLIF(u.middle_name, ''), '') <> ''
-                             THEN CONCAT(' ', COALESCE(NULLIF(ui.middle_name, ''), NULLIF(u.middle_name, '')))
-                             ELSE '' END,
-                        CASE WHEN COALESCE(NULLIF(ui.last_name, ''), NULLIF(u.last_name, ''), '') <> ''
-                             THEN CONCAT(' ', COALESCE(NULLIF(ui.last_name, ''), NULLIF(u.last_name, '')))
-                             ELSE '' END
-                    )) AS full_name
+                    {$fullNameSql} AS full_name
                 FROM users u
                 LEFT JOIN user_information ui ON ui.user_id = u.user_id
                 LEFT JOIN departments d ON d.id = u.department_id
                 WHERE u.acc_no = ?
+                " . ($isSelfScope ? " AND u.user_id = ? " : "") . "
                 ORDER BY full_name ASC, u.username ASC
             ";
             $stmt = $conn->prepare($sql);
-            $stmt->bind_param('i', $branchId);
+            if ($isSelfScope) {
+                $stmt->bind_param('is', $branchId, $actorId);
+            } else {
+                $stmt->bind_param('i', $branchId);
+            }
             $stmt->execute();
             $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
             $stmt->close();
@@ -217,7 +237,7 @@ try {
         case 'list': {
             $dateFrom = trim((string)($_GET['date_from'] ?? ''));
             $dateTo   = trim((string)($_GET['date_to']   ?? ''));
-            $userId   = trim((string)($_GET['user_id']   ?? ''));
+            $userId   = $isSelfScope ? $actorId : trim((string)($_GET['user_id'] ?? ''));
             $q        = trim((string)($_GET['q']         ?? ''));
             $page     = max(1, (int)($_GET['page']  ?? 1));
             $limit    = min(200, max(1, (int)($_GET['limit'] ?? 25)));
@@ -247,8 +267,8 @@ try {
 
             if ($q !== '') {
                 $where .= " AND (
-                    COALESCE(ui.first_name, u.first_name, '') LIKE CONCAT('%', ?, '%')
-                    OR COALESCE(ui.last_name, u.last_name, '') LIKE CONCAT('%', ?, '%')
+                    {$firstExpr} LIKE CONCAT('%', ?, '%')
+                    OR {$lastExpr} LIKE CONCAT('%', ?, '%')
                     OR COALESCE(u.username, '') LIKE CONCAT('%', ?, '%')
                     OR COALESCE(u.email, '') LIKE CONCAT('%', ?, '%')
                     OR COALESCE(d.dept_name, '') LIKE CONCAT('%', ?, '%')
@@ -296,15 +316,7 @@ try {
                     a.updated_by,
                     COALESCE(u.username, '') AS username,
                     COALESCE(d.dept_name, '') AS dept_name,
-                    TRIM(CONCAT(
-                        COALESCE(NULLIF(ui.first_name, ''), NULLIF(u.first_name, ''), ''),
-                        CASE WHEN COALESCE(NULLIF(ui.middle_name, ''), NULLIF(u.middle_name, ''), '') <> ''
-                             THEN CONCAT(' ', COALESCE(NULLIF(ui.middle_name, ''), NULLIF(u.middle_name, '')))
-                             ELSE '' END,
-                        CASE WHEN COALESCE(NULLIF(ui.last_name, ''), NULLIF(u.last_name, ''), '') <> ''
-                             THEN CONCAT(' ', COALESCE(NULLIF(ui.last_name, ''), NULLIF(u.last_name, '')))
-                             ELSE '' END
-                    )) AS full_name,
+                    {$fullNameSql} AS full_name,
                     COALESCE(ub.username, '') AS updated_by_username
                 FROM attendance_shift a
                 LEFT JOIN users u ON u.user_id = a.user_id AND u.acc_no = a.branch_id
@@ -404,23 +416,20 @@ try {
                     a.*,
                     COALESCE(u.username, '') AS username,
                     COALESCE(d.dept_name, '') AS dept_name,
-                    TRIM(CONCAT(
-                        COALESCE(NULLIF(ui.first_name, ''), NULLIF(u.first_name, ''), ''),
-                        CASE WHEN COALESCE(NULLIF(ui.middle_name, ''), NULLIF(u.middle_name, ''), '') <> ''
-                             THEN CONCAT(' ', COALESCE(NULLIF(ui.middle_name, ''), NULLIF(u.middle_name, '')))
-                             ELSE '' END,
-                        CASE WHEN COALESCE(NULLIF(ui.last_name, ''), NULLIF(u.last_name, ''), '') <> ''
-                             THEN CONCAT(' ', COALESCE(NULLIF(ui.last_name, ''), NULLIF(u.last_name, '')))
-                             ELSE '' END
-                    )) AS full_name
+                    {$fullNameSql} AS full_name
                 FROM attendance_shift a
                 LEFT JOIN users u ON u.user_id = a.user_id AND u.acc_no = a.branch_id
                 LEFT JOIN user_information ui ON ui.user_id = a.user_id
                 LEFT JOIN departments d ON d.id = u.department_id
                 WHERE a.id = ? AND a.branch_id = ?
+                " . ($isSelfScope ? " AND a.user_id = ? " : "") . "
                 LIMIT 1
             ");
-            $stmt->bind_param('ii', $id, $branchId);
+            if ($isSelfScope) {
+                $stmt->bind_param('iis', $id, $branchId, $actorId);
+            } else {
+                $stmt->bind_param('ii', $id, $branchId);
+            }
             $stmt->execute();
             $r = $stmt->get_result()->fetch_assoc();
             $stmt->close();
@@ -460,7 +469,7 @@ try {
             }
 
             $id        = (int)($input['id'] ?? 0);
-            $userId    = trim((string)($input['user_id'] ?? ''));
+            $userId    = $isSelfScope ? $actorId : trim((string)($input['user_id'] ?? ''));
             $workDate  = trim((string)($input['work_date'] ?? ''));
             $timeIn    = ea_normalize_datetime($input['time_in']   ?? null);
             $breakIn   = ea_normalize_datetime($input['break_in']  ?? null);
@@ -512,7 +521,13 @@ try {
                     throw new Exception('Attendance record not found or belongs to another branch.');
                 }
 
-                $targetUserId = $userId !== '' ? $userId : (string)$existing['user_id'];
+                if ($isSelfScope && (string)$existing['user_id'] !== $actorId) {
+                    throw new Exception('You can only edit your own attendance records on this page.');
+                }
+
+                $targetUserId = $isSelfScope
+                    ? $actorId
+                    : ($userId !== '' ? $userId : (string)$existing['user_id']);
 
                 // Verify target user belongs to branch
                 $uChk = $conn->prepare("SELECT user_id FROM users WHERE user_id=? AND acc_no=? LIMIT 1");
@@ -636,8 +651,13 @@ try {
                 throw new Exception('Attendance record ID is required.');
             }
 
-            $del = $conn->prepare("DELETE FROM attendance_shift WHERE id=? AND branch_id=? LIMIT 1");
-            $del->bind_param('ii', $id, $branchId);
+            if ($isSelfScope) {
+                $del = $conn->prepare("DELETE FROM attendance_shift WHERE id=? AND branch_id=? AND user_id=? LIMIT 1");
+                $del->bind_param('iis', $id, $branchId, $actorId);
+            } else {
+                $del = $conn->prepare("DELETE FROM attendance_shift WHERE id=? AND branch_id=? LIMIT 1");
+                $del->bind_param('ii', $id, $branchId);
+            }
             $del->execute();
             $affected = $del->affected_rows;
             $del->close();

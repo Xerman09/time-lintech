@@ -7,6 +7,8 @@ include_once $parent . 'assets/modules/sidebar.php';
 include_once $parent . 'assets/modules/link_list.php';
 include_once $parent . 'assets/modules/script_list.php';
 require_login();
+
+$currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -14,7 +16,7 @@ require_login();
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Edit Attendance · WorkSync</title>
+    <title>Edit My Attendance · WorkSync</title>
     <?php app_favicon(); ?>
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -67,8 +69,8 @@ require_login();
 
         .input:focus {
             outline: none;
-            border-color: #4f46e5;
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+            border-color: #0d9488;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
         }
 
         .preset-btn {
@@ -99,19 +101,19 @@ require_login();
         }
 
         .preset-btn.active {
-            background: #4f46e5;
+            background: #0d9488;
             color: #ffffff;
-            border-color: #4f46e5;
+            border-color: #0d9488;
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
             color: #ffffff;
-            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
         }
 
         .btn-primary:hover {
-            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+            box-shadow: 0 6px 16px rgba(13, 148, 136, 0.35);
             transform: translateY(-1px);
         }
 
@@ -133,23 +135,23 @@ require_login();
             <?php navbar(); ?>
 
             <main class="flex-1 main-body">
-                <div class="mx-auto max-w-7xl px-4 sm:px-6 py-6 space-y-5">
+                <div class="mx-auto max-w-6xl px-4 sm:px-6 py-6 space-y-5">
 
                     <!-- Page Header -->
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
-                            <div class="flex items-center gap-2.5">
-                                <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900 flex items-center justify-center">
-                                    <i class="fa-solid fa-pen-to-square"></i>
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span class="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900 flex items-center justify-center">
+                                    <i class="fa-solid fa-user-clock"></i>
                                 </span>
-                                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Edit Attendance</h1>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800">
-                                    Direct Link
+                                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Edit My Attendance</h1>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800">
+                                    @<?= $currentUsername ?>
                                 </span>
                             </div>
                             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                                Adjust employee Time In, Break, and Time Out logs or add missing attendance entries.
-                                <span id="tzBadge" class="ml-1 font-medium text-indigo-600 dark:text-indigo-400"></span>
+                                View and adjust your own Time In, Break, and Time Out logs or add missed entries.
+                                <span id="tzBadge" class="ml-1 font-medium text-teal-600 dark:text-teal-400"></span>
                             </p>
                         </div>
 
@@ -162,7 +164,7 @@ require_login();
                             <button type="button" id="addRecordBtn"
                                 class="btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">
                                 <i class="fa-solid fa-plus"></i>
-                                <span>Add Attendance</span>
+                                <span>Add My Attendance</span>
                             </button>
                         </div>
                     </div>
@@ -180,36 +182,23 @@ require_login();
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-                            <div class="lg:col-span-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                            <div class="sm:col-span-4">
                                 <label for="dateFrom" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Date From</label>
                                 <input type="date" id="dateFrom" class="input text-sm" />
                             </div>
-                            <div class="lg:col-span-2">
+                            <div class="sm:col-span-4">
                                 <label for="dateTo" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Date To</label>
                                 <input type="date" id="dateTo" class="input text-sm" />
                             </div>
-                            <div class="lg:col-span-3">
-                                <label for="employeeFilter" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Employee</label>
-                                <select id="employeeFilter" class="input text-sm">
-                                    <option value="">All Employees</option>
-                                </select>
-                            </div>
-                            <div class="lg:col-span-3">
-                                <label for="searchInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Search</label>
-                                <div class="relative">
-                                    <input type="text" id="searchInput" class="input text-sm pl-9" placeholder="Name, username, dept..." />
-                                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                </div>
-                            </div>
-                            <div class="lg:col-span-2 flex items-center gap-2">
+                            <div class="sm:col-span-4 flex items-center gap-2">
                                 <button type="button" id="applyBtn"
                                     class="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
                                     <i class="fa-solid fa-filter text-xs"></i>
                                     <span>Filter</span>
                                 </button>
                                 <button type="button" id="resetBtn" title="Reset filters"
-                                    class="px-3 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                                    class="px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
                                     <i class="fa-solid fa-rotate-left"></i>
                                 </button>
                             </div>
@@ -219,7 +208,7 @@ require_login();
                     <!-- Summary Metrics -->
                     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                         <div class="card p-4">
-                            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Records</div>
+                            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">My Records</div>
                             <div id="statTotal" class="text-2xl font-bold text-slate-900 dark:text-white mt-1 mono">0</div>
                         </div>
                         <div class="card p-4">
@@ -232,7 +221,7 @@ require_login();
                         </div>
                         <div class="card p-4">
                             <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Worked Hours (Page)</div>
-                            <div id="statWorked" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1 mono">00:00:00</div>
+                            <div id="statWorked" class="text-2xl font-bold text-teal-600 dark:text-teal-400 mt-1 mono">00:00:00</div>
                         </div>
                     </section>
 
@@ -240,7 +229,7 @@ require_login();
                     <section class="card overflow-hidden">
                         <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <h2 class="font-bold text-sm text-slate-800 dark:text-slate-100">Attendance Logs</h2>
+                                <h2 class="font-bold text-sm text-slate-800 dark:text-slate-100">My Attendance Logs</h2>
                                 <span id="rangeLabel" class="text-xs text-slate-400"></span>
                             </div>
                             <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -258,7 +247,6 @@ require_login();
                                 <thead>
                                     <tr class="text-left text-[11px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800">
                                         <th class="py-3 px-4 whitespace-nowrap">Work Date</th>
-                                        <th class="py-3 px-4">Employee</th>
                                         <th class="py-3 px-4 whitespace-nowrap">Time In</th>
                                         <th class="py-3 px-4 whitespace-nowrap">Break In</th>
                                         <th class="py-3 px-4 whitespace-nowrap">Break Out</th>
@@ -270,8 +258,8 @@ require_login();
                                 </thead>
                                 <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80">
                                     <tr>
-                                        <td colspan="9" class="py-12 text-center text-slate-400 text-sm">
-                                            <i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading attendance records...
+                                        <td colspan="8" class="py-12 text-center text-slate-400 text-sm">
+                                            <i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading your attendance records...
                                         </td>
                                     </tr>
                                 </tbody>
@@ -304,12 +292,12 @@ require_login();
             <!-- Modal Header -->
             <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-800/40">
                 <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm">
+                    <span class="w-8 h-8 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center text-sm">
                         <i class="fa-solid fa-clock"></i>
                     </span>
                     <div>
-                        <h3 id="modalTitle" class="text-base font-bold text-slate-900 dark:text-white">Edit Attendance Record</h3>
-                        <p id="modalSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Modify punch timestamps and save changes.</p>
+                        <h3 id="modalTitle" class="text-base font-bold text-slate-900 dark:text-white">Edit My Attendance</h3>
+                        <p id="modalSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Modify your punch timestamps and save changes.</p>
                     </div>
                 </div>
                 <button type="button" id="modalCloseBtn" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors">
@@ -327,28 +315,20 @@ require_login();
                     <span id="modalErrorText"></span>
                 </div>
 
-                <!-- Employee & Work Date -->
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <div class="sm:col-span-7">
-                        <label for="editUserId" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Employee <span class="text-rose-500">*</span></label>
-                        <select id="editUserId" class="input text-sm" required>
-                            <option value="">Select employee...</option>
-                        </select>
-                    </div>
-                    <div class="sm:col-span-5">
-                        <label for="editWorkDate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Work Date <span class="text-rose-500">*</span></label>
-                        <input type="date" id="editWorkDate" class="input text-sm" required />
-                    </div>
+                <!-- Work Date -->
+                <div>
+                    <label for="editWorkDate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Work Date <span class="text-rose-500">*</span></label>
+                    <input type="date" id="editWorkDate" class="input text-sm" required />
                 </div>
 
                 <!-- Quick Shift Presets -->
                 <div class="flex flex-wrap items-center gap-1.5 pt-1">
                     <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-1">Quick Fill:</span>
-                    <button type="button" class="shift-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 transition-colors"
+                    <button type="button" class="shift-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 transition-colors"
                         data-in="08:00" data-bin="12:00" data-bout="13:00" data-out="17:00">
                         8:00 AM – 5:00 PM
                     </button>
-                    <button type="button" class="shift-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 transition-colors"
+                    <button type="button" class="shift-preset px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 transition-colors"
                         data-in="09:00" data-bin="12:00" data-bout="13:00" data-out="18:00">
                         9:00 AM – 6:00 PM
                     </button>
@@ -373,7 +353,7 @@ require_login();
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label for="editTimeOut" class="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                <i class="fa-solid fa-right-from-bracket text-indigo-500 mr-1"></i>Time Out
+                                <i class="fa-solid fa-right-from-bracket text-teal-500 mr-1"></i>Time Out
                             </label>
                             <button type="button" class="clear-field text-[11px] font-semibold text-slate-400 hover:text-rose-500" data-target="editTimeOut">Clear</button>
                         </div>
@@ -393,7 +373,7 @@ require_login();
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label for="editBreakOut" class="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                <i class="fa-solid fa-play text-teal-500 mr-1"></i>Break Out
+                                <i class="fa-solid fa-play text-indigo-500 mr-1"></i>Break Out
                             </label>
                             <button type="button" class="clear-field text-[11px] font-semibold text-slate-400 hover:text-rose-500" data-target="editBreakOut">Clear</button>
                         </div>
@@ -406,7 +386,7 @@ require_login();
                     <div class="flex items-center gap-4">
                         <div>
                             <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Computed Worked</div>
-                            <div id="previewWorked" class="text-lg font-bold text-indigo-600 dark:text-indigo-400 mono">00:00:00</div>
+                            <div id="previewWorked" class="text-lg font-bold text-teal-600 dark:text-teal-400 mono">00:00:00</div>
                         </div>
                         <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
                         <div>
@@ -422,7 +402,7 @@ require_login();
                     <label for="editAddress" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                         Location / Remarks <span class="text-slate-400 font-normal">(optional)</span>
                     </label>
-                    <input type="text" id="editAddress" maxlength="500" class="input text-sm" placeholder="e.g. Manual adjustment by admin, Office HQ..." />
+                    <input type="text" id="editAddress" maxlength="500" class="input text-sm" placeholder="e.g. Forgot to clock out, Work From Home..." />
                 </div>
 
                 <!-- Modal Footer -->
@@ -476,19 +456,17 @@ require_login();
     <script>
         (function () {
             const API_URL = '../api/edit_attendance.php';
+            const SCOPE   = 'self';
 
             // State
             let currentPage = 1;
             let totalPages = 1;
-            let employeesList = [];
             let currentItems = [];
             let pendingDeleteId = null;
 
             // DOM Elements
             const dateFromEl       = document.getElementById('dateFrom');
             const dateToEl         = document.getElementById('dateTo');
-            const employeeFilterEl = document.getElementById('employeeFilter');
-            const searchInputEl    = document.getElementById('searchInput');
             const pageSizeEl       = document.getElementById('pageSize');
             const applyBtn         = document.getElementById('applyBtn');
             const resetBtn         = document.getElementById('resetBtn');
@@ -519,7 +497,6 @@ require_login();
             const modalSaveText    = document.getElementById('modalSaveText');
 
             const editIdEl         = document.getElementById('editId');
-            const editUserIdEl     = document.getElementById('editUserId');
             const editWorkDateEl   = document.getElementById('editWorkDate');
             const editTimeInEl     = document.getElementById('editTimeIn');
             const editBreakInEl    = document.getElementById('editBreakIn');
@@ -554,7 +531,7 @@ require_login();
             function sqlToDatetimeLocal(sqlStr) {
                 if (!sqlStr) return '';
                 const s = String(sqlStr).trim().replace(' ', 'T');
-                return s.slice(0, 16); // YYYY-MM-DDTHH:MM
+                return s.slice(0, 16);
             }
 
             function formatDisplayTime(sqlStr, workDate) {
@@ -568,7 +545,7 @@ require_login();
                 h = h % 12 || 12;
                 const timeStr = `${h}:${mm} ${ampm}`;
                 const nextDayBadge = (workDate && datePart !== workDate)
-                    ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">${escapeHtml(datePart.slice(5))}</span>`
+                    ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-300">${escapeHtml(datePart.slice(5))}</span>`
                     : '';
                 return `<span class="mono font-medium text-slate-700 dark:text-slate-200">${timeStr}</span>${nextDayBadge}`;
             }
@@ -620,9 +597,7 @@ require_login();
                 let from = new Date(now);
                 let to = new Date(now);
 
-                if (preset === 'today') {
-                    // today..today
-                } else if (preset === 'yesterday') {
+                if (preset === 'yesterday') {
                     from.setDate(now.getDate() - 1);
                     to.setDate(now.getDate() - 1);
                 } else if (preset === '7d') {
@@ -642,53 +617,20 @@ require_login();
                 });
             }
 
-            // Load employees into filter & modal dropdowns
-            async function loadEmployees() {
-                try {
-                    const res = await fetch(`${API_URL}?action=employees`, { credentials: 'same-origin' });
-                    const json = await res.json();
-                    if (!json.success) return;
-
-                    employeesList = json.data || [];
-                    const filterSelected = employeeFilterEl.value;
-                    const modalSelected = editUserIdEl.value;
-
-                    let filterOpts = '<option value="">All Employees</option>';
-                    let modalOpts = '<option value="">Select employee...</option>';
-
-                    employeesList.forEach(emp => {
-                        const dept = emp.dept_name ? ` · ${emp.dept_name}` : '';
-                        const label = `${emp.full_name} (@${emp.username})${dept}`;
-                        filterOpts += `<option value="${escapeHtml(emp.user_id)}">${escapeHtml(label)}</option>`;
-                        modalOpts  += `<option value="${escapeHtml(emp.user_id)}">${escapeHtml(label)}</option>`;
-                    });
-
-                    employeeFilterEl.innerHTML = filterOpts;
-                    editUserIdEl.innerHTML = modalOpts;
-
-                    if (filterSelected) employeeFilterEl.value = filterSelected;
-                    if (modalSelected) editUserIdEl.value = modalSelected;
-                } catch (err) {
-                    console.error('Failed to load employees:', err);
-                }
-            }
-
-            // Load attendance list
             async function loadAttendance(page = 1) {
                 currentPage = page;
                 tableBodyEl.innerHTML = `
                     <tr>
-                        <td colspan="9" class="py-12 text-center text-slate-400 text-sm">
-                            <i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading attendance records...
+                        <td colspan="8" class="py-12 text-center text-slate-400 text-sm">
+                            <i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading your attendance records...
                         </td>
                     </tr>`;
 
                 const params = new URLSearchParams({
                     action: 'list',
+                    scope: SCOPE,
                     date_from: dateFromEl.value,
                     date_to: dateToEl.value,
-                    user_id: employeeFilterEl.value,
-                    q: searchInputEl.value.trim(),
                     page: String(currentPage),
                     limit: pageSizeEl.value,
                 });
@@ -724,7 +666,7 @@ require_login();
                 } catch (err) {
                     tableBodyEl.innerHTML = `
                         <tr>
-                            <td colspan="9" class="py-12 text-center text-rose-500 text-sm">
+                            <td colspan="8" class="py-12 text-center text-rose-500 text-sm">
                                 <i class="fa-solid fa-triangle-exclamation mr-2"></i>${escapeHtml(err.message)}
                             </td>
                         </tr>`;
@@ -735,43 +677,36 @@ require_login();
                 if (!items.length) {
                     tableBodyEl.innerHTML = `
                         <tr>
-                            <td colspan="9" class="py-12 text-center text-slate-400 text-sm">
+                            <td colspan="8" class="py-12 text-center text-slate-400 text-sm">
                                 <i class="fa-regular fa-calendar-xmark text-2xl mb-2 block opacity-60"></i>
-                                No attendance records found for the selected filters.
+                                No attendance records found for the selected date range.
                             </td>
                         </tr>`;
                     return;
                 }
 
                 tableBodyEl.innerHTML = items.map(item => {
-                    const deptHtml = item.dept_name
-                        ? `<span class="text-slate-400"> · ${escapeHtml(item.dept_name)}</span>`
-                        : '';
-                    const updatedHint = item.updated_by_username
-                        ? `<div class="text-[10px] text-slate-400 mt-0.5">Edited by @${escapeHtml(item.updated_by_username)}</div>`
+                    const noteHtml = item.time_in_address
+                        ? `<div class="text-[11px] text-slate-400 truncate max-w-[200px]" title="${escapeHtml(item.time_in_address)}">${escapeHtml(item.time_in_address)}</div>`
                         : '';
                     return `
                         <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                            <td class="py-3 px-4 whitespace-nowrap mono font-semibold text-slate-700 dark:text-slate-200">
-                                ${escapeHtml(item.work_date)}
-                            </td>
-                            <td class="py-3 px-4">
-                                <div class="font-semibold text-slate-900 dark:text-white">${escapeHtml(item.full_name)}</div>
-                                <div class="text-xs text-slate-400">@${escapeHtml(item.username)}${deptHtml}</div>
-                                ${updatedHint}
+                            <td class="py-3 px-4 whitespace-nowrap">
+                                <div class="mono font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(item.work_date)}</div>
+                                ${noteHtml}
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap">${formatDisplayTime(item.time_in, item.work_date)}</td>
                             <td class="py-3 px-4 whitespace-nowrap">${formatDisplayTime(item.break_in, item.work_date)}</td>
                             <td class="py-3 px-4 whitespace-nowrap">${formatDisplayTime(item.break_out, item.work_date)}</td>
                             <td class="py-3 px-4 whitespace-nowrap">${formatDisplayTime(item.time_out, item.work_date)}</td>
-                            <td class="py-3 px-4 whitespace-nowrap mono font-bold text-indigo-600 dark:text-indigo-400">
+                            <td class="py-3 px-4 whitespace-nowrap mono font-bold text-teal-600 dark:text-teal-400">
                                 ${escapeHtml(item.worked_hms)}
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap">${statusBadgeHtml(item.status)}</td>
                             <td class="py-3 px-4 whitespace-nowrap text-right">
                                 <div class="inline-flex items-center gap-1.5">
                                     <button type="button" data-action="edit" data-id="${item.id}"
-                                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200/70 dark:border-indigo-800 transition-colors">
+                                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200/70 dark:border-teal-800 transition-colors">
                                         <i class="fa-solid fa-pen mr-1"></i>Edit
                                     </button>
                                     <button type="button" data-action="delete" data-id="${item.id}"
@@ -785,7 +720,6 @@ require_login();
                 }).join('');
             }
 
-            // Live duration preview inside modal
             function updateDurationPreview() {
                 const ti = editTimeInEl.value ? new Date(editTimeInEl.value).getTime() : null;
                 const bi = editBreakInEl.value ? new Date(editBreakInEl.value).getTime() : null;
@@ -836,12 +770,10 @@ require_login();
             function openAddModal() {
                 clearModalError();
                 editIdEl.value = '';
-                modalTitle.textContent = 'Add Attendance Record';
-                modalSubtitle.textContent = 'Create a manual attendance entry for an employee.';
+                modalTitle.textContent = 'Add My Attendance';
+                modalSubtitle.textContent = 'Create a manual attendance record for your account.';
                 modalSaveText.textContent = 'Add Record';
 
-                editUserIdEl.disabled = false;
-                editUserIdEl.value = employeeFilterEl.value || '';
                 editWorkDateEl.value = dateToEl.value || formatLocalYMD(new Date());
                 editTimeInEl.value = '';
                 editBreakInEl.value = '';
@@ -856,20 +788,10 @@ require_login();
             function openEditModal(item) {
                 clearModalError();
                 editIdEl.value = String(item.id);
-                modalTitle.textContent = `Edit Attendance · ${item.full_name}`;
-                modalSubtitle.textContent = `Record #${item.id} (${item.work_date})`;
+                modalTitle.textContent = `Edit My Attendance · ${item.work_date}`;
+                modalSubtitle.textContent = `Record #${item.id}`;
                 modalSaveText.textContent = 'Save Changes';
 
-                // Ensure employee option exists even if employee was deactivated/removed
-                if (item.user_id && !Array.from(editUserIdEl.options).some(o => o.value === item.user_id)) {
-                    const opt = document.createElement('option');
-                    opt.value = item.user_id;
-                    opt.textContent = `${item.full_name} (@${item.username})`;
-                    editUserIdEl.appendChild(opt);
-                }
-
-                editUserIdEl.value = item.user_id;
-                editUserIdEl.disabled = true;
                 editWorkDateEl.value = item.work_date;
                 editTimeInEl.value = sqlToDatetimeLocal(item.time_in);
                 editBreakInEl.value = sqlToDatetimeLocal(item.break_in);
@@ -887,7 +809,7 @@ require_login();
 
             function openDeleteModal(item) {
                 pendingDeleteId = item.id;
-                deleteModalDesc.textContent = `You are about to permanently delete ${item.full_name}'s attendance record for ${item.work_date}. This action cannot be undone.`;
+                deleteModalDesc.textContent = `You are about to permanently delete your attendance record for ${item.work_date}. This action cannot be undone.`;
                 deleteModal.classList.remove('hidden');
             }
 
@@ -911,20 +833,10 @@ require_login();
             });
 
             applyBtn.addEventListener('click', () => loadAttendance(1));
-            employeeFilterEl.addEventListener('change', () => loadAttendance(1));
             pageSizeEl.addEventListener('change', () => loadAttendance(1));
-
-            searchInputEl.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    loadAttendance(1);
-                }
-            });
 
             resetBtn.addEventListener('click', () => {
                 applyDatePreset('7d');
-                employeeFilterEl.value = '';
-                searchInputEl.value = '';
                 pageSizeEl.value = '25';
                 loadAttendance(1);
             });
@@ -941,8 +853,6 @@ require_login();
                 url.search = '';
                 if (dateFromEl.value) url.searchParams.set('date_from', dateFromEl.value);
                 if (dateToEl.value) url.searchParams.set('date_to', dateToEl.value);
-                if (employeeFilterEl.value) url.searchParams.set('user_id', employeeFilterEl.value);
-                if (searchInputEl.value.trim()) url.searchParams.set('q', searchInputEl.value.trim());
 
                 try {
                     await navigator.clipboard.writeText(url.toString());
@@ -956,7 +866,6 @@ require_login();
             modalCloseBtn.addEventListener('click', closeEditModal);
             modalCancelBtn.addEventListener('click', closeEditModal);
 
-            // Table row actions (event delegation)
             tableBodyEl.addEventListener('click', (e) => {
                 const btn = e.target.closest('button[data-action]');
                 if (!btn) return;
@@ -971,7 +880,6 @@ require_login();
                 }
             });
 
-            // Quick shift fill buttons inside modal
             document.querySelectorAll('.shift-preset').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const wd = editWorkDateEl.value || formatLocalYMD(new Date());
@@ -1007,14 +915,13 @@ require_login();
                 el.addEventListener('change', updateDurationPreview);
             });
 
-            // Submit Edit/Add form
             editForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 clearModalError();
 
                 const payload = {
+                    scope: SCOPE,
                     id: editIdEl.value ? Number(editIdEl.value) : 0,
-                    user_id: editUserIdEl.value,
                     work_date: editWorkDateEl.value,
                     time_in: editTimeInEl.value || null,
                     break_in: editBreakInEl.value || null,
@@ -1028,7 +935,7 @@ require_login();
                 modalSaveText.textContent = 'Saving...';
 
                 try {
-                    const res = await fetch(`${API_URL}?action=save`, {
+                    const res = await fetch(`${API_URL}?action=save&scope=${SCOPE}`, {
                         method: 'POST',
                         credentials: 'same-origin',
                         headers: { 'Content-Type': 'application/json' },
@@ -1040,7 +947,7 @@ require_login();
                     }
 
                     closeEditModal();
-                    showToast(payload.id > 0 ? 'Attendance record updated.' : 'Attendance record added.');
+                    showToast(payload.id > 0 ? 'Your attendance was updated.' : 'Attendance record added.');
                     loadAttendance(currentPage);
                 } catch (err) {
                     showModalError(err.message);
@@ -1050,17 +957,16 @@ require_login();
                 }
             });
 
-            // Delete confirmation
             deleteCancelBtn.addEventListener('click', closeDeleteModal);
             deleteConfirmBtn.addEventListener('click', async () => {
                 if (!pendingDeleteId) return;
                 deleteConfirmBtn.disabled = true;
                 try {
-                    const res = await fetch(`${API_URL}?action=delete`, {
+                    const res = await fetch(`${API_URL}?action=delete&scope=${SCOPE}`, {
                         method: 'POST',
                         credentials: 'same-origin',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ id: pendingDeleteId }),
+                        body: JSON.stringify({ id: pendingDeleteId, scope: SCOPE }),
                     });
                     const json = await res.json();
                     if (!json.success) {
@@ -1076,7 +982,6 @@ require_login();
                 }
             });
 
-            // Close modals on Escape key or backdrop click
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     if (!editModal.classList.contains('hidden')) closeEditModal();
@@ -1090,14 +995,11 @@ require_login();
                 if (e.target === deleteModal) closeDeleteModal();
             });
 
-            // Initialize from URL query parameters or default Last 7 Days
             (async function init() {
                 const urlParams = new URLSearchParams(window.location.search);
                 const paramDate     = urlParams.get('date');
                 const paramDateFrom = urlParams.get('date_from');
                 const paramDateTo   = urlParams.get('date_to');
-                const paramUserId   = urlParams.get('user_id');
-                const paramQ        = urlParams.get('q');
 
                 if (paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate)) {
                     dateFromEl.value = paramDate;
@@ -1109,13 +1011,6 @@ require_login();
                     document.querySelectorAll('#datePresets .preset-btn').forEach(b => b.classList.remove('active'));
                 } else {
                     applyDatePreset('7d');
-                }
-
-                if (paramQ) searchInputEl.value = paramQ;
-
-                await loadEmployees();
-                if (paramUserId) {
-                    employeeFilterEl.value = paramUserId;
                 }
 
                 await loadAttendance(1);
