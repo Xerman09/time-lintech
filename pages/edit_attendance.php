@@ -534,6 +534,27 @@ $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), E
                 return s.slice(0, 16);
             }
 
+            function formatHumanDate(ymd, includeWeekday = true) {
+                if (!ymd) return '—';
+                const m = String(ymd).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (!m) return String(ymd);
+                const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                if (isNaN(d.getTime())) return String(ymd);
+                const opts = includeWeekday
+                    ? { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }
+                    : { month: 'short', day: 'numeric', year: 'numeric' };
+                return d.toLocaleDateString('en-US', opts);
+            }
+
+            function formatShortMonthDay(ymd) {
+                if (!ymd) return '';
+                const m = String(ymd).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (!m) return String(ymd);
+                const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                if (isNaN(d.getTime())) return String(ymd);
+                return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            }
+
             function formatDisplayTime(sqlStr, workDate) {
                 if (!sqlStr) return '<span class="text-slate-300 dark:text-slate-600">—</span>';
                 const parts = String(sqlStr).trim().split(' ');
@@ -545,7 +566,7 @@ $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), E
                 h = h % 12 || 12;
                 const timeStr = `${h}:${mm} ${ampm}`;
                 const nextDayBadge = (workDate && datePart !== workDate)
-                    ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-300">${escapeHtml(datePart.slice(5))}</span>`
+                    ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-300">${escapeHtml(formatShortMonthDay(datePart))}</span>`
                     : '';
                 return `<span class="mono font-medium text-slate-700 dark:text-slate-200">${timeStr}</span>${nextDayBadge}`;
             }
@@ -652,7 +673,7 @@ $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), E
                     if (data.tz_name) {
                         tzBadgeEl.textContent = `(${data.tz_name})`;
                     }
-                    rangeLabelEl.textContent = `${data.date_from} to ${data.date_to}`;
+                    rangeLabelEl.textContent = `${formatHumanDate(data.date_from, false)} – ${formatHumanDate(data.date_to, false)}`;
 
                     statTotalEl.textContent      = String(data.summary.total_records ?? 0);
                     statCompletedEl.textContent  = String(data.summary.page_completed ?? 0);
@@ -696,7 +717,7 @@ $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), E
                     return `
                         <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                             <td class="py-3 px-4 whitespace-nowrap">
-                                <div class="mono font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(item.work_date)}</div>
+                                <div class="font-semibold text-slate-700 dark:text-slate-200" title="${escapeHtml(item.work_date)}">${escapeHtml(formatHumanDate(item.work_date))}</div>
                                 ${noteHtml}
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap">${formatDisplayTime(item.time_in, item.work_date)}</td>
@@ -792,7 +813,7 @@ $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), E
             function openEditModal(item) {
                 clearModalError();
                 editIdEl.value = String(item.id);
-                modalTitle.textContent = `Edit My Attendance · ${item.work_date}`;
+                modalTitle.textContent = `Edit My Attendance · ${formatHumanDate(item.work_date)}`;
                 modalSubtitle.textContent = `Record #${item.id}`;
                 modalSaveText.textContent = 'Save Changes';
 
@@ -813,7 +834,7 @@ $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), E
 
             function openDeleteModal(item) {
                 pendingDeleteId = item.id;
-                deleteModalDesc.textContent = `You are about to permanently delete your attendance record for ${item.work_date}. This action cannot be undone.`;
+                deleteModalDesc.textContent = `You are about to permanently delete your attendance record for ${formatHumanDate(item.work_date)}. This action cannot be undone.`;
                 deleteModal.classList.remove('hidden');
             }
 

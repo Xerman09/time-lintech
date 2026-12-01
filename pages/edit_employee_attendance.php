@@ -558,6 +558,27 @@ require_login();
                 return s.slice(0, 16);
             }
 
+            function formatHumanDate(ymd, includeWeekday = true) {
+                if (!ymd) return '—';
+                const m = String(ymd).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (!m) return String(ymd);
+                const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                if (isNaN(d.getTime())) return String(ymd);
+                const opts = includeWeekday
+                    ? { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }
+                    : { month: 'short', day: 'numeric', year: 'numeric' };
+                return d.toLocaleDateString('en-US', opts);
+            }
+
+            function formatShortMonthDay(ymd) {
+                if (!ymd) return '';
+                const m = String(ymd).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (!m) return String(ymd);
+                const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                if (isNaN(d.getTime())) return String(ymd);
+                return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            }
+
             function formatDisplayTime(sqlStr, workDate) {
                 if (!sqlStr) return '<span class="text-slate-300 dark:text-slate-600">—</span>';
                 const parts = String(sqlStr).trim().split(' ');
@@ -569,7 +590,7 @@ require_login();
                 h = h % 12 || 12;
                 const timeStr = `${h}:${mm} ${ampm}`;
                 const nextDayBadge = (workDate && datePart !== workDate)
-                    ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">${escapeHtml(datePart.slice(5))}</span>`
+                    ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">${escapeHtml(formatShortMonthDay(datePart))}</span>`
                     : '';
                 return `<span class="mono font-medium text-slate-700 dark:text-slate-200">${timeStr}</span>${nextDayBadge}`;
             }
@@ -711,7 +732,7 @@ require_login();
                     if (data.tz_name) {
                         tzBadgeEl.textContent = `(${data.tz_name})`;
                     }
-                    rangeLabelEl.textContent = `${data.date_from} to ${data.date_to}`;
+                    rangeLabelEl.textContent = `${formatHumanDate(data.date_from, false)} – ${formatHumanDate(data.date_to, false)}`;
 
                     statTotalEl.textContent      = String(data.summary.total_records ?? 0);
                     statCompletedEl.textContent  = String(data.summary.page_completed ?? 0);
@@ -757,8 +778,8 @@ require_login();
                         : '';
                     return `
                         <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                            <td class="py-3 px-4 whitespace-nowrap mono font-semibold text-slate-700 dark:text-slate-200">
-                                ${escapeHtml(item.work_date)}
+                            <td class="py-3 px-4 whitespace-nowrap font-semibold text-slate-700 dark:text-slate-200" title="${escapeHtml(item.work_date)}">
+                                ${escapeHtml(formatHumanDate(item.work_date))}
                             </td>
                             <td class="py-3 px-4">
                                 <div class="font-semibold text-slate-900 dark:text-white">${escapeHtml(item.full_name)}</div>
@@ -861,7 +882,7 @@ require_login();
                 clearModalError();
                 editIdEl.value = String(item.id);
                 modalTitle.textContent = `Edit Attendance · ${item.full_name}`;
-                modalSubtitle.textContent = `Record #${item.id} (${item.work_date})`;
+                modalSubtitle.textContent = `Record #${item.id} (${formatHumanDate(item.work_date)})`;
                 modalSaveText.textContent = 'Save Changes';
 
                 if (item.user_id && !Array.from(editUserIdEl.options).some(o => o.value === item.user_id)) {
@@ -890,7 +911,7 @@ require_login();
 
             function openDeleteModal(item) {
                 pendingDeleteId = item.id;
-                deleteModalDesc.textContent = `You are about to permanently delete ${item.full_name}'s attendance record for ${item.work_date}. This action cannot be undone.`;
+                deleteModalDesc.textContent = `You are about to permanently delete ${item.full_name}'s attendance record for ${formatHumanDate(item.work_date)}. This action cannot be undone.`;
                 deleteModal.classList.remove('hidden');
             }
 
