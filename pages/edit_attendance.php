@@ -8,6 +8,11 @@ include_once $parent . 'assets/modules/link_list.php';
 include_once $parent . 'assets/modules/script_list.php';
 require_login();
 
+if (!can_access_edit_attendance('self')) {
+    header('Location: shifts.php');
+    exit;
+}
+
 $currentUsername = htmlspecialchars((string)($_SESSION['username'] ?? 'User'), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>

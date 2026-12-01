@@ -9,6 +9,7 @@ header('Expires: 0');
 session_start();
 
 require_once __DIR__ . '/../modules/db_connect.php';
+require_once __DIR__ . '/../modules/function.php';
 
 function ea_json_out(array $payload, int $statusCode = 200): void
 {
@@ -164,6 +165,10 @@ try {
     $action = trim((string)($_GET['action'] ?? $input['action'] ?? 'list'));
     $scope  = strtolower(trim((string)($_GET['scope'] ?? $input['scope'] ?? 'all')));
     $isSelfScope = ($scope === 'self');
+
+    if (!can_access_edit_attendance($isSelfScope ? 'self' : 'all')) {
+        ea_json_out(['success' => false, 'data' => null, 'error' => 'Forbidden. Your role is not allowed to access this attendance editor.'], 403);
+    }
 
     // Safely determine if `users` table has first_name/middle_name/last_name columns in addition to `user_information`
     $hasUserNameCols = false;

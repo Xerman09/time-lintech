@@ -527,3 +527,87 @@ function get_system_company_url(): string
 {
     return get_system_branding()['company_url'] ?? '';
 }
+
+/**
+ * Resolves allowed roles for the Edit Attendance feature from .env.
+ *
+ * Supported .env keys:
+ *   - EDIT_ATTENDANCE_ROLES            (for Edit My Attendance: pages/edit_attendance.php)
+ *   - EDIT_EMPLOYEE_ATTENDANCE_ROLES   (for Edit Employee's Attendance: pages/edit_employee_attendance.php)
+ *
+ * Fallback behavior:
+ *   - If EDIT_EMPLOYEE_ATTENDANCE_ROLES is missing/empty, falls back to EDIT_ATTENDANCE_ROLES.
+ *   - If neither variable is set (or empty), returns ['*'] so all logged-in roles remain allowed
+ *     and the system continues working seamlessly without requiring the .env keys.
+ *   - Special values: '*' or 'all' (allow any logged-in role), 'none' or 'off' (deny all).
+ *
+ * @param string $scope 'self' or 'all'
+ * @return array<int, string>
+ */
+function get_edit_attendance_allowed_roles(string $scope = 'self'): array
+{
+    load_system_env();
+
+    $readEnv = static function (string $key): string {
+        $val = $_ENV[$key] ?? getenv($key);
+        if ($val === false || $val === null) {
+            return '';
+        }
+        return trim((string)$val);
+    };
+
+    $raw = '';
+    if (strtolower(trim($scope)) === 'all') {
+        $raw = $readEnv('EDIT_EMPLOYEE_ATTENDANCE_ROLES');
+        if ($raw === '') {
+            $raw = $readEnv('EDIT_ATTENDANCE_ROLES');
+        }
+    } else {
+        $raw = $readEnv('EDIT_ATTENDANCE_ROLES');
+    }
+
+    // Backward-compatible default when .env variable is absent or blank
+    if ($raw === '') {
+        return ['*'];
+    }
+
+    $lower = strtolower($raw);
+    if ($lower === '*' || $lower === 'all') {
+        return ['*'];
+    }
+    if ($lower === 'none' || $lower === 'off') {
+        return [];
+    }
+
+    $parts = preg_split('/\s*,\s*/', $lower, -1, PREG_SPLIT_NO_EMPTY);
+    if (!is_array($parts) || count($parts) === 0) {
+        return ['*'];
+    }
+
+    return array_values(array_unique(array_map('trim', $parts)));
+}
+
+/**
+ * Checks whether the given (or current session) role can access Edit Attendance.
+ *
+ * @param string      $scope    'self' (own attendance) or 'all' (employee attendance)
+ * @param string|null $userRole Optional role override; defaults to $_SESSION['role']
+ * @return bool
+ */
+function can_access_edit_attendance(string $scope = 'self', ?string $userRole = null): bool
+{
+    $allowed = get_edit_attendance_allowed_roles($scope);
+    if (in_array('*', $allowed, true)) {
+        return true;
+    }
+    if (empty($allowed)) {
+        return false;
+    }
+
+    $role = strtolower(trim((string)($userRole ?? ($_SESSION['role'] ?? ''))));
+    if ($role === '') {
+        return false;
+    }
+
+    return in_array($role, $allowed, true);
+}

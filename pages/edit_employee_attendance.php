@@ -7,6 +7,11 @@ include_once $parent . 'assets/modules/sidebar.php';
 include_once $parent . 'assets/modules/link_list.php';
 include_once $parent . 'assets/modules/script_list.php';
 require_login();
+
+if (!can_access_edit_attendance('all')) {
+    header('Location: shifts.php');
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
