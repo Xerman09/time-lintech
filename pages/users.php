@@ -373,11 +373,6 @@ require_login();
                                                     Department <span class="sort-arrow"><i class="fa fa-sort"></i></span>
                                                 </span>
                                             </th>
-                                            <th class="w-32">
-                                                <span id="sort-monthly_salary" class="sort-btn">
-                                                    Monthly Salary <span class="sort-arrow"><i class="fa fa-sort"></i></span>
-                                                </span>
-                                            </th>
                                             <th class="w-24">
                                                 <span id="sort-status" class="sort-btn">
                                                     Status <span class="sort-arrow"><i class="fa fa-sort"></i></span>
@@ -393,7 +388,7 @@ require_login();
                                     </thead>
                                     <tbody id="usersTbody">
                                         <tr>
-                                            <td colspan="9" class="text-center text-slate-500 py-10">Loading users…</td>
+                                            <td colspan="8" class="text-center text-slate-500 py-10">Loading users…</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -1046,10 +1041,9 @@ require_login();
         const hdrUsername = document.getElementById('sort-username');
         const hdrEmail = document.getElementById('sort-email');
         const hdrDept = document.getElementById('sort-dept_name');
-        const hdrSalary = document.getElementById('sort-monthly_salary');
         const hdrStatus = document.getElementById('sort-status');
         const hdrGeo = document.getElementById('sort-track_location');
-        const allHdrs = [hdrId, hdrUsername, hdrEmail, hdrDept, hdrSalary, hdrStatus, hdrGeo];
+        const allHdrs = [hdrId, hdrUsername, hdrEmail, hdrDept, hdrStatus, hdrGeo];
 
         // Modal + form
         const modal = document.getElementById('userModal');
@@ -1782,7 +1776,6 @@ require_login();
                 'username': hdrUsername,
                 'email': hdrEmail,
                 'dept_name': hdrDept,
-                'monthly_salary': hdrSalary,
                 'status': hdrStatus,
                 'track_location': hdrGeo
             };
@@ -1801,7 +1794,6 @@ require_login();
         hdrUsername.addEventListener('click', () => toggleSort('username'));
         hdrEmail.addEventListener('click', () => toggleSort('email'));
         hdrDept.addEventListener('click', () => toggleSort('dept_name'));
-        if (hdrSalary) hdrSalary.addEventListener('click', () => toggleSort('monthly_salary'));
         hdrStatus.addEventListener('click', () => toggleSort('status'));
         hdrGeo.addEventListener('click', () => toggleSort('track_location'));
 
@@ -1826,7 +1818,7 @@ require_login();
                 `../api/user_management.php?action=list&q=${encodeURIComponent(searchTerm)}&page=${currentPage}` +
                 `&limit=${pageSize}&sort_by=${encodeURIComponent(sortBy)}&sort_dir=${encodeURIComponent(sortDir)}`;
             tbody.innerHTML =
-                `<tr><td colspan="9" class="text-center text-slate-500 py-8">Loading…</td></tr>`;
+                `<tr><td colspan="8" class="text-center text-slate-500 py-8">Loading…</td></tr>`;
             try {
                 const res = await fetch(url);
                 const json = await res.json();
@@ -1846,7 +1838,7 @@ require_login();
 
                 if (!items.length) {
                     tbody.innerHTML =
-                        `<tr><td colspan="9" class="text-center text-slate-500 py-10">No users found.</td></tr>`;
+                        `<tr><td colspan="8" class="text-center text-slate-500 py-10">No users found.</td></tr>`;
                 } else {
                     tbody.innerHTML = items.map(row => {
                         const uidStr = String(row.user_id);
@@ -1914,10 +1906,6 @@ require_login();
                             ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700"><i class="fa-solid fa-building-user text-[10px] text-slate-400"></i> ${escapeHtml(row.department_name)}</span>`
                             : '<span class="text-slate-400 text-xs italic">—</span>';
 
-                        const hasSalary = row.monthly_salary !== null && row.monthly_salary !== undefined && row.monthly_salary !== '';
-                        const salaryDisplay = hasSalary
-                            ? `<span class="font-mono text-xs font-bold text-slate-700">${Number(row.monthly_salary).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`
-                            : '<span class="text-slate-400 text-xs italic">—</span>';
 
                         return `
             <tr class="hover:bg-slate-50/70 transition-colors">
@@ -1946,7 +1934,6 @@ require_login();
               </td>
               <td>${roleBadge}</td>
               <td>${dept}</td>
-              <td class="whitespace-nowrap">${salaryDisplay}</td>
               <td>${statusBadge}</td>
               <td>${geoBadge}</td>
               <td class="text-center">
@@ -1980,7 +1967,7 @@ require_login();
                 updateSortHeaderStyles();
             } catch (e) {
                 tbody.innerHTML =
-                    `<tr><td colspan="9" class="text-center text-red-600 py-8">${e.message}</td></tr>`;
+                    `<tr><td colspan="8" class="text-center text-red-600 py-8">${e.message}</td></tr>`;
                 pageIndicator.textContent = '—';
                 resultInfo.textContent = '';
             }

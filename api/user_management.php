@@ -313,7 +313,7 @@ try {
             $sortDir  = strtolower($_GET['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
             $offset   = ($page - 1) * $limit;
 
-            $allowedSort = ['user_id', 'username', 'email', 'role', 'position', 'status', 'track_location', 'monthly_salary', 'dept_name', 'created_at'];
+            $allowedSort = ['user_id', 'username', 'email', 'role', 'position', 'status', 'track_location', 'dept_name', 'created_at'];
             if (!in_array($sortBy, $allowedSort, true)) $sortBy = 'user_id';
             $sortCol = ($sortBy === 'dept_name') ? 'd.dept_name' : 'u.' . $sortBy;
 
@@ -355,7 +355,7 @@ try {
             $sql = "SELECT
                         u.user_id, u.username, u.email, u.role, u.position, u.status,
                         u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
-                        u.department_id, u.monthly_salary, u.created_at,
+                        u.department_id, u.created_at,
                         u.last_name, u.first_name, u.middle_name,
                         COALESCE(ui.image, '') AS image,
                         d.dept_name AS department_name
