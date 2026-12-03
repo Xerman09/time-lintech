@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':geo-schedule-v1'
+        ':user-salary-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -141,6 +141,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
             'geo_radius'     => 'INT NOT NULL DEFAULT 100',
             'geo_address'    => 'VARCHAR(500) NULL DEFAULT NULL',
             'theme'          => "VARCHAR(50) NOT NULL DEFAULT 'light'",
+            'monthly_salary' => 'DECIMAL(12, 2) NULL DEFAULT NULL',
         ];
         foreach ($userColumns as $col => $def) {
             try {

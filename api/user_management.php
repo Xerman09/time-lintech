@@ -46,6 +46,7 @@ try {
         'geo_lng'        => 'DECIMAL(10, 7) NULL',
         'geo_radius'     => 'INT NOT NULL DEFAULT 100',
         'geo_address'    => 'VARCHAR(500) NULL',
+        'monthly_salary' => 'DECIMAL(12, 2) NULL DEFAULT NULL',
     ];
     foreach ($userGeoCols as $colName => $colDef) {
         try {
@@ -312,7 +313,7 @@ try {
             $sortDir  = strtolower($_GET['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
             $offset   = ($page - 1) * $limit;
 
-            $allowedSort = ['user_id', 'username', 'email', 'role', 'position', 'status', 'track_location', 'dept_name', 'created_at'];
+            $allowedSort = ['user_id', 'username', 'email', 'role', 'position', 'status', 'track_location', 'monthly_salary', 'dept_name', 'created_at'];
             if (!in_array($sortBy, $allowedSort, true)) $sortBy = 'user_id';
             $sortCol = ($sortBy === 'dept_name') ? 'd.dept_name' : 'u.' . $sortBy;
 
@@ -354,7 +355,7 @@ try {
             $sql = "SELECT
                         u.user_id, u.username, u.email, u.role, u.position, u.status,
                         u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
-                        u.department_id, u.created_at,
+                        u.department_id, u.monthly_salary, u.created_at,
                         u.last_name, u.first_name, u.middle_name,
                         COALESCE(ui.image, '') AS image,
                         d.dept_name AS department_name
@@ -397,7 +398,7 @@ try {
             $sql = "SELECT
                         u.user_id, u.acc_no, u.username, u.email, u.role, u.position, u.status,
                         u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
-                        u.department_id,
+                        u.department_id, u.monthly_salary,
                         u.last_name, u.first_name, u.middle_name,
                         d.dept_name AS department_name,
                         b.name AS company_name
@@ -454,6 +455,16 @@ try {
             $rawLng     = $input['geo_lng'] ?? null;
             $rawRadius  = $input['geo_radius'] ?? 100;
             $rawGeoAddr = trim((string)($input['geo_address'] ?? ''));
+
+            $rawSalary     = $input['monthly_salary'] ?? null;
+            $monthlySalary = null;
+            if ($rawSalary !== null && trim((string)$rawSalary) !== '') {
+                $cleanSalary = str_replace([',', ' '], '', trim((string)$rawSalary));
+                if (!is_numeric($cleanSalary) || (float)$cleanSalary < 0) {
+                    throw new Exception('Monthly salary must be a valid non-negative number.');
+                }
+                $monthlySalary = round((float)$cleanSalary, 2);
+            }
 
             $geoLat     = ($rawLat !== null && $rawLat !== '' && is_numeric($rawLat)) ? (float)$rawLat : null;
             $geoLng     = ($rawLng !== null && $rawLng !== '' && is_numeric($rawLng)) ? (float)$rawLng : null;
@@ -568,13 +579,13 @@ try {
                             SET username=?, email=?, last_name=?, first_name=?, middle_name=?,
                                 role=?, position=?, status=?,
                                 track_location=?, geo_lat=?, geo_lng=?, geo_radius=?, geo_address=?,
-                                department_id=?, password=?, theme=?,
+                                department_id=?, monthly_salary=?, password=?, theme=?,
                                 created_by=?, created_date=created_date
                             WHERE user_id=? AND acc_no=?";
                     $stmt = $conn->prepare($sql);
                     $deptParam = $departmentId;
                     $stmt->bind_param(
-                        'ssssssssiddisissssi',
+                        'ssssssssiddisidssssi',
                         $username,
                         $email,
                         $lastName,
@@ -589,6 +600,7 @@ try {
                         $geoRadius,
                         $geoAddress,
                         $deptParam,
+                        $monthlySalary,
                         $pwdHash,
                         $theme,
                         $actorId,
@@ -600,13 +612,13 @@ try {
                             SET username=?, email=?, last_name=?, first_name=?, middle_name=?,
                                 role=?, position=?, status=?,
                                 track_location=?, geo_lat=?, geo_lng=?, geo_radius=?, geo_address=?,
-                                department_id=?, theme=?,
+                                department_id=?, monthly_salary=?, theme=?,
                                 created_by=?, created_date=created_date
                             WHERE user_id=? AND acc_no=?";
                     $stmt = $conn->prepare($sql);
                     $deptParam = $departmentId;
                     $stmt->bind_param(
-                        'ssssssssiddisisssi',
+                        'ssssssssiddisidsssi',
                         $username,
                         $email,
                         $lastName,
@@ -621,6 +633,7 @@ try {
                         $geoRadius,
                         $geoAddress,
                         $deptParam,
+                        $monthlySalary,
                         $theme,
                         $actorId,
                         $userId,
@@ -705,12 +718,12 @@ try {
                 $sql = "INSERT INTO `users`
                         (user_id, acc_no, username, email, last_name, first_name, middle_name, password,
                          role, position, department_id, created_date, created_by, remember_token, rfid,
-                         status, track_location, geo_lat, geo_lng, geo_radius, geo_address, theme, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, NOW())";
+                         status, track_location, geo_lat, geo_lng, geo_radius, geo_address, theme, monthly_salary, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
                 $stmt = $conn->prepare($sql);
                 $deptParam = $departmentId;
                 $stmt->bind_param(
-                    'sissssssssisssiddiss',
+                    'sissssssssissiddissd',
                     $newId,
                     $branchId,
                     $username,
@@ -729,7 +742,8 @@ try {
                     $geoLng,
                     $geoRadius,
                     $geoAddress,
-                    $theme
+                    $theme,
+                    $monthlySalary
                 );
                 $stmt->execute();
                 $stmt->close();
