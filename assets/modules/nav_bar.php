@@ -2,6 +2,33 @@
 { 
     global $parent;
     $p = $parent ?? './';
+    $navAvatar = $p . 'images/user.png';
+    if (!empty($_SESSION['user_id_crm'])) {
+        if (!array_key_exists('user_image', $_SESSION)) {
+            $_SESSION['user_image'] = '';
+            try {
+                if (!function_exists('getDatabaseConnection')) {
+                    require_once __DIR__ . '/../../modules/db_connect.php';
+                }
+                $navDb = getDatabaseConnection();
+                $navUid = (string)$_SESSION['user_id_crm'];
+                $navStmt = $navDb->prepare("SELECT image FROM user_information WHERE user_id = ? LIMIT 1");
+                if ($navStmt) {
+                    $navStmt->bind_param('s', $navUid);
+                    $navStmt->execute();
+                    if ($navRow = $navStmt->get_result()->fetch_assoc()) {
+                        $_SESSION['user_image'] = trim((string)($navRow['image'] ?? ''));
+                    }
+                    $navStmt->close();
+                }
+            } catch (\Throwable $ignored) {}
+        }
+        if (!empty($_SESSION['user_image'])) {
+            $navAvatar = function_exists('resolve_user_avatar_url')
+                ? resolve_user_avatar_url($_SESSION['user_image'], $p)
+                : ($p . ltrim((string)$_SESSION['user_image'], '/'));
+        }
+    }
     ?>
     <header class="h-[72px] bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/60 dark:border-slate-800 flex items-center justify-between px-4 sm:px-8 sticky top-0 z-40 transition-colors duration-200">
         <!-- Left -->
@@ -33,7 +60,7 @@
                         <div class="text-sm font-bold text-slate-700 dark:text-slate-200"><?= htmlspecialchars($_SESSION['username'] ?? 'User') ?></div>
                         <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider"><?= htmlspecialchars($_SESSION['role'] ?? 'Admin') ?></div>
                     </div>
-                    <img src="<?= htmlspecialchars($p . 'images/user.png') ?>" class="w-10 h-10 rounded-full border-2 border-teal-100 dark:border-teal-900/50 object-cover" alt="avatar" onerror="this.src='https://time.lintech.pro/images/user.png'">
+                    <img src="<?= htmlspecialchars($navAvatar) ?>" class="w-10 h-10 rounded-full border-2 border-teal-100 dark:border-teal-900/50 object-cover" alt="avatar" onerror="this.onerror=null;this.src='<?= htmlspecialchars($p . 'images/user.png') ?>'">
                     <i class="fa-solid fa-chevron-down text-slate-400 text-xs mr-2"></i>
                 </button>
 

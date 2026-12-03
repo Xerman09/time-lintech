@@ -452,6 +452,33 @@ require_login();
 
                     <!-- Tab: User Information -->
                     <div id="tab-info" class="space-y-4">
+                        <!-- Profile Photo Upload -->
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-4 p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/70">
+                            <div class="relative shrink-0">
+                                <div id="userAvatarWrap" class="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-tr from-indigo-500 to-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm border-2 border-white">
+                                    <img id="userAvatarPreviewImg" src="" alt="User Avatar" class="w-full h-full object-cover hidden" />
+                                    <span id="userAvatarFallback"><i class="fa-solid fa-user text-xl opacity-90"></i></span>
+                                </div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-bold text-slate-700 uppercase tracking-wider">Profile Photo</div>
+                                <p id="userImageHint" class="text-xs text-slate-500 mt-0.5 truncate">JPG, PNG, WEBP, or GIF &middot; Max 5 MB</p>
+                                <div class="flex flex-wrap items-center gap-2 mt-2">
+                                    <input type="file" id="userImageFile" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
+                                    <input type="hidden" id="currentUserImage" value="" />
+                                    <input type="hidden" id="removeUserImage" value="0" />
+                                    <button type="button" id="uploadUserImageBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs inline-flex items-center gap-1.5 transition-colors">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                        <span>Upload Image</span>
+                                    </button>
+                                    <button type="button" id="removeUserImageBtn" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 shadow-2xs inline-flex items-center gap-1.5 transition-colors">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                        <span>Remove</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="grid md:grid-cols-3 gap-4">
                             <div>
                                 <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
@@ -1030,6 +1057,79 @@ require_login();
         const departmentId = document.getElementById('departmentId');
         const status = document.getElementById('status');
 
+        // Avatar upload elements
+        const userImageFile = document.getElementById('userImageFile');
+        const currentUserImage = document.getElementById('currentUserImage');
+        const removeUserImage = document.getElementById('removeUserImage');
+        const uploadUserImageBtn = document.getElementById('uploadUserImageBtn');
+        const removeUserImageBtn = document.getElementById('removeUserImageBtn');
+        const userAvatarPreviewImg = document.getElementById('userAvatarPreviewImg');
+        const userAvatarFallback = document.getElementById('userAvatarFallback');
+        const userImageHint = document.getElementById('userImageHint');
+        let avatarObjectUrl = null;
+
+        function resolveUserImgSrc(path) {
+            if (!path) return '';
+            const p = String(path).trim();
+            if (!p) return '';
+            if (/^(https?:\/\/|blob:|data:|\/)/i.test(p)) return p;
+            return '../' + p.replace(/^\/+/, '');
+        }
+
+        function setAvatarPreview(src, labelText = '') {
+            if (src) {
+                userAvatarPreviewImg.src = src;
+                userAvatarPreviewImg.classList.remove('hidden');
+                userAvatarFallback.classList.add('hidden');
+                removeUserImageBtn.classList.remove('hidden');
+                userImageHint.textContent = labelText || 'Current profile photo loaded.';
+            } else {
+                userAvatarPreviewImg.src = '';
+                userAvatarPreviewImg.classList.add('hidden');
+                userAvatarFallback.classList.remove('hidden');
+                removeUserImageBtn.classList.add('hidden');
+                userImageHint.textContent = 'JPG, PNG, WEBP, or GIF · Max 5 MB';
+            }
+        }
+
+        userAvatarPreviewImg.addEventListener('error', () => {
+            userAvatarPreviewImg.classList.add('hidden');
+            userAvatarFallback.classList.remove('hidden');
+        });
+
+        uploadUserImageBtn.addEventListener('click', () => userImageFile.click());
+
+        userImageFile.addEventListener('change', () => {
+            const file = userImageFile.files && userImageFile.files[0];
+            if (!file) return;
+            const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+            if (!allowed.includes(file.type)) {
+                alert('Unsupported image format. Please choose a JPG, PNG, WEBP, or GIF file.');
+                userImageFile.value = '';
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                alert('Image is too large. Maximum allowed size is 5 MB.');
+                userImageFile.value = '';
+                return;
+            }
+            if (avatarObjectUrl) URL.revokeObjectURL(avatarObjectUrl);
+            avatarObjectUrl = URL.createObjectURL(file);
+            removeUserImage.value = '0';
+            setAvatarPreview(avatarObjectUrl, `Selected: ${file.name}`);
+        });
+
+        removeUserImageBtn.addEventListener('click', () => {
+            if (avatarObjectUrl) {
+                URL.revokeObjectURL(avatarObjectUrl);
+                avatarObjectUrl = null;
+            }
+            userImageFile.value = '';
+            currentUserImage.value = '';
+            removeUserImage.value = '1';
+            setAvatarPreview('');
+        });
+
         // Geolocation elements
         const trackLocation = document.getElementById('trackLocation');
         const trackLocationBtn = document.getElementById('trackLocationBtn');
@@ -1592,6 +1692,14 @@ require_login();
             middleName.value = '';
             departmentId.value = '';
             status.value = '1';
+            if (avatarObjectUrl) {
+                URL.revokeObjectURL(avatarObjectUrl);
+                avatarObjectUrl = null;
+            }
+            userImageFile.value = '';
+            currentUserImage.value = '';
+            removeUserImage.value = '0';
+            setAvatarPreview('');
             geoSearchInput.value = '';
             geoAddress.value = '';
             geoLat.value = '';
@@ -1797,9 +1905,14 @@ require_login();
               <td class="font-mono text-xs text-slate-500 font-semibold" title="User ID: ${row.user_id}">${shortId}</td>
               <td>
                 <div class="flex items-center gap-3">
-                  <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-indigo-600 text-white flex items-center justify-center font-bold text-[11px] shadow-sm shrink-0">
-                    ${initials}
-                  </div>
+                  ${row.image
+                    ? `<div class="w-8 h-8 rounded-xl overflow-hidden bg-gradient-to-tr from-indigo-500 to-indigo-600 text-white flex items-center justify-center font-bold text-[11px] shadow-sm shrink-0 relative">
+                         <img src="${escapeHtml(resolveUserImgSrc(row.image))}" alt="${escapeHtml(displayName)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                         <span style="display:none" class="w-full h-full items-center justify-center">${initials}</span>
+                       </div>`
+                    : `<div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-indigo-600 text-white flex items-center justify-center font-bold text-[11px] shadow-sm shrink-0">
+                         ${initials}
+                       </div>`}
                   <div class="min-w-0">
                     <div class="font-semibold text-slate-800 text-sm truncate" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</div>
                     <div class="text-[11px] text-slate-400 truncate flex items-center gap-1.5">
@@ -1991,6 +2104,15 @@ require_login();
                 departmentId.value = row.department_id ?? '';
                 password.value = '';
 
+                if (avatarObjectUrl) {
+                    URL.revokeObjectURL(avatarObjectUrl);
+                    avatarObjectUrl = null;
+                }
+                userImageFile.value = '';
+                currentUserImage.value = row.image || '';
+                removeUserImage.value = '0';
+                setAvatarPreview(resolveUserImgSrc(row.image || ''));
+
                 geoRadius.value = row.geo_radius ? String(row.geo_radius) : '100';
                 geoAddress.value = row.geo_address ?? '';
 
@@ -2100,6 +2222,15 @@ require_login();
             pl.append('geo_radius', geoRadius.value.trim() || '100');
             pl.append('geo_address', geoAddress.value.trim());
             if (_dept !== '') pl.append('department_id', _dept);
+
+            // Profile photo upload / removal
+            if (userImageFile.files && userImageFile.files[0]) {
+                pl.append('image_file', userImageFile.files[0]);
+            } else if (removeUserImage.value === '1') {
+                pl.append('remove_image', '1');
+            } else if (currentUserImage.value) {
+                pl.append('image', currentUserImage.value);
+            }
 
             // Weekly schedule
             const schedulePayload = buildSchedulePayload();

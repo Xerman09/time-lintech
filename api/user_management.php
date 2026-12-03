@@ -17,6 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 session_start();
 
 require_once __DIR__ . '/../modules/db_connect.php';
+require_once __DIR__ . '/../modules/function.php';
 
 $res = ['success' => false, 'data' => null, 'error' => null];
 
@@ -355,8 +356,10 @@ try {
                         u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
                         u.department_id, u.created_at,
                         u.last_name, u.first_name, u.middle_name,
+                        COALESCE(ui.image, '') AS image,
                         d.dept_name AS department_name
                     FROM users u
+                    LEFT JOIN user_information ui ON ui.user_id = u.user_id
                     LEFT JOIN departments d ON d.id = u.department_id
                     $where
                     ORDER BY $sortCol $sortDir
@@ -409,12 +412,18 @@ try {
             $stmt->close();
             if (!$row) throw new Exception('Not found.');
 
-            // Optional: bring contact from user_information
-            $info = ['contact_number' => null];
-            $s2 = $conn->prepare("SELECT contact_number, email FROM user_information WHERE user_id=? LIMIT 1");
+            // Bring contact & avatar image from user_information
+            $info = ['contact_number' => null, 'image' => ''];
+            $s2 = $conn->prepare("SELECT contact_number, email, image FROM user_information WHERE user_id=? LIMIT 1");
             $s2->bind_param('s', $id);
             $s2->execute();
-            if ($r2 = $s2->get_result()->fetch_assoc()) $info = $r2;
+            if ($r2 = $s2->get_result()->fetch_assoc()) {
+                $info['contact_number'] = $r2['contact_number'] ?? null;
+                $info['image'] = (string)($r2['image'] ?? '');
+                if (empty($row['email']) && !empty($r2['email'])) {
+                    $row['email'] = $r2['email'];
+                }
+            }
             $s2->close();
 
             // Weekly schedule
@@ -469,8 +478,17 @@ try {
             }
             $birthplace = trim((string)($input['birthplace'] ?? ''));
             $civilStatus = trim((string)($input['civil_status'] ?? ''));
-            $address    = trim((string)($input['address'] ?? ''));
-            $image      = trim((string)($input['image'] ?? ''));
+            $address     = trim((string)($input['address'] ?? ''));
+            $image       = trim((string)($input['image'] ?? ''));
+            $removeImage = !empty($input['remove_image']) && (string)$input['remove_image'] !== '0';
+            $uploadedImagePath = '';
+            $oldImageToDelete  = '';
+
+            if (!empty($_FILES['image_file']) && (int)($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $uploadedImagePath = handle_user_avatar_upload($_FILES['image_file']);
+            } elseif (!empty($_FILES['image']) && is_array($_FILES['image']) && (int)($_FILES['image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $uploadedImagePath = handle_user_avatar_upload($_FILES['image']);
+            }
 
             // extra info (stored in user_information)
             $contact    = trim((string)($input['contact_number'] ?? ''));
@@ -612,14 +630,37 @@ try {
                 $stmt->execute();
                 $stmt->close();
 
-                // Check if user_information row exists
-                $sel = $conn->prepare("SELECT user_id FROM `user_information` WHERE user_id=? LIMIT 1");
+                // Check if user_information row exists and preserve existing values when not sent
+                $sel = $conn->prepare("SELECT user_id, suffix, sex, birthday, birthplace, civil_status, address, contact_number, image FROM `user_information` WHERE user_id=? LIMIT 1");
                 $sel->bind_param('s', $userId);
                 $sel->execute();
                 $exists = $sel->get_result()->fetch_assoc();
                 $sel->close();
 
+                $existingImage = (string)($exists['image'] ?? '');
+                if ($uploadedImagePath !== '') {
+                    $image = $uploadedImagePath;
+                    if ($existingImage !== '' && $existingImage !== $image) {
+                        $oldImageToDelete = $existingImage;
+                    }
+                } elseif ($removeImage) {
+                    $image = '';
+                    if ($existingImage !== '') {
+                        $oldImageToDelete = $existingImage;
+                    }
+                } elseif ($image === '' && $existingImage !== '') {
+                    $image = $existingImage;
+                }
+
                 if ($exists) {
+                    if (!array_key_exists('suffix', $input)) $suffix = (string)($exists['suffix'] ?? '');
+                    if (!array_key_exists('sex', $input)) $sex = (string)($exists['sex'] ?? '');
+                    if (!array_key_exists('birthday', $input) && !empty($exists['birthday'])) $birthday = (string)$exists['birthday'];
+                    if (!array_key_exists('birthplace', $input)) $birthplace = (string)($exists['birthplace'] ?? '');
+                    if (!array_key_exists('civil_status', $input)) $civilStatus = (string)($exists['civil_status'] ?? '');
+                    if (!array_key_exists('address', $input)) $address = (string)($exists['address'] ?? '');
+                    if (!array_key_exists('contact_number', $input)) $contact = (string)($exists['contact_number'] ?? '');
+
                     $sql = "UPDATE `user_information`
                             SET last_name=?, first_name=?, middle_name=?, suffix=?, sex=?, birthday=?, birthplace=?, civil_status=?, address=?, contact_number=?, email=?, image=?
                             WHERE user_id=?";
@@ -641,8 +682,14 @@ try {
                 um_save_user_schedule($conn, $userId, $scheduleRows);
 
                 $conn->commit();
+                if ($oldImageToDelete !== '') {
+                    delete_user_avatar_file($oldImageToDelete);
+                }
+                if ($userId === $actorId) {
+                    $_SESSION['user_image'] = $image;
+                }
                 $res['success'] = true;
-                $res['data'] = ['user_id' => $userId, 'mode' => 'update'];
+                $res['data'] = ['user_id' => $userId, 'mode' => 'update', 'image' => $image];
             } else {
                 // --------- INSERT (role/position => 'user', theme => 'light') ---------
                 if ($password === null || trim($password) === '') {
@@ -687,6 +734,10 @@ try {
                 $stmt->execute();
                 $stmt->close();
 
+                if ($uploadedImagePath !== '') {
+                    $image = $uploadedImagePath;
+                }
+
                 // child info row
                 $sql = "INSERT INTO `user_information` 
                         (user_id, last_name, first_name, middle_name, suffix, sex, birthday, birthplace, civil_status, address, contact_number, email, image)
@@ -701,7 +752,7 @@ try {
 
                 $conn->commit();
                 $res['success'] = true;
-                $res['data'] = ['user_id' => $newId, 'mode' => 'insert'];
+                $res['data'] = ['user_id' => $newId, 'mode' => 'insert', 'image' => $image];
             }
 
             break;
@@ -1031,6 +1082,9 @@ try {
     try {
         if (isset($conn)) $conn->rollback();
     } catch (\Throwable $ignored) {
+    }
+    if (!empty($uploadedImagePath) && empty($res['success'])) {
+        delete_user_avatar_file($uploadedImagePath);
     }
     $res['error'] = $e->getMessage();
 }

@@ -611,3 +611,115 @@ function can_access_edit_attendance(string $scope = 'self', ?string $userRole = 
 
     return in_array($role, $allowed, true);
 }
+
+/**
+ * Validates and saves an uploaded user avatar image into uploads/users/avatars/.
+ * Returns the relative web path (e.g. "uploads/users/avatars/20261203_142000_a1b2c3d4.jpg"),
+ * or empty string if no file was uploaded.
+ *
+ * @param array $file Entry from $_FILES
+ * @return string
+ * @throws Exception on validation or filesystem error
+ */
+function handle_user_avatar_upload(array $file): string
+{
+    $err = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($err === UPLOAD_ERR_NO_FILE) {
+        return '';
+    }
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+        throw new Exception('Image is too large. Maximum allowed size is 5 MB.');
+    }
+    if ($err !== UPLOAD_ERR_OK) {
+        throw new Exception('Image upload failed (error code ' . $err . '). Please try again.');
+    }
+
+    $tmpName = (string)($file['tmp_name'] ?? '');
+    if ($tmpName === '' || !is_uploaded_file($tmpName)) {
+        throw new Exception('Invalid uploaded image file.');
+    }
+
+    $maxBytes = 5 * 1024 * 1024; // 5 MB
+    $size = (int)($file['size'] ?? 0);
+    if ($size <= 0 || $size > $maxBytes) {
+        throw new Exception('Image must be between 1 byte and 5 MB.');
+    }
+
+    $mime = '';
+    if (function_exists('finfo_open')) {
+        $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo) {
+            $detected = @finfo_file($finfo, $tmpName);
+            if (is_string($detected)) {
+                $mime = strtolower(trim($detected));
+            }
+            @finfo_close($finfo);
+        }
+    }
+    if ($mime === '' && function_exists('getimagesize')) {
+        $info = @getimagesize($tmpName);
+        if (is_array($info) && !empty($info['mime'])) {
+            $mime = strtolower(trim((string)$info['mime']));
+        }
+    }
+
+    $allowedMap = [
+        'image/jpeg' => 'jpg',
+        'image/jpg'  => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+        'image/gif'  => 'gif',
+    ];
+    if (!isset($allowedMap[$mime])) {
+        throw new Exception('Unsupported image format. Please upload a JPG, PNG, WEBP, or GIF image.');
+    }
+
+    $ext = $allowedMap[$mime];
+    $uploadDir = __DIR__ . '/../uploads/users/avatars';
+    if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0775, true)) {
+        throw new Exception('Could not create avatar upload directory on server.');
+    }
+
+    $filename = date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $destAbs  = $uploadDir . '/' . $filename;
+
+    if (!@move_uploaded_file($tmpName, $destAbs)) {
+        throw new Exception('Failed to save uploaded image to server.');
+    }
+
+    return 'uploads/users/avatars/' . $filename;
+}
+
+/**
+ * Safely deletes an old uploaded avatar inside uploads/users/avatars/.
+ */
+function delete_user_avatar_file(?string $relativePath): void
+{
+    $rel = ltrim(str_replace('\\', '/', trim((string)$relativePath)), '/');
+    if ($rel === '' || !str_starts_with($rel, 'uploads/users/avatars/')) {
+        return;
+    }
+    $base = basename($rel);
+    if ($base === '' || $base === '.' || $base === '..') {
+        return;
+    }
+    $abs = __DIR__ . '/../uploads/users/avatars/' . $base;
+    if (is_file($abs)) {
+        @unlink($abs);
+    }
+}
+
+/**
+ * Normalizes a stored user image path into a usable URL relative to $parentPrefix.
+ */
+function resolve_user_avatar_url(?string $imagePath, string $parentPrefix = '../'): string
+{
+    $img = trim((string)$imagePath);
+    if ($img === '') {
+        return $parentPrefix . 'images/user.png';
+    }
+    if (preg_match('#^(https?://|data:|/)#i', $img)) {
+        return $img;
+    }
+    return $parentPrefix . ltrim($img, '/');
+}

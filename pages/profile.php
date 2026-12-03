@@ -8,51 +8,133 @@ include_once $parent . 'assets/modules/link_list.php';
 include_once $parent . 'assets/modules/script_list.php';
 require_login();
 
-$user_id = $_SESSION['user_id_crm'];
+$user_id = (string)($_SESSION['user_id_crm'] ?? '');
 $conn = getDatabaseConnection();
 
 $msg = '';
 $msg_type = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
-    $first_name = $_POST['first_name'] ?? '';
-    $last_name = $_POST['last_name'] ?? '';
-    $middle_name = $_POST['middle_name'] ?? '';
-    $email = $_POST['email'] ?? '';
-    
-    // update by user_id
-    $stmt = $conn->prepare("UPDATE users SET first_name=?, last_name=?, middle_name=?, email=? WHERE user_id=?");
-    // if users table uses 'id' instead of 'user_id', fallback to 'id'
-    if (!$stmt) {
-        $stmt = $conn->prepare("UPDATE users SET first_name=?, last_name=?, middle_name=?, email=? WHERE id=?");
+// Helper to fetch current stored avatar image from user_information
+$current_image = '';
+$imgStmt = $conn->prepare("SELECT image FROM user_information WHERE user_id=? LIMIT 1");
+if ($imgStmt) {
+    $imgStmt->bind_param("s", $user_id);
+    $imgStmt->execute();
+    if ($imgRow = $imgStmt->get_result()->fetch_assoc()) {
+        $current_image = (string)($imgRow['image'] ?? '');
     }
-    if ($stmt) {
-        $stmt->bind_param("ssssi", $first_name, $last_name, $middle_name, $email, $user_id);
-        if ($stmt->execute()) {
-            $msg = 'Profile updated successfully!';
-            $msg_type = 'success';
-            $_SESSION['full_name'] = trim("$first_name $middle_name $last_name");
-            $_SESSION['email'] = $email;
-        } else {
-            $msg = 'Failed to update profile.';
-            $msg_type = 'error';
+    $imgStmt->close();
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
+    $first_name  = trim((string)($_POST['first_name'] ?? ''));
+    $last_name   = trim((string)($_POST['last_name'] ?? ''));
+    $middle_name = trim((string)($_POST['middle_name'] ?? ''));
+    $email       = trim((string)($_POST['email'] ?? ''));
+    $remove_img  = !empty($_POST['remove_image']) && (string)$_POST['remove_image'] !== '0';
+
+    $new_image_path = $current_image;
+    $uploaded_path  = '';
+    $old_to_delete  = '';
+    $upload_error   = '';
+
+    try {
+        if (!empty($_FILES['image_file']) && (int)($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $uploaded_path = handle_user_avatar_upload($_FILES['image_file']);
+            $new_image_path = $uploaded_path;
+            if ($current_image !== '' && $current_image !== $uploaded_path) {
+                $old_to_delete = $current_image;
+            }
+        } elseif ($remove_img) {
+            $new_image_path = '';
+            if ($current_image !== '') {
+                $old_to_delete = $current_image;
+            }
         }
-        $stmt->close();
+    } catch (\Throwable $e) {
+        $upload_error = $e->getMessage();
+    }
+
+    if ($upload_error !== '') {
+        $msg = $upload_error;
+        $msg_type = 'error';
+    } else {
+        // Update users table
+        $stmt = $conn->prepare("UPDATE users SET first_name=?, last_name=?, middle_name=?, email=? WHERE user_id=?");
+        if (!$stmt) {
+            $stmt = $conn->prepare("UPDATE users SET first_name=?, last_name=?, middle_name=?, email=? WHERE id=?");
+        }
+        if ($stmt) {
+            $stmt->bind_param("sssss", $first_name, $last_name, $middle_name, $email, $user_id);
+            $ok = $stmt->execute();
+            $stmt->close();
+
+            if ($ok) {
+                // Upsert user_information so image & names stay in sync
+                $chk = $conn->prepare("SELECT user_id FROM user_information WHERE user_id=? LIMIT 1");
+                $hasInfo = false;
+                if ($chk) {
+                    $chk->bind_param("s", $user_id);
+                    $chk->execute();
+                    $hasInfo = (bool)$chk->get_result()->fetch_assoc();
+                    $chk->close();
+                }
+
+                if ($hasInfo) {
+                    $uiStmt = $conn->prepare("UPDATE user_information SET first_name=?, middle_name=?, last_name=?, email=?, image=? WHERE user_id=?");
+                    if ($uiStmt) {
+                        $uiStmt->bind_param("ssssss", $first_name, $middle_name, $last_name, $email, $new_image_path, $user_id);
+                        $uiStmt->execute();
+                        $uiStmt->close();
+                    }
+                } else {
+                    $empty = '';
+                    $defaultBday = '1970-01-01';
+                    $uiStmt = $conn->prepare("INSERT INTO user_information (user_id, last_name, first_name, middle_name, suffix, sex, birthday, birthplace, civil_status, address, contact_number, email, image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                    if ($uiStmt) {
+                        $uiStmt->bind_param("sssssssssssss", $user_id, $last_name, $first_name, $middle_name, $empty, $empty, $defaultBday, $empty, $empty, $empty, $empty, $email, $new_image_path);
+                        $uiStmt->execute();
+                        $uiStmt->close();
+                    }
+                }
+
+                if ($old_to_delete !== '') {
+                    delete_user_avatar_file($old_to_delete);
+                }
+
+                $current_image = $new_image_path;
+                $_SESSION['user_image'] = $new_image_path;
+                $_SESSION['full_name']  = trim("$first_name $middle_name $last_name");
+                $_SESSION['email']      = $email;
+
+                $msg = 'Profile updated successfully!';
+                $msg_type = 'success';
+            } else {
+                if ($uploaded_path !== '') {
+                    delete_user_avatar_file($uploaded_path);
+                }
+                $msg = 'Failed to update profile.';
+                $msg_type = 'error';
+            }
+        }
     }
 }
 
 // Fetch user data
+$user = [];
 $stmt = $conn->prepare("SELECT username, email, first_name, last_name, middle_name FROM users WHERE user_id=?");
 if (!$stmt) {
     $stmt = $conn->prepare("SELECT username, email, first_name, last_name, middle_name FROM users WHERE id=?");
 }
 if ($stmt) {
-    $stmt->bind_param("i", $user_id);
+    $stmt->bind_param("s", $user_id);
     $stmt->execute();
     $result = $stmt->get_result();
-    $user = $result->fetch_assoc();
+    $user = $result->fetch_assoc() ?: [];
     $stmt->close();
 }
+
+$avatarPreviewSrc = $current_image !== '' ? resolve_user_avatar_url($current_image, $parent) : '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -95,8 +177,38 @@ if ($stmt) {
                             <span>Profile Details</span>
                         </div>
                         <div class="card-body">
-                            <form method="POST">
+                            <form method="POST" enctype="multipart/form-data">
                                 <input type="hidden" name="update_profile" value="1">
+                                <input type="hidden" name="remove_image" id="profileRemoveImage" value="0">
+
+                                <!-- Profile Photo Upload -->
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-4 p-4 mb-5 rounded-xl border border-slate-200 bg-slate-50/70">
+                                    <div class="w-20 h-20 rounded-2xl overflow-hidden bg-gradient-to-tr from-indigo-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xl shrink-0 border-2 border-white shadow-sm">
+                                        <img id="profileAvatarImg"
+                                             src="<?= htmlspecialchars($avatarPreviewSrc) ?>"
+                                             alt="Profile photo"
+                                             class="w-full h-full object-cover <?= $avatarPreviewSrc === '' ? 'hidden' : '' ?>" />
+                                        <span id="profileAvatarFallback" class="<?= $avatarPreviewSrc !== '' ? 'hidden' : '' ?>">
+                                            <i class="fa-solid fa-user text-2xl opacity-90"></i>
+                                        </span>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-sm font-semibold text-slate-700">Profile Photo</div>
+                                        <p id="profileImageHint" class="text-xs text-slate-500 mt-0.5 truncate">JPG, PNG, WEBP, or GIF &middot; Max 5 MB</p>
+                                        <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                                            <input type="file" name="image_file" id="profileImageFile" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" />
+                                            <button type="button" id="profileUploadBtn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1.5 transition-colors">
+                                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                                <span>Upload Image</span>
+                                            </button>
+                                            <button type="button" id="profileRemoveBtn" class="<?= $avatarPreviewSrc === '' ? 'hidden' : '' ?> px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center gap-1.5 transition-colors">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                                <span>Remove</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                                     <div>
                                         <label class="block text-sm font-medium text-slate-700 mb-1">Username (Read Only)</label>
@@ -130,5 +242,62 @@ if ($stmt) {
         </div>
     </div>
     <?php script_list(); ?>
+    <script>
+        (function () {
+            const fileInput = document.getElementById('profileImageFile');
+            const uploadBtn = document.getElementById('profileUploadBtn');
+            const removeBtn = document.getElementById('profileRemoveBtn');
+            const removeFlag = document.getElementById('profileRemoveImage');
+            const imgEl = document.getElementById('profileAvatarImg');
+            const fallbackEl = document.getElementById('profileAvatarFallback');
+            const hintEl = document.getElementById('profileImageHint');
+            let objUrl = null;
+
+            imgEl.addEventListener('error', () => {
+                imgEl.classList.add('hidden');
+                fallbackEl.classList.remove('hidden');
+            });
+
+            uploadBtn.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files && fileInput.files[0];
+                if (!file) return;
+                const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+                if (!allowed.includes(file.type)) {
+                    alert('Unsupported image format. Please choose a JPG, PNG, WEBP, or GIF file.');
+                    fileInput.value = '';
+                    return;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('Image is too large. Maximum allowed size is 5 MB.');
+                    fileInput.value = '';
+                    return;
+                }
+                if (objUrl) URL.revokeObjectURL(objUrl);
+                objUrl = URL.createObjectURL(file);
+                imgEl.src = objUrl;
+                imgEl.classList.remove('hidden');
+                fallbackEl.classList.add('hidden');
+                removeBtn.classList.remove('hidden');
+                removeFlag.value = '0';
+                hintEl.textContent = 'Selected: ' + file.name + ' (Click Save Profile to apply)';
+            });
+
+            removeBtn.addEventListener('click', () => {
+                if (objUrl) {
+                    URL.revokeObjectURL(objUrl);
+                    objUrl = null;
+                }
+                fileInput.value = '';
+                imgEl.src = '';
+                imgEl.classList.add('hidden');
+                fallbackEl.classList.remove('hidden');
+                removeBtn.classList.add('hidden');
+                removeFlag.value = '1';
+                hintEl.textContent = 'Photo will be removed when you save.';
+            });
+        })();
+    </script>
 </body>
 </html>
