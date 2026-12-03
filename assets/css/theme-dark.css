@@ -905,3 +905,26 @@ html.dark input[type="checkbox"] {
     accent-color: #6366f1;
     border-color: #475569 !important;
 }
+
+/* DTR Generator dark mode inputs & modals */
+html.dark .summary-input {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+html.dark .summary-label-input {
+    background-color: transparent !important;
+    border-color: transparent !important;
+}
+
+html.dark .summary-label-input:hover,
+html.dark .summary-label-input:focus {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+}
+
+html.dark #holidayModal > div {
+    background-color: #111827 !important;
+    border-color: #1f2937 !important;
+}
