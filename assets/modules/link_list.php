@@ -128,7 +128,7 @@ if (!function_exists('app_favicon')) {
     {
         global $parent;
         $p = $parent_dir ?? $parent ?? './';
-        $v = '20261102_v4';
+        $v = '20261203_v5';
         ?>
     <!-- Early WorkSync Theme Initializer: Zero White Flicker -->
     <script>
