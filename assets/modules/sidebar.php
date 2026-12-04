@@ -186,7 +186,8 @@ if (!function_exists('sidebar')):
           ->link('report_record', 'Employee Record Report', 'fa-solid fa-clipboard-user', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
           ->link('report_today', "Today's Report", 'fa-solid fa-calendar-day', 'pages/attendance_report_today.php', '', ['superadmin', 'admin'])
           ->link('report_leave', 'Leave Report', 'fa-solid fa-file-lines', 'pages/leave_report.php', '', ['superadmin', 'admin'])
-          ->link('dtr_generator', 'DTR Generator', 'fa-solid fa-file-excel', 'pages/dtr_generator.php', '', ['superadmin', 'admin']);
+          ->link('dtr_generator', 'DTR Generator', 'fa-solid fa-file-excel', 'pages/dtr_generator.php', '', ['superadmin', 'admin'])
+          ->link('import_attendance', 'Import Attendance', 'fa-solid fa-file-import', 'pages/import_attendance.php', '', ['superadmin', 'admin']);
 
         // ADMINISTRATION
         $b->section('ADMINISTRATION')
@@ -253,6 +254,7 @@ if (!function_exists('sidebar')):
       if ($k === 'leave_approvals' && in_array($a, ['leave_approvals', 'leave_approval', 'approvals'])) return true;
       if ($k === 'report_leave' && in_array($a, ['report_leave', 'leave_report'])) return true;
       if ($k === 'dtr_generator' && in_array($a, ['dtr_generator', 'dtr'])) return true;
+      if ($k === 'import_attendance' && in_array($a, ['import_attendance', 'attendance_import'])) return true;
       return false;
     };
     $startsWith  = fn(string $prefix) => stripos($activePage, $prefix) === 0;
