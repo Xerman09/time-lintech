@@ -649,7 +649,13 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                 const defaultTimeIn = (defaultTimeInEl.value || '').trim();
                 const lateGrace     = Math.max(0, Number(lateGraceEl.value) || 0);
                 const shiftHours    = Math.max(1, Number(shiftHoursEl.value) || 8);
-                const includeLate   = !!(includeLateInDedEl && includeLateInDedEl.checked);
+                const isExemptEmp   = Number(currentEmployee?.is_part_time) === 1 || Number(currentEmployee?.is_flexible_time) === 1;
+                const includeLate   = !isExemptEmp && !!(includeLateInDedEl && includeLateInDedEl.checked);
+
+                if (includeLateInDedEl) {
+                    includeLateInDedEl.disabled = isExemptEmp;
+                    if (isExemptEmp) includeLateInDedEl.checked = false;
+                }
 
                 let totalWorkedSec = 0;
                 let totalWorkedMin = 0;
@@ -669,14 +675,23 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                     totalWorkedMin += Number(row.worked_min) || 0;
                     totalBreakSec  += Number(row.break_sec) || 0;
 
+                    // Part-Time & Flexible-Time employees have no late or overbreak deductions;
+                    // every day with a Time In counts as 1 full day.
+                    if (isExemptEmp) {
+                        row.effective_sched_in = '';
+                        row.late_sec = 0;
+                        row.late_min = 0;
+                        row.overbreak_min = 0;
+                        return;
+                    }
+
                     // Compute Late Minutes live from schedule (or fallback defaultTimeIn)
-                    const isFlexEmp = Number(currentEmployee?.is_flexible_time) === 1;
                     const isRest = Number(row.is_sched_rest) === 1;
-                    const effSched = (isFlexEmp || isRest) ? '' : ((row.sched_time_in || '').trim() || defaultTimeIn);
+                    const effSched = isRest ? '' : ((row.sched_time_in || '').trim() || defaultTimeIn);
                     row.effective_sched_in = effSched;
 
                     let lateSec = 0;
-                    if (!isFlexEmp && effSched) {
+                    if (effSched) {
                         const tiSec = parseSqlDateTimeUtcSec(row.time_in_sql, row.work_date, row.time_in);
                         const scSec = parseDateTimeUtcSec(row.work_date, effSched);
                         if (tiSec !== null && scSec !== null) {
@@ -705,7 +720,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                 const perDay     = rate / noOfDays;
                 const amount     = perDay * daysWork;
                 const perMinRate = Math.round((perDay / (shiftHours * 60)) * 100) / 100;
-                const dedMins    = includeLate ? (totalOverbreak + totalLateMin) : totalOverbreak;
+                const dedMins    = isExemptEmp ? 0 : (includeLate ? (totalOverbreak + totalLateMin) : totalOverbreak);
 
                 if (!manualDeductionOverride) {
                     sumDeductionEl.value = (dedMins * perMinRate).toFixed(2);
@@ -720,16 +735,18 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                 const finalPay   = compNet - deduction - share;
 
                 const curr = currencySelectEl.value || '₱';
-                perMinRateBannerEl.textContent = `${curr}${perMinRate.toFixed(2)}/min`;
-                obRateHeaderEl.textContent     = `${perMinRate.toFixed(2)}/min`;
+                perMinRateBannerEl.textContent = isExemptEmp ? 'No Deductions (Exempt)' : `${curr}${perMinRate.toFixed(2)}/min`;
+                obRateHeaderEl.textContent     = isExemptEmp ? 'Overbreak' : `${perMinRate.toFixed(2)}/min`;
 
                 calcPerDayEl.textContent       = fmtMoney(perDay);
                 calcAmountEl.textContent       = fmtMoney(amount);
                 calcMentEl.textContent         = fmtMoney(mentVal);
                 calcCompanyNetEl.textContent   = fmtMoney(compNet);
-                deductionHintEl.textContent    = includeLate
-                    ? `${totalOverbreak} ob + ${totalLateMin} late = ${dedMins} mins × ${perMinRate.toFixed(2)}/min`
-                    : `${totalOverbreak} mins × ${perMinRate.toFixed(2)}/min`;
+                deductionHintEl.textContent    = isExemptEmp
+                    ? 'Exempt (Part-Time / Flexible — 1 day per Time In)'
+                    : (includeLate
+                        ? `${totalOverbreak} ob + ${totalLateMin} late = ${dedMins} mins × ${perMinRate.toFixed(2)}/min`
+                        : `${totalOverbreak} mins × ${perMinRate.toFixed(2)}/min`);
                 calcFinalPayoutEl.textContent  = fmtMoney(finalPay);
 
                 footWorkedHmsEl.textContent    = fmtHms(totalWorkedSec);
@@ -794,9 +811,9 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                             </tr>`;
                     }
 
-                    const isFlexEmp = Number(currentEmployee?.is_flexible_time) === 1;
-                    const schedTitle = isFlexEmp
-                        ? 'Flexible Time (exempt from late)'
+                    const isExemptEmp = Number(currentEmployee?.is_part_time) === 1 || Number(currentEmployee?.is_flexible_time) === 1;
+                    const schedTitle = isExemptEmp
+                        ? 'Exempt from late/break deductions (Part-Time / Flexible — 1 day per Time In)'
                         : (row.effective_sched_in
                             ? `Sched Time In: ${row.effective_sched_in}`
                             : (Number(row.is_sched_rest) === 1 ? 'Scheduled Rest Day' : 'No schedule set (set Default Time In above)'));
@@ -807,7 +824,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
 
                     const obHtml = row.overbreak_min > 0
                         ? `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200/70 font-bold mono text-[11px]">${row.overbreak_min}mins</span>`
-                        : '<span class="text-slate-300">—</span>';
+                        : `<span class="text-slate-300" title="${isExemptEmp ? 'Exempt from break deductions' : ''}">—</span>`;
 
                     return `
                         <tr class="hover:bg-slate-50/70 transition-colors">
@@ -852,8 +869,12 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
 
                     employeeSelectEl.innerHTML = '<option value="">— Select an employee —</option>' + employees.map(e => {
                         const dept = e.dept_name ? ` · ${e.dept_name}` : '';
-                        const sal  = e.monthly_salary != null ? ` [Salary set]` : '';
-                        return `<option value="${escapeHtml(e.user_id)}">${escapeHtml(e.full_name)} (@${escapeHtml(e.username)})${escapeHtml(dept)}${sal}</option>`;
+                        const flags = [];
+                        if (Number(e.is_part_time) === 1) flags.push('Part-Time');
+                        if (Number(e.is_flexible_time) === 1) flags.push('Flexible');
+                        if (e.monthly_salary != null) flags.push('Salary set');
+                        const tag = flags.length ? ` [${flags.join(', ')}]` : '';
+                        return `<option value="${escapeHtml(e.user_id)}">${escapeHtml(e.full_name)} (@${escapeHtml(e.username)})${escapeHtml(dept)}${escapeHtml(tag)}</option>`;
                     }).join('');
                 } catch (err) {
                     showToast(err.message, 'error');
@@ -916,6 +937,9 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                     }
                     if (Number(currentEmployee.is_flexible_time) === 1) {
                         empBadges.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200/80">Flexible Time</span>');
+                    }
+                    if (Number(currentEmployee.is_part_time) === 1 || Number(currentEmployee.is_flexible_time) === 1) {
+                        empBadges.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">No Deductions · 1 Day/Time In</span>');
                     }
                     sheetEmpBadgesEl.innerHTML = empBadges.join('');
                     sheetPeriodLabelEl.textContent = `Period: ${data.date_from} to ${data.date_to} (${data.tz_name})`;

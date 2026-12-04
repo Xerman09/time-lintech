@@ -572,7 +572,7 @@ require_login();
                                             <i class="fa-solid fa-clock-rotate-left text-amber-500 text-[11px]"></i>
                                             <span>Part-Time Employee</span>
                                         </div>
-                                        <p class="text-[11px] text-slate-500 mt-0.5">Mark if this employee works on a part-time schedule.</p>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">No late/break deductions; any day with Time In counts as 1 day.</p>
                                     </div>
                                 </label>
                                 <label for="isFlexibleTime" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition-all select-none">
@@ -582,7 +582,7 @@ require_login();
                                             <i class="fa-solid fa-sliders text-sky-500 text-[11px]"></i>
                                             <span>Flexible Time</span>
                                         </div>
-                                        <p class="text-[11px] text-slate-500 mt-0.5">No fixed clock-in time; exempt from late penalties in DTR.</p>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">No fixed clock-in or late/break deductions; any day with Time In counts as 1 day.</p>
                                     </div>
                                 </label>
                             </div>

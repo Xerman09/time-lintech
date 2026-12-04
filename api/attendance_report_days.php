@@ -278,6 +278,19 @@ try {
     // Optional: show all branches? (default: current branch only)
     $allBranches = (int)($_GET['all'] ?? 0) === 1;
 
+    // Safely check optional work-arrangement columns on users table
+    $hasPartTimeCol = false;
+    $hasFlexTimeCol = false;
+    try {
+        $cPt = $conn->query("SHOW COLUMNS FROM `users` LIKE 'is_part_time'");
+        $hasPartTimeCol = ($cPt && $cPt->num_rows > 0);
+        $cFl = $conn->query("SHOW COLUMNS FROM `users` LIKE 'is_flexible_time'");
+        $hasFlexTimeCol = ($cFl && $cFl->num_rows > 0);
+    } catch (\Throwable $ignored) {
+    }
+    $ptSelect = $hasPartTimeCol ? "COALESCE(u.is_part_time, 0) AS is_part_time" : "0 AS is_part_time";
+    $flSelect = $hasFlexTimeCol ? "COALESCE(u.is_flexible_time, 0) AS is_flexible_time" : "0 AS is_flexible_time";
+
     $sql = "
         SELECT
             a.*,
@@ -287,6 +300,8 @@ try {
             u.role                   AS user_role,
             u.position               AS user_position,
             u.department_id          AS user_department_id,
+            {$ptSelect},
+            {$flSelect},
 
             ui.first_name,
             ui.middle_name,
@@ -441,16 +456,27 @@ try {
         $uid = (int)$r['user_id'];
         $sched = $scheduleMap[$uid][$dow] ?? null;
 
-        $lateInfo = computeLateUndertime(
-            $r,
-            $sched,
-            $graceBeforeLateMin,
-            $lateAbsentThresholdMin
-        );
+        $isPartTime = (int)($r['is_part_time'] ?? 0) === 1;
+        $isFlexTime = (int)($r['is_flexible_time'] ?? 0) === 1;
 
-        $lateSec = $lateInfo['late_sec'];
-        $undertimeSec = $lateInfo['undertime_sec'];
-        $lateAbsent = $lateInfo['late_absent'];
+        if ($isPartTime || $isFlexTime) {
+            // Part-Time and Flexible-Time employees have no late/undertime penalties;
+            // any day with a Time In counts as 1 full day.
+            $lateSec = 0;
+            $undertimeSec = 0;
+            $lateAbsent = 0;
+        } else {
+            $lateInfo = computeLateUndertime(
+                $r,
+                $sched,
+                $graceBeforeLateMin,
+                $lateAbsentThresholdMin
+            );
+
+            $lateSec = $lateInfo['late_sec'];
+            $undertimeSec = $lateInfo['undertime_sec'];
+            $lateAbsent = $lateInfo['late_absent'];
+        }
 
         $totalLate += $lateSec;
         $totalUndertime += $undertimeSec;
@@ -495,6 +521,8 @@ try {
             'undertime_sec'  => $undertimeSec,
             'undertime_hms'  => hms($undertimeSec),
             'late_absent'    => $lateAbsent,
+            'is_part_time'   => $isPartTime ? 1 : 0,
+            'is_flexible_time' => $isFlexTime ? 1 : 0,
         ];
     }
 

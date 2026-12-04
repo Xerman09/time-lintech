@@ -190,6 +190,8 @@ try {
                     u.username,
                     u.department_id,
                     {$salarySelect},
+                    {$partTimeSelect},
+                    {$flexTimeSelect},
                     COALESCE(d.dept_name, '') AS dept_name,
                     {$fullNameSql} AS full_name
                 FROM users u
@@ -209,12 +211,14 @@ try {
                 $name = trim((string)($r['full_name'] ?? ''));
                 if ($name === '') $name = (string)($r['username'] ?: ('User #' . $r['user_id']));
                 $employees[] = [
-                    'user_id'        => (string)$r['user_id'],
-                    'username'       => (string)($r['username'] ?? ''),
-                    'full_name'      => $name,
-                    'dept_name'      => (string)($r['dept_name'] ?? ''),
-                    'department_id'  => $r['department_id'] !== null ? (int)$r['department_id'] : null,
-                    'monthly_salary' => ($r['monthly_salary'] !== null && $r['monthly_salary'] !== '') ? (float)$r['monthly_salary'] : null,
+                    'user_id'          => (string)$r['user_id'],
+                    'username'         => (string)($r['username'] ?? ''),
+                    'full_name'        => $name,
+                    'dept_name'        => (string)($r['dept_name'] ?? ''),
+                    'department_id'    => $r['department_id'] !== null ? (int)$r['department_id'] : null,
+                    'monthly_salary'   => ($r['monthly_salary'] !== null && $r['monthly_salary'] !== '') ? (float)$r['monthly_salary'] : null,
+                    'is_part_time'     => (int)($r['is_part_time'] ?? 0) === 1 ? 1 : 0,
+                    'is_flexible_time' => (int)($r['is_flexible_time'] ?? 0) === 1 ? 1 : 0,
                 ];
             }
 
@@ -288,6 +292,7 @@ try {
             $rate          = ($emp['monthly_salary'] !== null && $emp['monthly_salary'] !== '') ? (float)$emp['monthly_salary'] : 0.0;
             $empIsPartTime = (int)($emp['is_part_time'] ?? 0) === 1;
             $empIsFlexTime = (int)($emp['is_flexible_time'] ?? 0) === 1;
+            $empIsExempt   = ($empIsPartTime || $empIsFlexTime);
 
             // Fetch user's weekly schedule for per-day scheduled time_in (used for Late Minutes)
             $weeklySched = [];
@@ -352,16 +357,17 @@ try {
                     $workedSec = max(0, ($toTs - $tiTs) - $breakSec);
                 }
 
-                // Compute Late Minutes based on user's weekly schedule time_in (or fallback default_time_in)
-                // Flexible-time employees are exempt from late penalties.
+                // Compute Late Minutes based on user's weekly schedule time_in (or fallback default_time_in).
+                // Part-Time and Flexible-Time employees are exempt from late & break deductions;
+                // every day with a Time In counts as 1 full day.
                 $dow = (int)date('N', strtotime($wd));
                 $daySched = $weeklySched[$dow] ?? null;
                 $isSchedRest = $daySched && !empty($daySched['is_rest_day']);
                 $userSchedIn = (!$isSchedRest && $daySched && !empty($daySched['sched_in'])) ? $daySched['sched_in'] : '';
-                $effectiveSchedIn = (!$empIsFlexTime && !$isSchedRest) ? ($userSchedIn !== '' ? $userSchedIn : $defaultTimeIn) : '';
+                $effectiveSchedIn = (!$empIsExempt && !$isSchedRest) ? ($userSchedIn !== '' ? $userSchedIn : $defaultTimeIn) : '';
 
                 $lateSec = 0;
-                if (!$empIsFlexTime && $effectiveSchedIn !== '' && $tiTs !== false) {
+                if (!$empIsExempt && $effectiveSchedIn !== '' && $tiTs !== false) {
                     $schedInFull = strlen($effectiveSchedIn) === 5 ? ($effectiveSchedIn . ':00') : $effectiveSchedIn;
                     $schedTs = strtotime($wd . ' ' . $schedInFull);
                     if ($schedTs !== false) {
@@ -371,12 +377,12 @@ try {
                         }
                     }
                 }
-                $lateMin = intdiv($lateSec, 60);
+                $lateMin = $empIsExempt ? 0 : intdiv($lateSec, 60);
                 $totalLateMin += $lateMin;
 
                 $workedMin = intdiv($workedSec, 60);
                 $breakMin  = intdiv($breakSec, 60);
-                $obMin     = ($breakMin > ($allowedBreak + $breakGrace)) ? ($breakMin - $allowedBreak) : 0;
+                $obMin     = $empIsExempt ? 0 : (($breakMin > ($allowedBreak + $breakGrace)) ? ($breakMin - $allowedBreak) : 0);
                 $totalOverbreak += $obMin;
 
                 $dtrRows[] = [
@@ -464,7 +470,7 @@ try {
             $perDay     = $noOfDays > 0 ? ($rate / $noOfDays) : 0.0;
             $amount     = $perDay * $daysWork;
             $perMinRate = $shiftHours > 0 ? round($perDay / ($shiftHours * 60), 2) : 0.0;
-            $deduction  = round($totalOverbreak * $perMinRate, 2);
+            $deduction  = $empIsExempt ? 0.0 : round($totalOverbreak * $perMinRate, 2);
 
             dtr_json_out([
                 'success' => true,
@@ -473,13 +479,14 @@ try {
                     'date_from' => $dateFrom,
                     'date_to'   => $dateTo,
                     'employee'  => [
-                        'user_id'          => (string)$emp['user_id'],
-                        'username'         => $empUsername,
-                        'full_name'        => $empName,
-                        'dept_name'        => (string)($emp['dept_name'] ?? ''),
-                        'monthly_salary'   => $rate,
-                        'is_part_time'     => $empIsPartTime ? 1 : 0,
-                        'is_flexible_time' => $empIsFlexTime ? 1 : 0,
+                        'user_id'             => (string)$emp['user_id'],
+                        'username'            => $empUsername,
+                        'full_name'           => $empName,
+                        'dept_name'           => (string)($emp['dept_name'] ?? ''),
+                        'monthly_salary'      => $rate,
+                        'is_part_time'        => $empIsPartTime ? 1 : 0,
+                        'is_flexible_time'    => $empIsFlexTime ? 1 : 0,
+                        'is_exempt_deduction' => $empIsExempt ? 1 : 0,
                     ],
                     'rows'      => $dtrRows,
                     'defaults'  => [
