@@ -613,6 +613,82 @@ function can_access_edit_attendance(string $scope = 'self', ?string $userRole = 
 }
 
 /**
+ * Resolves allowed roles for the DTR Generator module from .env.
+ *
+ * Supported .env keys:
+ *   - DTR_GENERATOR_ROLES (primary)
+ *   - DTR_ROLES           (optional fallback alias)
+ *
+ * Fallback behavior:
+ *   - If neither variable is set (or left blank), defaults to ['superadmin', 'admin']
+ *     so the system continues working seamlessly even without the .env entry.
+ *   - Special values: '*' or 'all' (allow any logged-in role), 'none' or 'off' (deny all).
+ *
+ * @return array<int, string>
+ */
+function get_dtr_generator_allowed_roles(): array
+{
+    load_system_env();
+
+    $readEnv = static function (string $key): string {
+        $val = $_ENV[$key] ?? getenv($key);
+        if ($val === false || $val === null) {
+            return '';
+        }
+        return trim((string)$val);
+    };
+
+    $raw = $readEnv('DTR_GENERATOR_ROLES');
+    if ($raw === '') {
+        $raw = $readEnv('DTR_ROLES');
+    }
+
+    // Safe default when .env variable is absent or blank
+    if ($raw === '') {
+        return ['superadmin', 'admin'];
+    }
+
+    $lower = strtolower($raw);
+    if ($lower === '*' || $lower === 'all') {
+        return ['*'];
+    }
+    if ($lower === 'none' || $lower === 'off') {
+        return [];
+    }
+
+    $parts = preg_split('/\s*,\s*/', $lower, -1, PREG_SPLIT_NO_EMPTY);
+    if (!is_array($parts) || count($parts) === 0) {
+        return ['superadmin', 'admin'];
+    }
+
+    return array_values(array_unique(array_map('trim', $parts)));
+}
+
+/**
+ * Checks whether the given (or current session) role can access DTR Generator.
+ *
+ * @param string|null $userRole Optional role override; defaults to $_SESSION['role']
+ * @return bool
+ */
+function can_access_dtr_generator(?string $userRole = null): bool
+{
+    $allowed = get_dtr_generator_allowed_roles();
+    if (in_array('*', $allowed, true)) {
+        return true;
+    }
+    if (empty($allowed)) {
+        return false;
+    }
+
+    $role = strtolower(trim((string)($userRole ?? ($_SESSION['role'] ?? ''))));
+    if ($role === '') {
+        return false;
+    }
+
+    return in_array($role, $allowed, true);
+}
+
+/**
  * Validates and saves an uploaded user avatar image into uploads/users/avatars/.
  * Returns the relative web path (e.g. "uploads/users/avatars/20261203_142000_a1b2c3d4.jpg"),
  * or empty string if no file was uploaded.

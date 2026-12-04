@@ -8,8 +8,7 @@ include_once $parent . 'assets/modules/link_list.php';
 include_once $parent . 'assets/modules/script_list.php';
 require_login();
 
-$role = strtolower(trim((string)($_SESSION['role'] ?? 'employee')));
-if (!in_array($role, ['admin', 'superadmin'], true)) {
+if (!can_access_dtr_generator()) {
     header('Location: shifts.php');
     exit;
 }

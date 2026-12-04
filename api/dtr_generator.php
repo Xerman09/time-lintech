@@ -134,13 +134,12 @@ function dtr_read_json_input(): array
 try {
     $branchId = (int)($_SESSION['acc_no'] ?? $_SESSION['account'] ?? 0);
     $actorId  = (string)($_SESSION['user_id_crm'] ?? ($_SESSION['id'] ?? ''));
-    $role     = strtolower(trim((string)($_SESSION['role'] ?? '')));
 
     if ($branchId <= 0 || $actorId === '') {
         dtr_json_out(['success' => false, 'data' => null, 'error' => 'Not authenticated. Please sign in again.'], 401);
     }
-    if (!in_array($role, ['admin', 'superadmin'], true)) {
-        dtr_json_out(['success' => false, 'data' => null, 'error' => 'Forbidden. Admin access required for DTR Generator.'], 403);
+    if (!can_access_dtr_generator()) {
+        dtr_json_out(['success' => false, 'data' => null, 'error' => 'Forbidden. Your role is not allowed to access DTR Generator.'], 403);
     }
 
     $conn = getDatabaseConnection();

@@ -174,7 +174,11 @@ if (!function_exists('sidebar')):
 
     // Default menu (no roles set => visible to all)
     if ($builderFn === null) {
-      $builderFn = function (SidebarBuilder $b, string $DIR) use ($pendingLeaveBadge) {
+      $canDtr = function_exists('can_access_dtr_generator')
+        ? can_access_dtr_generator((string)$sessionRole)
+        : in_array(strtolower(trim((string)$sessionRole)), ['superadmin', 'admin'], true);
+
+      $builderFn = function (SidebarBuilder $b, string $DIR) use ($pendingLeaveBadge, $canDtr) {
         // HUMAN RESOURCES
         $b->section('HUMAN RESOURCES')
           ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
@@ -185,9 +189,13 @@ if (!function_exists('sidebar')):
           ->link('report_days', 'Attendance Report', 'fa-solid fa-chart-column', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
           ->link('report_record', 'Employee Record Report', 'fa-solid fa-clipboard-user', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
           ->link('report_today', "Today's Report", 'fa-solid fa-calendar-day', 'pages/attendance_report_today.php', '', ['superadmin', 'admin'])
-          ->link('report_leave', 'Leave Report', 'fa-solid fa-file-lines', 'pages/leave_report.php', '', ['superadmin', 'admin'])
-          ->link('dtr_generator', 'DTR Generator', 'fa-solid fa-file-excel', 'pages/dtr_generator.php', '', ['superadmin', 'admin'])
-          ->link('import_attendance', 'Import Attendance', 'fa-solid fa-file-import', 'pages/import_attendance.php', '', ['superadmin', 'admin']);
+          ->link('report_leave', 'Leave Report', 'fa-solid fa-file-lines', 'pages/leave_report.php', '', ['superadmin', 'admin']);
+
+        if ($canDtr) {
+          $b->link('dtr_generator', 'DTR Generator', 'fa-solid fa-file-excel', 'pages/dtr_generator.php');
+        }
+
+        $b->link('import_attendance', 'Import Attendance', 'fa-solid fa-file-import', 'pages/import_attendance.php', '', ['superadmin', 'admin']);
 
         // ADMINISTRATION
         $b->section('ADMINISTRATION')
