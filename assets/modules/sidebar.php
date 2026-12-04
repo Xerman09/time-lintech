@@ -195,7 +195,8 @@ if (!function_exists('sidebar')):
           $b->link('dtr_generator', 'DTR Generator', 'fa-solid fa-file-excel', 'pages/dtr_generator.php');
         }
 
-        $b->link('import_attendance', 'Import Attendance', 'fa-solid fa-file-import', 'pages/import_attendance.php', '', ['superadmin', 'admin']);
+        $b->link('import_attendance', 'Import Attendance', 'fa-solid fa-file-import', 'pages/import_attendance.php', '', ['superadmin', 'admin'])
+          ->link('holidays', 'Holiday Registration', 'fa-solid fa-calendar-plus', 'pages/holidays.php', '', ['superadmin', 'admin']);
 
         // ADMINISTRATION
         $b->section('ADMINISTRATION')
@@ -263,6 +264,7 @@ if (!function_exists('sidebar')):
       if ($k === 'report_leave' && in_array($a, ['report_leave', 'leave_report'])) return true;
       if ($k === 'dtr_generator' && in_array($a, ['dtr_generator', 'dtr'])) return true;
       if ($k === 'import_attendance' && in_array($a, ['import_attendance', 'attendance_import'])) return true;
+      if ($k === 'holidays' && in_array($a, ['holidays', 'holiday', 'holiday_registration'])) return true;
       return false;
     };
     $startsWith  = fn(string $prefix) => stripos($activePage, $prefix) === 0;

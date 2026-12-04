@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':user-worktype-v1'
+        ':holidays-paid-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -51,11 +51,15 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
             )",
             "CREATE TABLE IF NOT EXISTS `holidays` (
                 `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `branch_id` INT NULL DEFAULT NULL,
                 `holiday_date` DATE NOT NULL,
                 `holiday_name` VARCHAR(255) NOT NULL,
-                `type` ENUM('Regular', 'Working') NOT NULL,
+                `type` VARCHAR(50) NOT NULL DEFAULT 'Regular',
+                `is_paid` TINYINT(1) NOT NULL DEFAULT 1,
                 `department_id` INT NULL,
-                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                `description` VARCHAR(500) NULL DEFAULT NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` DATETIME NULL DEFAULT NULL
             )",
             "CREATE TABLE IF NOT EXISTS `department_rules` (
                 `department_id` INT PRIMARY KEY,
@@ -125,6 +129,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
             "ALTER TABLE `departments` MODIFY `created_by` VARCHAR(50) NULL",
             "ALTER TABLE `departments` MODIFY `updated_by` VARCHAR(50) NULL",
             "ALTER TABLE `departments` MODIFY `deleted_by` VARCHAR(50) NULL",
+            "ALTER TABLE `holidays` MODIFY `type` VARCHAR(50) NOT NULL DEFAULT 'Regular'",
         ];
         foreach ($alterModifyQueries as $q) {
             try {
@@ -217,6 +222,28 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                     $conn->query("ALTER TABLE `user_weekly_schedule` ADD COLUMN `{$col}` {$def}");
                 }
                 $verify = $conn->query("SHOW COLUMNS FROM `user_weekly_schedule` LIKE '{$col}'");
+                if (!$verify || $verify->num_rows === 0) {
+                    $allVerified = false;
+                }
+            } catch (\Throwable $e) {
+                $allVerified = false;
+            }
+        }
+
+        // 7. Ensure holiday registration columns (branch_id, is_paid, description, updated_at) on `holidays`
+        $holidayColumns = [
+            'branch_id'   => 'INT NULL DEFAULT NULL',
+            'is_paid'     => 'TINYINT(1) NOT NULL DEFAULT 1',
+            'description' => 'VARCHAR(500) NULL DEFAULT NULL',
+            'updated_at'  => 'DATETIME NULL DEFAULT NULL',
+        ];
+        foreach ($holidayColumns as $col => $def) {
+            try {
+                $check = $conn->query("SHOW COLUMNS FROM `holidays` LIKE '{$col}'");
+                if ($check && $check->num_rows === 0) {
+                    $conn->query("ALTER TABLE `holidays` ADD COLUMN `{$col}` {$def}");
+                }
+                $verify = $conn->query("SHOW COLUMNS FROM `holidays` LIKE '{$col}'");
                 if (!$verify || $verify->num_rows === 0) {
                     $allVerified = false;
                 }

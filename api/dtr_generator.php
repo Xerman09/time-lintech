@@ -410,42 +410,57 @@ try {
                 ];
             }
 
-            // Auto-include Regular holidays from `holidays` table that fall in range and aren't already worked
+            // Auto-include Paid holidays from `holidays` table that fall in range and aren't already worked
             try {
-                if ($empDeptId !== null) {
-                    $hStmt = $conn->prepare("
-                        SELECT holiday_date, holiday_name
-                        FROM holidays
-                        WHERE holiday_date BETWEEN ? AND ?
-                          AND type = 'Regular'
-                          AND (department_id IS NULL OR department_id = ?)
-                        ORDER BY holiday_date ASC
-                    ");
-                    $hStmt->bind_param('ssi', $dateFrom, $dateTo, $empDeptId);
-                } else {
-                    $hStmt = $conn->prepare("
-                        SELECT holiday_date, holiday_name
-                        FROM holidays
-                        WHERE holiday_date BETWEEN ? AND ?
-                          AND type = 'Regular'
-                          AND department_id IS NULL
-                        ORDER BY holiday_date ASC
-                    ");
-                    $hStmt->bind_param('ss', $dateFrom, $dateTo);
-                }
+                $holHasIsPaid = false;
+                $holHasBranch = false;
+                $hc1 = $conn->query("SHOW COLUMNS FROM `holidays` LIKE 'is_paid'");
+                if ($hc1 && $hc1->num_rows > 0) $holHasIsPaid = true;
+                $hc2 = $conn->query("SHOW COLUMNS FROM `holidays` LIKE 'branch_id'");
+                if ($hc2 && $hc2->num_rows > 0) $holHasBranch = true;
+
+                $paidClause   = $holHasIsPaid ? "COALESCE(is_paid, 1) = 1" : "type = 'Regular'";
+                $branchClause = $holHasBranch ? " AND (branch_id IS NULL OR branch_id = ?)" : "";
+                $deptClause   = ($empDeptId !== null) ? " AND (department_id IS NULL OR department_id = ?)" : " AND department_id IS NULL";
+
+                $hSql = "
+                    SELECT holiday_date, holiday_name
+                    FROM holidays
+                    WHERE holiday_date BETWEEN ? AND ?
+                      AND {$paidClause}
+                      {$branchClause}
+                      {$deptClause}
+                    ORDER BY holiday_date ASC
+                ";
+                $hStmt = $conn->prepare($hSql);
                 if ($hStmt) {
+                    $hTypes  = 'ss';
+                    $hParams = [$dateFrom, $dateTo];
+                    if ($holHasBranch) {
+                        $hTypes   .= 'i';
+                        $hParams[] = $branchId;
+                    }
+                    if ($empDeptId !== null) {
+                        $hTypes   .= 'i';
+                        $hParams[] = $empDeptId;
+                    }
+                    $hStmt->bind_param($hTypes, ...$hParams);
                     $hStmt->execute();
                     $hols = $hStmt->get_result()->fetch_all(MYSQLI_ASSOC);
                     $hStmt->close();
                     foreach ($hols as $h) {
                         $hDate = (string)$h['holiday_date'];
                         if (!isset($workedDates[$hDate])) {
+                            $workedDates[$hDate] = true;
                             $dtrRows[] = [
                                 'type'          => 'holiday',
                                 'attendance_id' => 0,
                                 'username'      => $empUsername,
                                 'work_date'     => $hDate,
                                 'time_in'       => '',
+                                'time_in_sql'   => '',
+                                'sched_time_in' => '',
+                                'is_sched_rest' => 0,
                                 'break_in'      => '',
                                 'break_out'     => '',
                                 'time_out'      => '',
