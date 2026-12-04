@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':user-salary-v1'
+        ':user-worktype-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -140,8 +140,10 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
             'geo_lng'        => 'DECIMAL(10, 7) NULL DEFAULT NULL',
             'geo_radius'     => 'INT NOT NULL DEFAULT 100',
             'geo_address'    => 'VARCHAR(500) NULL DEFAULT NULL',
-            'theme'          => "VARCHAR(50) NOT NULL DEFAULT 'light'",
-            'monthly_salary' => 'DECIMAL(12, 2) NULL DEFAULT NULL',
+            'theme'            => "VARCHAR(50) NOT NULL DEFAULT 'light'",
+            'monthly_salary'   => 'DECIMAL(12, 2) NULL DEFAULT NULL',
+            'is_part_time'     => 'TINYINT(1) NOT NULL DEFAULT 0',
+            'is_flexible_time' => 'TINYINT(1) NOT NULL DEFAULT 0',
         ];
         foreach ($userColumns as $col => $def) {
             try {

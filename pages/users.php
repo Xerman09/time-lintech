@@ -560,6 +560,33 @@ require_login();
                                 </p>
                             </div>
                         </div>
+
+                        <!-- Work Arrangement Checkboxes -->
+                        <div class="pt-1">
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Work Arrangement</label>
+                            <div class="grid sm:grid-cols-2 gap-3">
+                                <label for="isPartTime" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition-all select-none">
+                                    <input type="checkbox" id="isPartTime" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-clock-rotate-left text-amber-500 text-[11px]"></i>
+                                            <span>Part-Time Employee</span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Mark if this employee works on a part-time schedule.</p>
+                                    </div>
+                                </label>
+                                <label for="isFlexibleTime" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition-all select-none">
+                                    <input type="checkbox" id="isFlexibleTime" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-sliders text-sky-500 text-[11px]"></i>
+                                            <span>Flexible Time</span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">No fixed clock-in time; exempt from late penalties in DTR.</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Tab: Schedule -->
@@ -1063,6 +1090,8 @@ require_login();
         const middleName = document.getElementById('middleName');
         const departmentId = document.getElementById('departmentId');
         const monthlySalary = document.getElementById('monthlySalary');
+        const isPartTime = document.getElementById('isPartTime');
+        const isFlexibleTime = document.getElementById('isFlexibleTime');
         const status = document.getElementById('status');
 
         // Avatar upload elements
@@ -1700,6 +1729,8 @@ require_login();
             middleName.value = '';
             departmentId.value = '';
             monthlySalary.value = '';
+            isPartTime.checked = false;
+            isFlexibleTime.checked = false;
             status.value = '1';
             if (avatarObjectUrl) {
                 URL.revokeObjectURL(avatarObjectUrl);
@@ -1852,13 +1883,23 @@ require_login();
                         // ID formatting
                         const shortId = uidStr.length > 8 ? `#${uidStr.slice(-6)}` : `#${uidStr}`;
                         
-                        // Role badge
+                        // Role & Work Arrangement badges
                         const roleLower = String(row.role || 'employee').toLowerCase();
                         let roleBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">Employee</span>`;
                         if (roleLower === 'superadmin') {
                             roleBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200/80">Superadmin</span>`;
                         } else if (roleLower === 'admin') {
                             roleBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80">Admin</span>`;
+                        }
+                        const workTags = [];
+                        if (Number(row.is_part_time ?? 0) === 1) {
+                            workTags.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">Part-Time</span>`);
+                        }
+                        if (Number(row.is_flexible_time ?? 0) === 1) {
+                            workTags.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200/80">Flexible</span>`);
+                        }
+                        if (workTags.length) {
+                            roleBadge = `<div class="flex flex-col items-start gap-1">${roleBadge}<div class="flex flex-wrap gap-1">${workTags.join('')}</div></div>`;
                         }
 
                         // Status badge
@@ -2115,6 +2156,8 @@ require_login();
                 monthlySalary.value = (row.monthly_salary !== null && row.monthly_salary !== undefined && row.monthly_salary !== '')
                     ? Number(row.monthly_salary).toFixed(2)
                     : '';
+                isPartTime.checked = Number(row.is_part_time ?? 0) === 1;
+                isFlexibleTime.checked = Number(row.is_flexible_time ?? 0) === 1;
                 password.value = '';
 
                 if (avatarObjectUrl) {
@@ -2236,6 +2279,8 @@ require_login();
             pl.append('geo_address', geoAddress.value.trim());
             if (_dept !== '') pl.append('department_id', _dept);
             pl.append('monthly_salary', monthlySalary.value.trim());
+            pl.append('is_part_time', isPartTime.checked ? '1' : '0');
+            pl.append('is_flexible_time', isFlexibleTime.checked ? '1' : '0');
 
             // Profile photo upload / removal
             if (userImageFile.files && userImageFile.files[0]) {

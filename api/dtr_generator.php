@@ -154,11 +154,17 @@ try {
     // Check optional columns safely
     $hasUserNameCols = false;
     $hasSalaryCol = false;
+    $hasPartTimeCol = false;
+    $hasFlexTimeCol = false;
     try {
         $c1 = $conn->query("SHOW COLUMNS FROM `users` LIKE 'first_name'");
         $hasUserNameCols = ($c1 && $c1->num_rows > 0);
         $c2 = $conn->query("SHOW COLUMNS FROM `users` LIKE 'monthly_salary'");
         $hasSalaryCol = ($c2 && $c2->num_rows > 0);
+        $c3 = $conn->query("SHOW COLUMNS FROM `users` LIKE 'is_part_time'");
+        $hasPartTimeCol = ($c3 && $c3->num_rows > 0);
+        $c4 = $conn->query("SHOW COLUMNS FROM `users` LIKE 'is_flexible_time'");
+        $hasFlexTimeCol = ($c4 && $c4->num_rows > 0);
     } catch (\Throwable $ignored) {}
 
     $firstExpr  = $hasUserNameCols ? "COALESCE(NULLIF(ui.first_name, ''), NULLIF(u.first_name, ''), '')" : "COALESCE(ui.first_name, '')";
@@ -171,7 +177,9 @@ try {
             CASE WHEN {$lastExpr} <> '' THEN CONCAT(' ', {$lastExpr}) ELSE '' END
         ))
     ";
-    $salarySelect = $hasSalaryCol ? "u.monthly_salary" : "NULL AS monthly_salary";
+    $salarySelect   = $hasSalaryCol   ? "u.monthly_salary"   : "NULL AS monthly_salary";
+    $partTimeSelect = $hasPartTimeCol ? "u.is_part_time"     : "0 AS is_part_time";
+    $flexTimeSelect = $hasFlexTimeCol ? "u.is_flexible_time" : "0 AS is_flexible_time";
 
     switch ($action) {
         // ---------- List branch employees ----------
@@ -253,6 +261,8 @@ try {
                     u.username,
                     u.department_id,
                     {$salarySelect},
+                    {$partTimeSelect},
+                    {$flexTimeSelect},
                     COALESCE(d.dept_name, '') AS dept_name,
                     {$fullNameSql} AS full_name
                 FROM users u
@@ -273,9 +283,11 @@ try {
 
             $empName = trim((string)($emp['full_name'] ?? ''));
             if ($empName === '') $empName = (string)($emp['username'] ?: ('User #' . $emp['user_id']));
-            $empUsername = (string)($emp['username'] ?? '');
-            $empDeptId   = $emp['department_id'] !== null ? (int)$emp['department_id'] : null;
-            $rate        = ($emp['monthly_salary'] !== null && $emp['monthly_salary'] !== '') ? (float)$emp['monthly_salary'] : 0.0;
+            $empUsername   = (string)($emp['username'] ?? '');
+            $empDeptId     = $emp['department_id'] !== null ? (int)$emp['department_id'] : null;
+            $rate          = ($emp['monthly_salary'] !== null && $emp['monthly_salary'] !== '') ? (float)$emp['monthly_salary'] : 0.0;
+            $empIsPartTime = (int)($emp['is_part_time'] ?? 0) === 1;
+            $empIsFlexTime = (int)($emp['is_flexible_time'] ?? 0) === 1;
 
             // Fetch user's weekly schedule for per-day scheduled time_in (used for Late Minutes)
             $weeklySched = [];
@@ -341,14 +353,15 @@ try {
                 }
 
                 // Compute Late Minutes based on user's weekly schedule time_in (or fallback default_time_in)
+                // Flexible-time employees are exempt from late penalties.
                 $dow = (int)date('N', strtotime($wd));
                 $daySched = $weeklySched[$dow] ?? null;
                 $isSchedRest = $daySched && !empty($daySched['is_rest_day']);
                 $userSchedIn = (!$isSchedRest && $daySched && !empty($daySched['sched_in'])) ? $daySched['sched_in'] : '';
-                $effectiveSchedIn = (!$isSchedRest) ? ($userSchedIn !== '' ? $userSchedIn : $defaultTimeIn) : '';
+                $effectiveSchedIn = (!$empIsFlexTime && !$isSchedRest) ? ($userSchedIn !== '' ? $userSchedIn : $defaultTimeIn) : '';
 
                 $lateSec = 0;
-                if ($effectiveSchedIn !== '' && $tiTs !== false) {
+                if (!$empIsFlexTime && $effectiveSchedIn !== '' && $tiTs !== false) {
                     $schedInFull = strlen($effectiveSchedIn) === 5 ? ($effectiveSchedIn . ':00') : $effectiveSchedIn;
                     $schedTs = strtotime($wd . ' ' . $schedInFull);
                     if ($schedTs !== false) {
@@ -460,11 +473,13 @@ try {
                     'date_from' => $dateFrom,
                     'date_to'   => $dateTo,
                     'employee'  => [
-                        'user_id'        => (string)$emp['user_id'],
-                        'username'       => $empUsername,
-                        'full_name'      => $empName,
-                        'dept_name'      => (string)($emp['dept_name'] ?? ''),
-                        'monthly_salary' => $rate,
+                        'user_id'          => (string)$emp['user_id'],
+                        'username'         => $empUsername,
+                        'full_name'        => $empName,
+                        'dept_name'        => (string)($emp['dept_name'] ?? ''),
+                        'monthly_salary'   => $rate,
+                        'is_part_time'     => $empIsPartTime ? 1 : 0,
+                        'is_flexible_time' => $empIsFlexTime ? 1 : 0,
                     ],
                     'rows'      => $dtrRows,
                     'defaults'  => [

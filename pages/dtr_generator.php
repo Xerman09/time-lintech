@@ -289,6 +289,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                                         <h2 id="sheetEmpName" class="text-base font-bold text-slate-800">—</h2>
                                         <span id="sheetEmpUsername" class="text-xs font-semibold text-indigo-600">@—</span>
                                         <span id="sheetEmpDept" class="text-xs text-slate-400"></span>
+                                        <span id="sheetEmpWorkBadges" class="inline-flex items-center gap-1.5"></span>
                                     </div>
                                     <p id="sheetPeriodLabel" class="text-xs text-slate-500">—</p>
                                 </div>
@@ -519,6 +520,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
             const sheetEmpNameEl      = document.getElementById('sheetEmpName');
             const sheetEmpUsernameEl  = document.getElementById('sheetEmpUsername');
             const sheetEmpDeptEl      = document.getElementById('sheetEmpDept');
+            const sheetEmpBadgesEl    = document.getElementById('sheetEmpWorkBadges');
             const sheetPeriodLabelEl  = document.getElementById('sheetPeriodLabel');
             const rowCountPillEl      = document.getElementById('rowCountPill');
             const perMinRateBannerEl  = document.getElementById('perMinRateBanner');
@@ -668,12 +670,13 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                     totalBreakSec  += Number(row.break_sec) || 0;
 
                     // Compute Late Minutes live from schedule (or fallback defaultTimeIn)
+                    const isFlexEmp = Number(currentEmployee?.is_flexible_time) === 1;
                     const isRest = Number(row.is_sched_rest) === 1;
-                    const effSched = isRest ? '' : ((row.sched_time_in || '').trim() || defaultTimeIn);
+                    const effSched = (isFlexEmp || isRest) ? '' : ((row.sched_time_in || '').trim() || defaultTimeIn);
                     row.effective_sched_in = effSched;
 
                     let lateSec = 0;
-                    if (effSched) {
+                    if (!isFlexEmp && effSched) {
                         const tiSec = parseSqlDateTimeUtcSec(row.time_in_sql, row.work_date, row.time_in);
                         const scSec = parseDateTimeUtcSec(row.work_date, effSched);
                         if (tiSec !== null && scSec !== null) {
@@ -791,9 +794,12 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                             </tr>`;
                     }
 
-                    const schedTitle = row.effective_sched_in
-                        ? `Sched Time In: ${row.effective_sched_in}`
-                        : (Number(row.is_sched_rest) === 1 ? 'Scheduled Rest Day' : 'No schedule set (set Default Time In above)');
+                    const isFlexEmp = Number(currentEmployee?.is_flexible_time) === 1;
+                    const schedTitle = isFlexEmp
+                        ? 'Flexible Time (exempt from late)'
+                        : (row.effective_sched_in
+                            ? `Sched Time In: ${row.effective_sched_in}`
+                            : (Number(row.is_sched_rest) === 1 ? 'Scheduled Rest Day' : 'No schedule set (set Default Time In above)'));
 
                     const lateHtml = row.late_min > 0
                         ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 font-bold mono text-[11px]" title="${escapeHtml(schedTitle)}">${row.late_min}mins</span>`
@@ -904,6 +910,14 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                     sheetEmpNameEl.textContent     = currentEmployee.full_name;
                     sheetEmpUsernameEl.textContent = '@' + currentEmployee.username;
                     sheetEmpDeptEl.textContent     = currentEmployee.dept_name ? `· ${currentEmployee.dept_name}` : '';
+                    const empBadges = [];
+                    if (Number(currentEmployee.is_part_time) === 1) {
+                        empBadges.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">Part-Time</span>');
+                    }
+                    if (Number(currentEmployee.is_flexible_time) === 1) {
+                        empBadges.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200/80">Flexible Time</span>');
+                    }
+                    sheetEmpBadgesEl.innerHTML = empBadges.join('');
                     sheetPeriodLabelEl.textContent = `Period: ${data.date_from} to ${data.date_to} (${data.tz_name})`;
                     tzBadgeEl.innerHTML            = `<i class="fa-solid fa-earth-americas text-[10px]"></i> ${escapeHtml(data.tz_name)}`;
 

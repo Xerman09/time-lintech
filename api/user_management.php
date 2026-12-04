@@ -45,8 +45,10 @@ try {
         'geo_lat'        => 'DECIMAL(10, 7) NULL',
         'geo_lng'        => 'DECIMAL(10, 7) NULL',
         'geo_radius'     => 'INT NOT NULL DEFAULT 100',
-        'geo_address'    => 'VARCHAR(500) NULL',
-        'monthly_salary' => 'DECIMAL(12, 2) NULL DEFAULT NULL',
+        'geo_address'      => 'VARCHAR(500) NULL',
+        'monthly_salary'   => 'DECIMAL(12, 2) NULL DEFAULT NULL',
+        'is_part_time'     => 'TINYINT(1) NOT NULL DEFAULT 0',
+        'is_flexible_time' => 'TINYINT(1) NOT NULL DEFAULT 0',
     ];
     foreach ($userGeoCols as $colName => $colDef) {
         try {
@@ -355,7 +357,7 @@ try {
             $sql = "SELECT
                         u.user_id, u.username, u.email, u.role, u.position, u.status,
                         u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
-                        u.department_id, u.created_at,
+                        u.department_id, u.is_part_time, u.is_flexible_time, u.created_at,
                         u.last_name, u.first_name, u.middle_name,
                         COALESCE(ui.image, '') AS image,
                         d.dept_name AS department_name
@@ -398,7 +400,7 @@ try {
             $sql = "SELECT
                         u.user_id, u.acc_no, u.username, u.email, u.role, u.position, u.status,
                         u.track_location, u.geo_lat, u.geo_lng, u.geo_radius, u.geo_address,
-                        u.department_id, u.monthly_salary,
+                        u.department_id, u.monthly_salary, u.is_part_time, u.is_flexible_time,
                         u.last_name, u.first_name, u.middle_name,
                         d.dept_name AS department_name,
                         b.name AS company_name
@@ -449,7 +451,9 @@ try {
             $username   = trim((string)($input['username'] ?? ''));
             $email      = trim((string)($input['email'] ?? ''));
             $status     = (string)($input['status'] ?? '1'); // users.status is varchar in your table
-            $trackLocation = !empty($input['track_location']) && (string)$input['track_location'] !== '0' ? 1 : 0;
+            $trackLocation  = !empty($input['track_location']) && (string)$input['track_location'] !== '0' ? 1 : 0;
+            $isPartTime     = !empty($input['is_part_time']) && (string)$input['is_part_time'] !== '0' ? 1 : 0;
+            $isFlexibleTime = !empty($input['is_flexible_time']) && (string)$input['is_flexible_time'] !== '0' ? 1 : 0;
 
             $rawLat     = $input['geo_lat'] ?? null;
             $rawLng     = $input['geo_lng'] ?? null;
@@ -579,13 +583,13 @@ try {
                             SET username=?, email=?, last_name=?, first_name=?, middle_name=?,
                                 role=?, position=?, status=?,
                                 track_location=?, geo_lat=?, geo_lng=?, geo_radius=?, geo_address=?,
-                                department_id=?, monthly_salary=?, password=?, theme=?,
+                                department_id=?, monthly_salary=?, is_part_time=?, is_flexible_time=?, password=?, theme=?,
                                 created_by=?, created_date=created_date
                             WHERE user_id=? AND acc_no=?";
                     $stmt = $conn->prepare($sql);
                     $deptParam = $departmentId;
                     $stmt->bind_param(
-                        'ssssssssiddisidssssi',
+                        'ssssssssiddisidiissssi',
                         $username,
                         $email,
                         $lastName,
@@ -601,6 +605,8 @@ try {
                         $geoAddress,
                         $deptParam,
                         $monthlySalary,
+                        $isPartTime,
+                        $isFlexibleTime,
                         $pwdHash,
                         $theme,
                         $actorId,
@@ -612,13 +618,13 @@ try {
                             SET username=?, email=?, last_name=?, first_name=?, middle_name=?,
                                 role=?, position=?, status=?,
                                 track_location=?, geo_lat=?, geo_lng=?, geo_radius=?, geo_address=?,
-                                department_id=?, monthly_salary=?, theme=?,
+                                department_id=?, monthly_salary=?, is_part_time=?, is_flexible_time=?, theme=?,
                                 created_by=?, created_date=created_date
                             WHERE user_id=? AND acc_no=?";
                     $stmt = $conn->prepare($sql);
                     $deptParam = $departmentId;
                     $stmt->bind_param(
-                        'ssssssssiddisidsssi',
+                        'ssssssssiddisidiisssi',
                         $username,
                         $email,
                         $lastName,
@@ -634,6 +640,8 @@ try {
                         $geoAddress,
                         $deptParam,
                         $monthlySalary,
+                        $isPartTime,
+                        $isFlexibleTime,
                         $theme,
                         $actorId,
                         $userId,
@@ -718,12 +726,12 @@ try {
                 $sql = "INSERT INTO `users`
                         (user_id, acc_no, username, email, last_name, first_name, middle_name, password,
                          role, position, department_id, created_date, created_by, remember_token, rfid,
-                         status, track_location, geo_lat, geo_lng, geo_radius, geo_address, theme, monthly_salary, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+                         status, track_location, geo_lat, geo_lng, geo_radius, geo_address, theme, monthly_salary, is_part_time, is_flexible_time, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
                 $stmt = $conn->prepare($sql);
                 $deptParam = $departmentId;
                 $stmt->bind_param(
-                    'sissssssssissiddissd',
+                    'sissssssssissiddissdii',
                     $newId,
                     $branchId,
                     $username,
@@ -743,7 +751,9 @@ try {
                     $geoRadius,
                     $geoAddress,
                     $theme,
-                    $monthlySalary
+                    $monthlySalary,
+                    $isPartTime,
+                    $isFlexibleTime
                 );
                 $stmt->execute();
                 $stmt->close();
