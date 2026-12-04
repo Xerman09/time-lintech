@@ -234,7 +234,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                         </div>
 
                         <!-- Computation Rule Settings -->
-                        <div class="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                             <div>
                                 <label for="allowedBreakInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Allowed Break (mins)</label>
                                 <input type="number" id="allowedBreakInput" min="0" max="240" value="60" class="input !py-1.5 text-xs font-semibold mono" />
@@ -242,6 +242,14 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                             <div>
                                 <label for="breakGraceInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Break Grace (mins)</label>
                                 <input type="number" id="breakGraceInput" min="0" max="60" value="5" class="input !py-1.5 text-xs font-semibold mono" />
+                            </div>
+                            <div>
+                                <label for="defaultTimeInInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1" title="Fallback scheduled Time In when an employee has no weekly schedule set">Default Time In</label>
+                                <input type="time" id="defaultTimeInInput" class="input !py-1.5 text-xs font-semibold mono" />
+                            </div>
+                            <div>
+                                <label for="lateGraceInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Late Grace (mins)</label>
+                                <input type="number" id="lateGraceInput" min="0" max="120" value="0" class="input !py-1.5 text-xs font-semibold mono" />
                             </div>
                             <div>
                                 <label for="shiftHoursInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Shift Hours / Day</label>
@@ -330,6 +338,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                                                 <th>Worked (Min)</th>
                                                 <th>Break (H:M:S)</th>
                                                 <th>Break (Min)</th>
+                                                <th class="text-amber-600">Late (Min)</th>
                                                 <th class="text-rose-600" id="obRateHeader">Overbreak</th>
                                                 <th class="no-print w-8"></th>
                                             </tr>
@@ -342,6 +351,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                                                 <td id="footWorkedMin" class="text-center mono">0</td>
                                                 <td id="footBreakHms" class="text-center mono">0:00:00</td>
                                                 <td class="text-right text-xs uppercase text-slate-500">total</td>
+                                                <td id="footLateMin" class="text-center mono text-amber-600">0mins</td>
                                                 <td id="footOverbreak" class="text-center mono text-rose-600">0mins</td>
                                                 <td class="no-print"></td>
                                             </tr>
@@ -411,6 +421,10 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                                             <div>
                                                 <span class="text-xs font-semibold text-rose-600">Deduction</span>
                                                 <div id="deductionFormulaHint" class="text-[10px] text-slate-400 mono">0 mins × 0.00/min</div>
+                                                <label class="mt-1 inline-flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none no-print">
+                                                    <input type="checkbox" id="includeLateInDed" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                                                    <span>Include Late mins</span>
+                                                </label>
                                             </div>
                                             <input type="number" id="sumDeduction" min="0" step="0.01" value="0" class="summary-input mono !w-36 text-rose-600" />
                                         </div>
@@ -488,8 +502,11 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
             const tzSelectEl          = document.getElementById('tzSelect');
             const allowedBreakEl      = document.getElementById('allowedBreakInput');
             const breakGraceEl        = document.getElementById('breakGraceInput');
+            const defaultTimeInEl     = document.getElementById('defaultTimeInInput');
+            const lateGraceEl         = document.getElementById('lateGraceInput');
             const shiftHoursEl        = document.getElementById('shiftHoursInput');
             const currencySelectEl    = document.getElementById('currencySelect');
+            const includeLateInDedEl  = document.getElementById('includeLateInDed');
             const generateBtn         = document.getElementById('generateBtn');
             const tzBadgeEl           = document.getElementById('tzBadge');
 
@@ -511,6 +528,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
             const footWorkedHmsEl     = document.getElementById('footWorkedHms');
             const footWorkedMinEl     = document.getElementById('footWorkedMin');
             const footBreakHmsEl      = document.getElementById('footBreakHms');
+            const footLateMinEl       = document.getElementById('footLateMin');
             const footOverbreakEl     = document.getElementById('footOverbreak');
 
             // Summary inputs & displays
@@ -603,24 +621,72 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                 }
             }
 
+            function parseDateTimeUtcSec(dateStr, timeStr) {
+                const dm = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                const tm = String(timeStr || '').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+                if (!dm || !tm) return null;
+                return Math.floor(Date.UTC(
+                    Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]),
+                    Number(tm[1]), Number(tm[2]), Number(tm[3] || 0)
+                ) / 1000);
+            }
+
+            function parseSqlDateTimeUtcSec(sqlStr, fallbackDate, fallbackTime) {
+                const m = String(sqlStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+                if (m) {
+                    return Math.floor(Date.UTC(
+                        Number(m[1]), Number(m[2]) - 1, Number(m[3]),
+                        Number(m[4]), Number(m[5]), Number(m[6] || 0)
+                    ) / 1000);
+                }
+                return parseDateTimeUtcSec(fallbackDate, fallbackTime);
+            }
+
             function recomputeOverbreakAndSummary() {
-                const allowedBreak = Math.max(0, Number(allowedBreakEl.value) || 0);
-                const breakGrace   = Math.max(0, Number(breakGraceEl.value) || 0);
-                const shiftHours   = Math.max(1, Number(shiftHoursEl.value) || 8);
+                const allowedBreak  = Math.max(0, Number(allowedBreakEl.value) || 0);
+                const breakGrace    = Math.max(0, Number(breakGraceEl.value) || 0);
+                const defaultTimeIn = (defaultTimeInEl.value || '').trim();
+                const lateGrace     = Math.max(0, Number(lateGraceEl.value) || 0);
+                const shiftHours    = Math.max(1, Number(shiftHoursEl.value) || 8);
+                const includeLate   = !!(includeLateInDedEl && includeLateInDedEl.checked);
 
                 let totalWorkedSec = 0;
                 let totalWorkedMin = 0;
                 let totalBreakSec  = 0;
+                let totalLateMin   = 0;
                 let totalOverbreak = 0;
 
                 dtrRows.forEach(row => {
                     if (row.type === 'holiday') {
+                        row.late_sec = 0;
+                        row.late_min = 0;
                         row.overbreak_min = 0;
+                        row.effective_sched_in = '';
                         return;
                     }
                     totalWorkedSec += Number(row.worked_sec) || 0;
                     totalWorkedMin += Number(row.worked_min) || 0;
                     totalBreakSec  += Number(row.break_sec) || 0;
+
+                    // Compute Late Minutes live from schedule (or fallback defaultTimeIn)
+                    const isRest = Number(row.is_sched_rest) === 1;
+                    const effSched = isRest ? '' : ((row.sched_time_in || '').trim() || defaultTimeIn);
+                    row.effective_sched_in = effSched;
+
+                    let lateSec = 0;
+                    if (effSched) {
+                        const tiSec = parseSqlDateTimeUtcSec(row.time_in_sql, row.work_date, row.time_in);
+                        const scSec = parseDateTimeUtcSec(row.work_date, effSched);
+                        if (tiSec !== null && scSec !== null) {
+                            const diff = tiSec - scSec - (lateGrace * 60);
+                            if (diff > 0) lateSec = diff;
+                        }
+                    }
+                    const lateMin = Math.floor(lateSec / 60);
+                    row.late_sec = lateSec;
+                    row.late_min = lateMin;
+                    totalLateMin += lateMin;
+
                     const bm = Number(row.break_min) || 0;
                     const ob = bm > (allowedBreak + breakGrace) ? (bm - allowedBreak) : 0;
                     row.overbreak_min = ob;
@@ -637,9 +703,10 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                 const perDay     = rate / noOfDays;
                 const amount     = perDay * daysWork;
                 const perMinRate = Math.round((perDay / (shiftHours * 60)) * 100) / 100;
+                const dedMins    = includeLate ? (totalOverbreak + totalLateMin) : totalOverbreak;
 
                 if (!manualDeductionOverride) {
-                    sumDeductionEl.value = (totalOverbreak * perMinRate).toFixed(2);
+                    sumDeductionEl.value = (dedMins * perMinRate).toFixed(2);
                 }
 
                 const gross      = Number(sumGrossEl.value) || 0;
@@ -658,12 +725,15 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                 calcAmountEl.textContent       = fmtMoney(amount);
                 calcMentEl.textContent         = fmtMoney(mentVal);
                 calcCompanyNetEl.textContent   = fmtMoney(compNet);
-                deductionHintEl.textContent    = `${totalOverbreak} mins × ${perMinRate.toFixed(2)}/min`;
+                deductionHintEl.textContent    = includeLate
+                    ? `${totalOverbreak} ob + ${totalLateMin} late = ${dedMins} mins × ${perMinRate.toFixed(2)}/min`
+                    : `${totalOverbreak} mins × ${perMinRate.toFixed(2)}/min`;
                 calcFinalPayoutEl.textContent  = fmtMoney(finalPay);
 
                 footWorkedHmsEl.textContent    = fmtHms(totalWorkedSec);
                 footWorkedMinEl.textContent    = String(totalWorkedMin);
                 footBreakHmsEl.textContent     = fmtHms(totalBreakSec);
+                footLateMinEl.textContent      = `${totalLateMin}mins`;
                 footOverbreakEl.textContent    = `${totalOverbreak}mins`;
                 rowCountPillEl.textContent     = `${dtrRows.length} day${dtrRows.length === 1 ? '' : 's'}`;
 
@@ -676,6 +746,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                     per_day: perDay,
                     amount: amount,
                     per_min_rate: perMinRate,
+                    total_late_min: totalLateMin,
                     total_overbreak: totalOverbreak,
                     gross: gross,
                     gross_deductions: grossDed,
@@ -693,7 +764,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                 if (!dtrRows.length) {
                     dtrTbodyEl.innerHTML = `
                         <tr>
-                            <td colspan="13" class="py-10 text-center text-slate-400 text-sm">
+                            <td colspan="14" class="py-10 text-center text-slate-400 text-sm">
                                 No attendance logs found in this date range. You can add a Paid Holiday or pick another range.
                             </td>
                         </tr>`;
@@ -712,6 +783,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                                     <i class="fa-solid fa-star text-[10px] mr-1.5"></i>${escapeHtml(row.holiday_label || 'HOLIDAY')}
                                 </td>
                                 <td class="text-center text-slate-300">—</td>
+                                <td class="text-center text-slate-300">—</td>
                                 <td class="text-center no-print">
                                     <button type="button" data-remove-idx="${idx}" class="text-rose-500 hover:text-rose-700 text-xs px-1" title="Remove row">
                                         <i class="fa-solid fa-xmark"></i>
@@ -719,6 +791,14 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                                 </td>
                             </tr>`;
                     }
+
+                    const schedTitle = row.effective_sched_in
+                        ? `Sched Time In: ${row.effective_sched_in}`
+                        : (Number(row.is_sched_rest) === 1 ? 'Scheduled Rest Day' : 'No schedule set (set Default Time In above)');
+
+                    const lateHtml = row.late_min > 0
+                        ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 font-bold mono text-[11px]" title="${escapeHtml(schedTitle)}">${row.late_min}mins</span>`
+                        : `<span class="text-slate-300" title="${escapeHtml(schedTitle)}">—</span>`;
 
                     const obHtml = row.overbreak_min > 0
                         ? `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200/70 font-bold mono text-[11px]">${row.overbreak_min}mins</span>`
@@ -737,6 +817,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                             <td class="text-center mono text-slate-700">${row.worked_min}</td>
                             <td class="text-center mono text-slate-600">${escapeHtml(row.break_hms)}</td>
                             <td class="text-center mono text-slate-700">${row.break_min}</td>
+                            <td class="text-center">${lateHtml}</td>
                             <td class="text-center">${obHtml}</td>
                             <td class="text-center no-print">
                                 <button type="button" data-remove-idx="${idx}" class="text-slate-300 hover:text-rose-600 text-xs px-1" title="Exclude row from DTR">
@@ -798,9 +879,11 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                         date_to: dateToEl.value,
                         allowed_break: allowedBreakEl.value || '60',
                         break_grace: breakGraceEl.value || '5',
+                        late_grace: lateGraceEl.value || '0',
                         shift_hours: shiftHoursEl.value || '8',
                         _t: String(Date.now()),
                     });
+                    if (defaultTimeInEl.value) params.set('default_time_in', defaultTimeInEl.value);
                     if (tzSelectEl.value) params.set('tz', tzSelectEl.value);
 
                     const res = await fetch(`${API_URL}?${params.toString()}`, {
@@ -918,7 +1001,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
             printBtn.addEventListener('click', () => window.print());
 
             // Live recalculation on input changes
-            [allowedBreakEl, breakGraceEl, shiftHoursEl, currencySelectEl, sumNoOfDaysEl, sumRateEl, sumGrossEl, sumGrossDedEl, sumShareEl].forEach(el => {
+            [allowedBreakEl, breakGraceEl, defaultTimeInEl, lateGraceEl, shiftHoursEl, currencySelectEl, includeLateInDedEl, sumNoOfDaysEl, sumRateEl, sumGrossEl, sumGrossDedEl, sumShareEl].forEach(el => {
                 el.addEventListener('input', () => {
                     if (currentEmployee) recomputeOverbreakAndSummary();
                 });
@@ -996,6 +1079,11 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                     break_sec: 0,
                     break_hms: '',
                     break_min: 0,
+                    late_sec: 0,
+                    late_min: 0,
+                    sched_time_in: '',
+                    is_sched_rest: 0,
+                    time_in_sql: '',
                     overbreak_min: 0,
                     holiday_label: hName,
                 });

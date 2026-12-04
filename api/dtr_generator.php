@@ -224,12 +224,18 @@ try {
 
         // ---------- Generate DTR dataset for selected employee & range ----------
         case 'generate': {
-            $userId       = trim((string)($_GET['user_id'] ?? ''));
-            $dateFrom     = trim((string)($_GET['date_from'] ?? ''));
-            $dateTo       = trim((string)($_GET['date_to'] ?? ''));
-            $allowedBreak = max(0, (int)($_GET['allowed_break'] ?? 60));
-            $breakGrace   = max(0, (int)($_GET['break_grace'] ?? 5));
-            $shiftHours   = max(1, min(24, (float)($_GET['shift_hours'] ?? 8)));
+            $userId        = trim((string)($_GET['user_id'] ?? ''));
+            $dateFrom      = trim((string)($_GET['date_from'] ?? ''));
+            $dateTo        = trim((string)($_GET['date_to'] ?? ''));
+            $allowedBreak  = max(0, (int)($_GET['allowed_break'] ?? 60));
+            $breakGrace    = max(0, (int)($_GET['break_grace'] ?? 5));
+            $shiftHours    = max(1, min(24, (float)($_GET['shift_hours'] ?? 8)));
+            $defaultTimeIn = trim((string)($_GET['default_time_in'] ?? ''));
+            $lateGrace     = max(0, (int)($_GET['late_grace'] ?? 0));
+
+            if ($defaultTimeIn !== '' && !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $defaultTimeIn)) {
+                $defaultTimeIn = '';
+            }
 
             if ($userId === '') {
                 throw new Exception('Please select an employee.');
@@ -272,6 +278,27 @@ try {
             $empDeptId   = $emp['department_id'] !== null ? (int)$emp['department_id'] : null;
             $rate        = ($emp['monthly_salary'] !== null && $emp['monthly_salary'] !== '') ? (float)$emp['monthly_salary'] : 0.0;
 
+            // Fetch user's weekly schedule for per-day scheduled time_in (used for Late Minutes)
+            $weeklySched = [];
+            try {
+                $scStmt = $conn->prepare("
+                    SELECT day_of_week, is_rest_day, TIME_FORMAT(time_in, '%H:%i') AS sched_in
+                    FROM user_weekly_schedule
+                    WHERE user_id = ?
+                ");
+                if ($scStmt) {
+                    $scStmt->bind_param('s', $userId);
+                    $scStmt->execute();
+                    foreach ($scStmt->get_result()->fetch_all(MYSQLI_ASSOC) as $sr) {
+                        $weeklySched[(int)$sr['day_of_week']] = [
+                            'is_rest_day' => (int)$sr['is_rest_day'] === 1,
+                            'sched_in'    => !empty($sr['sched_in']) ? (string)$sr['sched_in'] : '',
+                        ];
+                    }
+                    $scStmt->close();
+                }
+            } catch (\Throwable $ignored) {}
+
             // Fetch attendance_shift rows in range
             $aStmt = $conn->prepare("
                 SELECT id, work_date, time_in, break_in, break_out, time_out
@@ -287,6 +314,7 @@ try {
             $dtrRows = [];
             $workedDates = [];
             $totalOverbreak = 0;
+            $totalLateMin = 0;
 
             foreach ($attRows as $r) {
                 // Skip rows with no time_in at all
@@ -313,6 +341,27 @@ try {
                     $workedSec = max(0, ($toTs - $tiTs) - $breakSec);
                 }
 
+                // Compute Late Minutes based on user's weekly schedule time_in (or fallback default_time_in)
+                $dow = (int)date('N', strtotime($wd));
+                $daySched = $weeklySched[$dow] ?? null;
+                $isSchedRest = $daySched && !empty($daySched['is_rest_day']);
+                $userSchedIn = (!$isSchedRest && $daySched && !empty($daySched['sched_in'])) ? $daySched['sched_in'] : '';
+                $effectiveSchedIn = (!$isSchedRest) ? ($userSchedIn !== '' ? $userSchedIn : $defaultTimeIn) : '';
+
+                $lateSec = 0;
+                if ($effectiveSchedIn !== '' && $tiTs !== false) {
+                    $schedInFull = strlen($effectiveSchedIn) === 5 ? ($effectiveSchedIn . ':00') : $effectiveSchedIn;
+                    $schedTs = strtotime($wd . ' ' . $schedInFull);
+                    if ($schedTs !== false) {
+                        $diff = $tiTs - $schedTs - ($lateGrace * 60);
+                        if ($diff > 0) {
+                            $lateSec = $diff;
+                        }
+                    }
+                }
+                $lateMin = intdiv($lateSec, 60);
+                $totalLateMin += $lateMin;
+
                 $workedMin = intdiv($workedSec, 60);
                 $breakMin  = intdiv($breakSec, 60);
                 $obMin     = ($breakMin > ($allowedBreak + $breakGrace)) ? ($breakMin - $allowedBreak) : 0;
@@ -324,6 +373,9 @@ try {
                     'username'      => $empUsername,
                     'work_date'     => $wd,
                     'time_in'       => dtr_extract_time($r['time_in']),
+                    'time_in_sql'   => (string)$r['time_in'],
+                    'sched_time_in' => $userSchedIn,
+                    'is_sched_rest' => $isSchedRest ? 1 : 0,
                     'break_in'      => dtr_extract_time($r['break_in']),
                     'break_out'     => dtr_extract_time($r['break_out']),
                     'time_out'      => dtr_extract_time($r['time_out']),
@@ -333,6 +385,8 @@ try {
                     'break_sec'     => $breakSec,
                     'break_hms'     => dtr_format_hms($breakSec),
                     'break_min'     => $breakMin,
+                    'late_sec'      => $lateSec,
+                    'late_min'      => $lateMin,
                     'overbreak_min' => $obMin,
                     'holiday_label' => '',
                 ];
@@ -383,6 +437,8 @@ try {
                                 'break_sec'     => 0,
                                 'break_hms'     => '',
                                 'break_min'     => 0,
+                                'late_sec'      => 0,
+                                'late_min'      => 0,
                                 'overbreak_min' => 0,
                                 'holiday_label' => strtoupper(trim((string)$h['holiday_name'])),
                             ];
@@ -419,11 +475,14 @@ try {
                         'per_day'         => round($perDay, 2),
                         'amount'          => round($amount, 2),
                         'per_min_rate'    => $perMinRate,
+                        'total_late_min'  => $totalLateMin,
                         'total_overbreak' => $totalOverbreak,
                         'deduction'       => $deduction,
                         'company_label'   => strtoupper(get_system_company_name()),
                         'allowed_break'   => $allowedBreak,
                         'break_grace'     => $breakGrace,
+                        'late_grace'      => $lateGrace,
+                        'default_time_in' => $defaultTimeIn,
                         'shift_hours'     => $shiftHours,
                     ],
                 ],
@@ -468,6 +527,7 @@ try {
             $daysWork        = (float)($summary['days_work'] ?? count($rows));
             $rate            = (float)($summary['rate'] ?? 0);
             $perMinRate      = (float)($summary['per_min_rate'] ?? 0);
+            $totalLateMin    = (int)($summary['total_late_min'] ?? 0);
             $totalOverbreak  = (int)($summary['total_overbreak'] ?? 0);
             $gross           = (float)($summary['gross'] ?? 0);
             $grossDeductions = (float)($summary['gross_deductions'] ?? 0);
@@ -499,17 +559,17 @@ try {
             echo "\xEF\xBB\xBF";
             $out = fopen('php://output', 'w');
 
-            // Build grid matching rows 1..max(14, 3+count($rows))
+            // Build grid matching rows 1..max(14, 3+count($rows)) across columns A..R (18 cols)
             $totalCsvRows = max(12, 3 + count($rows));
             $grid = [];
             for ($r = 1; $r <= $totalCsvRows; $r++) {
-                $grid[$r] = array_fill(0, 17, '');
+                $grid[$r] = array_fill(0, 18, '');
             }
 
             // Row 1 headers
-            $grid[1] = ['', 'Username', 'Work Date', 'Time In', 'Break In', 'Break Out', 'Time Out', 'Worked (H:M:S)', 'Worked (Minutes)', 'Break (H:M:S)', 'Break (Minutes)', '', '', '', '', '', ''];
+            $grid[1] = ['', 'Username', 'Work Date', 'Time In', 'Break In', 'Break Out', 'Time Out', 'Worked (H:M:S)', 'Worked (Minutes)', 'Break (H:M:S)', 'Break (Minutes)', 'Late (Minutes)', 'Overbreak', '', '', '', '', ''];
             // Row 2 rate/min
-            $grid[2][11] = number_format($perMinRate, 2) . '/min';
+            $grid[2][12] = number_format($perMinRate, 2) . '/min';
 
             // Rows 3..N data
             $idx = 0;
@@ -523,58 +583,61 @@ try {
                 if (($row['type'] ?? 'work') === 'holiday') {
                     $grid[$r][3] = strtoupper(trim((string)($row['holiday_label'] ?? 'HOLIDAY')));
                 } else {
-                    $grid[$r][3] = (string)($row['time_in'] ?? '');
-                    $grid[$r][4] = (string)($row['break_in'] ?? '');
-                    $grid[$r][5] = (string)($row['break_out'] ?? '');
-                    $grid[$r][6] = (string)($row['time_out'] ?? '');
-                    $grid[$r][7] = (string)($row['worked_hms'] ?? '');
-                    $grid[$r][8] = (string)($row['worked_min'] ?? 0);
-                    $grid[$r][9] = (string)($row['break_hms'] ?? '');
+                    $grid[$r][3]  = (string)($row['time_in'] ?? '');
+                    $grid[$r][4]  = (string)($row['break_in'] ?? '');
+                    $grid[$r][5]  = (string)($row['break_out'] ?? '');
+                    $grid[$r][6]  = (string)($row['time_out'] ?? '');
+                    $grid[$r][7]  = (string)($row['worked_hms'] ?? '');
+                    $grid[$r][8]  = (string)($row['worked_min'] ?? 0);
+                    $grid[$r][9]  = (string)($row['break_hms'] ?? '');
                     $grid[$r][10] = (string)($row['break_min'] ?? 0);
+                    $late = (int)($row['late_min'] ?? 0);
+                    if ($late > 0) $grid[$r][11] = $late . 'mins';
                     $ob = (int)($row['overbreak_min'] ?? 0);
-                    if ($ob > 0) $grid[$r][11] = $ob . 'mins';
+                    if ($ob > 0) $grid[$r][12] = $ob . 'mins';
                 }
             }
 
-            // Total overbreak row
+            // Total late & overbreak row
             $totR = max(3 + count($rows), 4);
-            if (!isset($grid[$totR])) $grid[$totR] = array_fill(0, 17, '');
+            if (!isset($grid[$totR])) $grid[$totR] = array_fill(0, 18, '');
             $grid[$totR][10] = 'total';
-            $grid[$totR][11] = $totalOverbreak . 'mins';
+            $grid[$totR][11] = $totalLateMin . 'mins';
+            $grid[$totR][12] = $totalOverbreak . 'mins';
 
-            // Right summary columns (M=12, N=13, O=14, P=15, Q=16)
-            $grid[3][12] = 'NO of DAYs';
-            $grid[3][13] = 'DAYS WORK';
-            $grid[3][14] = 'RATE';
-            $grid[3][15] = 'PER DAY';
-            $grid[3][16] = 'AMOUNT';
+            // Right summary columns (N=13, O=14, P=15, Q=16, R=17)
+            $grid[3][13] = 'NO of DAYs';
+            $grid[3][14] = 'DAYS WORK';
+            $grid[3][15] = 'RATE';
+            $grid[3][16] = 'PER DAY';
+            $grid[3][17] = 'AMOUNT';
 
-            $grid[4][12] = (string)$noOfDays;
-            $grid[4][13] = (string)$daysWork;
-            $grid[4][14] = $fmtCurr($rate);
-            $grid[4][15] = $fmtCurr($perDayVal);
-            $grid[4][16] = $fmtCurr($amountVal);
+            $grid[4][13] = (string)$noOfDays;
+            $grid[4][14] = (string)$daysWork;
+            $grid[4][15] = $fmtCurr($rate);
+            $grid[4][16] = $fmtCurr($perDayVal);
+            $grid[4][17] = $fmtCurr($amountVal);
 
-            $grid[5][15] = 'Gross';
-            $grid[5][16] = $gross != 0.0 ? $fmtCurr($gross) : '';
+            $grid[5][16] = 'Gross';
+            $grid[5][17] = $gross != 0.0 ? $fmtCurr($gross) : '';
 
-            $grid[6][15] = 'deductions';
-            $grid[6][16] = $grossDeductions != 0.0 ? $fmtCurr($grossDeductions) : '';
+            $grid[6][16] = 'deductions';
+            $grid[6][17] = $grossDeductions != 0.0 ? $fmtCurr($grossDeductions) : '';
 
-            $grid[7][15] = $mentLabel;
-            $grid[7][16] = $fmtCurr($mentVal);
+            $grid[7][16] = $mentLabel;
+            $grid[7][17] = $fmtCurr($mentVal);
 
-            $grid[9][15] = $companyLabel;
-            $grid[9][16] = $fmtCurr($compVal);
+            $grid[9][16] = $companyLabel;
+            $grid[9][17] = $fmtCurr($compVal);
 
-            $grid[10][15] = 'Deduction';
-            $grid[10][16] = number_format($deduction, 2, '.', '');
+            $grid[10][16] = 'Deduction';
+            $grid[10][17] = number_format($deduction, 2, '.', '');
 
-            $grid[11][15] = $shareLabel;
-            $grid[11][16] = number_format($share, 2, '.', '');
+            $grid[11][16] = $shareLabel;
+            $grid[11][17] = number_format($share, 2, '.', '');
 
-            $grid[12][15] = $payoutLabel;
-            $grid[12][16] = $fmtCurr($payoutVal);
+            $grid[12][16] = $payoutLabel;
+            $grid[12][17] = $fmtCurr($payoutVal);
 
             ksort($grid);
             foreach ($grid as $csvRow) {

@@ -68,6 +68,7 @@ function dtr_excel_duration_fraction(int $seconds): float
  *        'worked_min'      => 364,
  *        'break_sec'       => 7001,
  *        'break_min'       => 116,
+ *        'late_min'        => 1,
  *        'overbreak_min'   => 56,
  *        'holiday_label'   => 'THANKSGIVING DAY',
  *      ],
@@ -80,6 +81,7 @@ function dtr_excel_duration_fraction(int $seconds): float
  *      'per_day'          => 476.19,
  *      'amount'           => 5238.10,
  *      'per_min_rate'     => 0.99,
+ *      'total_late_min'   => 4,
  *      'total_overbreak'  => 94,
  *      'gross'            => 0.00,
  *      'gross_deductions' => 0.00,
@@ -110,6 +112,11 @@ function dtr_build_xlsx_binary(array $payload): string
     $daysWork        = (float)($summary['days_work'] ?? count($rows));
     $rate            = (float)($summary['rate'] ?? 0);
     $perMinRate      = (float)($summary['per_min_rate'] ?? 0);
+    $totalLateMin    = array_key_exists('total_late_min', $summary)
+        ? (int)$summary['total_late_min']
+        : array_sum(array_map(static function ($r) {
+            return (($r['type'] ?? 'work') === 'work') ? (int)($r['late_min'] ?? 0) : 0;
+        }, $rows));
     $totalOverbreak  = (int)($summary['total_overbreak'] ?? 0);
     $gross           = (float)($summary['gross'] ?? 0);
     $grossDeductions = (float)($summary['gross_deductions'] ?? 0);
@@ -143,6 +150,7 @@ function dtr_build_xlsx_binary(array $payload): string
     // 13: number 2-decimal cell (#,##0.00, right-aligned, thin border)
     // 14: bold total label / value (soft slate fill, centered, thin border)
     // 15: subtle rate/min note (italic, soft rose text, centered)
+    // 16: late highlight cell (bold amber text, centered, thin border)
 
     $cellMap = []; // [rowNum => [colLetters => xml]]
     $merges  = [];
@@ -162,7 +170,7 @@ function dtr_build_xlsx_binary(array $payload): string
         $cellMap[$r][$col] = '<c r="' . $ref . '" s="' . $s . '"><f>' . dtr_xml_escape($formula) . '</f><v>' . (string)$cachedVal . '</v></c>';
     };
 
-    // Row 1: Main DTR headers (B1..K1)
+    // Row 1: Main DTR headers (A1..M1)
     $headers = [
         'B' => 'Username',
         'C' => 'Work Date',
@@ -174,14 +182,16 @@ function dtr_build_xlsx_binary(array $payload): string
         'I' => 'Worked (Minutes)',
         'J' => 'Break (H:M:S)',
         'K' => 'Break (Minutes)',
+        'L' => 'Late (Minutes)',
+        'M' => 'Overbreak',
     ];
     $setStr(1, 'A', '#', 1);
     foreach ($headers as $col => $label) {
         $setStr(1, $col, $label, 1);
     }
 
-    // Row 2: Per-minute deduction rate note in L2
-    $setStr(2, 'L', number_format($perMinRate, 2) . '/min', 15);
+    // Row 2: Per-minute deduction rate note in M2
+    $setStr(2, 'M', number_format($perMinRate, 2) . '/min', 15);
 
     // Rows 3..N: Attendance & Holiday rows
     $startRow = 3;
@@ -221,6 +231,7 @@ function dtr_build_xlsx_binary(array $payload): string
             $workedMin = (int)($row['worked_min'] ?? intdiv($workedSec, 60));
             $breakSec  = (int)($row['break_sec'] ?? 0);
             $breakMin  = (int)($row['break_min'] ?? intdiv($breakSec, 60));
+            $lateMin   = (int)($row['late_min'] ?? 0);
             $obMin     = (int)($row['overbreak_min'] ?? 0);
 
             $setNum($r, 'H', dtr_excel_duration_fraction($workedSec), 6);
@@ -228,53 +239,57 @@ function dtr_build_xlsx_binary(array $payload): string
             $setNum($r, 'J', dtr_excel_duration_fraction($breakSec), 6);
             $setNum($r, 'K', $breakMin, 3);
 
+            if ($lateMin > 0) {
+                $setStr($r, 'L', $lateMin . 'mins', 16);
+            }
             if ($obMin > 0) {
-                $setStr($r, 'L', $obMin . 'mins', 7);
+                $setStr($r, 'M', $obMin . 'mins', 7);
             }
         }
     }
 
-    // Total overbreak row directly below data rows (matches Row 14 in sample when 11 rows exist)
+    // Total late & overbreak row directly below data rows (matches Row 14 in sample when 11 rows exist)
     $totalRow = max($startRow + count($rows), 4);
     $setStr($totalRow, 'K', 'total', 14);
-    $setStr($totalRow, 'L', $totalOverbreak . 'mins', 14);
+    $setStr($totalRow, 'L', $totalLateMin . 'mins', 14);
+    $setStr($totalRow, 'M', $totalOverbreak . 'mins', 14);
 
-    // Right Summary Block (Columns M..Q, Rows 3..12 — exact match to sample sheet)
-    $setStr(3, 'M', 'NO of DAYs', 9);
-    $setStr(3, 'N', 'DAYS WORK', 9);
-    $setStr(3, 'O', 'RATE', 9);
-    $setStr(3, 'P', 'PER DAY', 9);
-    $setStr(3, 'Q', 'AMOUNT', 9);
+    // Right Summary Block (Columns N..R, Rows 3..12)
+    $setStr(3, 'N', 'NO of DAYs', 9);
+    $setStr(3, 'O', 'DAYS WORK', 9);
+    $setStr(3, 'P', 'RATE', 9);
+    $setStr(3, 'Q', 'PER DAY', 9);
+    $setStr(3, 'R', 'AMOUNT', 9);
 
-    $setNum(4, 'M', $noOfDays, 3);
-    $setNum(4, 'N', $daysWork, 3);
-    $setNum(4, 'O', $rate, 10);
-    $setFormula(4, 'P', 'O4/M4', round($perDayVal, 6), 10);
-    $setFormula(4, 'Q', 'P4*N4', round($amountVal, 6), 10);
+    $setNum(4, 'N', $noOfDays, 3);
+    $setNum(4, 'O', $daysWork, 3);
+    $setNum(4, 'P', $rate, 10);
+    $setFormula(4, 'Q', 'P4/N4', round($perDayVal, 6), 10);
+    $setFormula(4, 'R', 'Q4*O4', round($amountVal, 6), 10);
 
-    $setStr(5, 'P', 'Gross', 12);
-    if ($gross != 0.0) $setNum(5, 'Q', $gross, 10); else $setStr(5, 'Q', '', 10);
+    $setStr(5, 'Q', 'Gross', 12);
+    if ($gross != 0.0) $setNum(5, 'R', $gross, 10); else $setStr(5, 'R', '', 10);
 
-    $setStr(6, 'P', 'deductions', 12);
-    if ($grossDeductions != 0.0) $setNum(6, 'Q', $grossDeductions, 10); else $setStr(6, 'Q', '', 10);
+    $setStr(6, 'Q', 'deductions', 12);
+    if ($grossDeductions != 0.0) $setNum(6, 'R', $grossDeductions, 10); else $setStr(6, 'R', '', 10);
 
-    $setStr(7, 'P', $mentLabel, 12);
-    $setFormula(7, 'Q', 'Q5-Q6', round($mentVal, 6), 10);
+    $setStr(7, 'Q', $mentLabel, 12);
+    $setFormula(7, 'R', 'R5-R6', round($mentVal, 6), 10);
 
-    $setStr(9, 'P', $companyLabel, 12);
-    $setFormula(9, 'Q', 'Q4-Q7', round($compVal, 6), 10);
+    $setStr(9, 'Q', $companyLabel, 12);
+    $setFormula(9, 'R', 'R4-R7', round($compVal, 6), 10);
 
-    $setStr(10, 'P', 'Deduction', 12);
-    $setNum(10, 'Q', round($deduction, 2), 13);
+    $setStr(10, 'Q', 'Deduction', 12);
+    $setNum(10, 'R', round($deduction, 2), 13);
 
-    $setStr(11, 'P', $shareLabel, 12);
-    $setNum(11, 'Q', round($share, 2), 13);
+    $setStr(11, 'Q', $shareLabel, 12);
+    $setNum(11, 'R', round($share, 2), 13);
 
-    $setStr(12, 'P', $payoutLabel, 9);
-    $setFormula(12, 'Q', 'Q9-Q10-Q11', round($payoutVal, 6), 11);
+    $setStr(12, 'Q', $payoutLabel, 9);
+    $setFormula(12, 'R', 'R9-R10-R11', round($payoutVal, 6), 11);
 
-    // Order rows & columns deterministically (A..Q)
-    $colOrder = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q'];
+    // Order rows & columns deterministically (A..R)
+    $colOrder = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R'];
     ksort($cellMap);
 
     $sheetRowsXml = '';
@@ -335,7 +350,7 @@ function dtr_build_xlsx_binary(array $payload): string
             '</border>' . // 1: thin slate border
         '</borders>' .
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' .
-        '<cellXfs count="16">' .
+        '<cellXfs count="17">' .
             '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' . // 0: default
             '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' . // 1: table header
             '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>' . // 2: text
@@ -352,6 +367,7 @@ function dtr_build_xlsx_binary(array $payload): string
             '<xf numFmtId="4" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' . // 13: decimal 2
             '<xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' . // 14: bold total
             '<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' . // 15: rate/min note
+            '<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' . // 16: late highlight
         '</cellXfs>' .
         '</styleSheet>';
 
@@ -364,9 +380,10 @@ function dtr_build_xlsx_binary(array $payload): string
         '<col min="9" max="9" width="16" customWidth="1"/>' .
         '<col min="10" max="10" width="14" customWidth="1"/>' .
         '<col min="11" max="11" width="15" customWidth="1"/>' .
-        '<col min="12" max="12" width="11" customWidth="1"/>' .
-        '<col min="13" max="14" width="12" customWidth="1"/>' .
-        '<col min="15" max="17" width="14" customWidth="1"/>' .
+        '<col min="12" max="12" width="14" customWidth="1"/>' .
+        '<col min="13" max="13" width="12" customWidth="1"/>' .
+        '<col min="14" max="15" width="12" customWidth="1"/>' .
+        '<col min="16" max="18" width="14" customWidth="1"/>' .
     '</cols>';
 
     $worksheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" .
