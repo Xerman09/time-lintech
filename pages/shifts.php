@@ -1321,9 +1321,9 @@ require_login();
                 if (liveWorkingDot) liveWorkingDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700';
                 if (liveBreakDot) liveBreakDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
             } else if (hasTO) {
-                hint = 'Shift completed for today.';
-                stageTitle = 'Shift Completed';
-                stageSub = `Timed out at ${fmtTimeTZ(record.time_out_ts)}`;
+                hint = 'You are already done for the day. All attendance time keeping punches for today are complete.';
+                stageTitle = 'Done for Today';
+                stageSub = `Shift completed — timed out at ${fmtTimeTZ(record.time_out_ts)}`;
                 pillHtml = '<span class="w-2 h-2 rounded-full bg-teal-500"></span><span class="text-teal-700 dark:text-teal-300">Shift Completed</span>';
                 if (liveWorkingDot) liveWorkingDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700';
                 if (liveBreakDot) liveBreakDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700';

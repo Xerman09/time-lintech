@@ -380,6 +380,10 @@ try {
             $bo = $row['break_out'];
             $to = $row['time_out'];
 
+            if (!empty($ti) && !empty($to)) {
+                throw new Exception("You are already done for the day ({$workDate}). Attendance time keeping is complete for this shift.");
+            }
+
             if ($type === 'time_in') {
                 if ($ti) throw new Exception('Already tagged Time In.');
                 if ($to) throw new Exception('Already finished the shift.');
