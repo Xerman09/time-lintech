@@ -17,6 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 session_start();
 
 require_once __DIR__ . '/../modules/db_connect.php';
+require_once __DIR__ . '/../modules/attendance_source_helper.php';
 
 $response = ['success' => false, 'data' => null, 'error' => null];
 
@@ -291,10 +292,11 @@ try {
     }
 
     $geoCols = [
-        'time_in_lat'      => 'DECIMAL(10, 7) NULL',
-        'time_in_lng'      => 'DECIMAL(10, 7) NULL',
-        'time_in_accuracy' => 'DECIMAL(10, 2) NULL',
-        'time_in_address'  => 'VARCHAR(500) NULL',
+        'time_in_lat'       => 'DECIMAL(10, 7) NULL',
+        'time_in_lng'       => 'DECIMAL(10, 7) NULL',
+        'time_in_accuracy'  => 'DECIMAL(10, 2) NULL',
+        'time_in_address'   => 'VARCHAR(500) NULL',
+        'attendance_source' => 'VARCHAR(32) NULL DEFAULT NULL',
     ];
     foreach ($geoCols as $colName => $colDef) {
         try {
@@ -418,11 +420,12 @@ try {
                     }
                 }
 
+                $punchSource = ($lat !== null && $lng !== null) ? 'web_geotag' : 'web';
                 $stmt = $conn->prepare("UPDATE attendance_shift
-                    SET time_in=?, time_in_lat=?, time_in_lng=?, time_in_accuracy=?, time_in_address=?, updated_at=NOW(), updated_by=?
+                    SET time_in=?, time_in_lat=?, time_in_lng=?, time_in_accuracy=?, time_in_address=?, attendance_source=?, updated_at=NOW(), updated_by=?
                     WHERE id=? LIMIT 1");
                 if (!$stmt) throw new Exception('Prepare failed (time_in): ' . $conn->error);
-                $stmt->bind_param('sdddssi', $now, $lat, $lng, $acc, $addr, $userId, $row['id']);
+                $stmt->bind_param('sdddsssi', $now, $lat, $lng, $acc, $addr, $punchSource, $userId, $row['id']);
                 $stmt->execute();
                 $stmt->close();
             }
@@ -433,7 +436,7 @@ try {
                 if ($bi && !$bo) throw new Exception('Already on break.');
                 if ($bi && $bo) throw new Exception('Break already completed.');
                 $stmt = $conn->prepare("UPDATE attendance_shift
-                    SET break_in=?, break_out=NULL, updated_at=NOW(), updated_by=?
+                    SET break_in=?, break_out=NULL, attendance_source=COALESCE(NULLIF(attendance_source,''),'web'), updated_at=NOW(), updated_by=?
                     WHERE id=? LIMIT 1");
                 if (!$stmt) throw new Exception('Prepare failed (break_in): ' . $conn->error);
                 $stmt->bind_param('ssi', $now, $userId, $row['id']);
@@ -447,7 +450,7 @@ try {
                 if (!$bi) throw new Exception('You are not on break.');
                 if ($bo) throw new Exception('Break already ended.');
                 $stmt = $conn->prepare("UPDATE attendance_shift
-                    SET break_out=?, updated_at=NOW(), updated_by=?
+                    SET break_out=?, attendance_source=COALESCE(NULLIF(attendance_source,''),'web'), updated_at=NOW(), updated_by=?
                     WHERE id=? LIMIT 1");
                 if (!$stmt) throw new Exception('Prepare failed (break_out): ' . $conn->error);
                 $stmt->bind_param('ssi', $now, $userId, $row['id']);
@@ -461,7 +464,7 @@ try {
 
                 if ($row['break_in'] && !$row['break_out']) {
                     $stmt = $conn->prepare("UPDATE attendance_shift
-                        SET break_out=?, time_out=?, updated_at=NOW(), updated_by=?
+                        SET break_out=?, time_out=?, attendance_source=COALESCE(NULLIF(attendance_source,''),'web'), updated_at=NOW(), updated_by=?
                         WHERE id=? LIMIT 1");
                     if (!$stmt) throw new Exception('Prepare failed (time_out auto break_out): ' . $conn->error);
                     $stmt->bind_param('sssi', $now, $now, $userId, $row['id']);
@@ -469,7 +472,7 @@ try {
                     $stmt->close();
                 } else {
                     $stmt = $conn->prepare("UPDATE attendance_shift
-                        SET time_out=?, updated_at=NOW(), updated_by=?
+                        SET time_out=?, attendance_source=COALESCE(NULLIF(attendance_source,''),'web'), updated_at=NOW(), updated_by=?
                         WHERE id=? LIMIT 1");
                     if (!$stmt) throw new Exception('Prepare failed (time_out): ' . $conn->error);
                     $stmt->bind_param('ssi', $now, $userId, $row['id']);

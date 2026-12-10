@@ -122,12 +122,13 @@ require_login();
                     <th class="py-2 pr-4">Break In</th>
                     <th class="py-2 pr-4">Break Out</th>
                     <th class="py-2 pr-4">Time Out</th>
+                    <th class="py-2 pr-4">Source</th>
                     <th class="py-2 pr-4">Worked</th>
                     <th class="py-2 pr-4">Status</th>
                   </tr>
                 </thead>
                 <tbody id="tbody">
-                  <tr><td colspan="9" class="py-6 text-slate-500 text-center">Loading…</td></tr>
+                  <tr><td colspan="10" class="py-6 text-slate-500 text-center">Loading…</td></tr>
                 </tbody>
               </table>
 
@@ -209,6 +210,20 @@ require_login();
       }[m]));
     }
 
+    function renderSourceBadge(r) {
+      const src = r.attendance_source || '';
+      if (src === 'face_recognition') {
+        return `<span class="badge bg-violet-100 text-violet-700 whitespace-nowrap" title="${escapeHtml(r.time_in_address || 'Face Recognition Kiosk')}"><i class="fa-solid fa-camera mr-1"></i>Face Recognition</span>`;
+      }
+      if (src === 'web_geotag') {
+        return `<span class="badge bg-emerald-100 text-emerald-700 whitespace-nowrap" title="${escapeHtml(r.time_in_address || 'Geotagged Web Punch')}"><i class="fa-solid fa-location-dot mr-1"></i>Web (Geotag)</span>`;
+      }
+      if (src === 'web') {
+        return `<span class="badge bg-sky-100 text-sky-700 whitespace-nowrap" title="Web Portal"><i class="fa-solid fa-globe mr-1"></i>Web</span>`;
+      }
+      return '—';
+    }
+
     function makeQuery(params) {
       const usp = new URLSearchParams(params);
       return usp.toString();
@@ -219,7 +234,7 @@ require_login();
         date_from: dateFrom, date_to: dateTo, q,
         page, limit, sort_by: sortBy, sort_dir: sortDir
       })}`;
-      tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-slate-500 text-center">Loading…</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-slate-500 text-center">Loading…</td></tr>`;
       const res = await fetch(url, {cache:'no-store'});
       const json = await res.json();
       if (!json.success) throw new Error(json.error || 'Failed to load');
@@ -231,7 +246,7 @@ require_login();
       grandWorkedEl.textContent = fmtHMS(total_worked_sec);
 
       if (!items.length) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-slate-500 text-center">No results.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-slate-500 text-center">No results.</td></tr>`;
       } else {
         tbody.innerHTML = items.map(r => {
           // status
@@ -256,6 +271,7 @@ require_login();
               <td class="py-2 pr-4 mono">${r.break_in ?? '—'}</td>
               <td class="py-2 pr-4 mono">${r.break_out ?? '—'}</td>
               <td class="py-2 pr-4 mono">${r.time_out ?? '—'}</td>
+              <td class="py-2 pr-4">${renderSourceBadge(r)}</td>
               <td class="py-2 pr-4 mono">${fmtHMS(r.worked_sec)}</td>
               <td class="py-2 pr-4">${pill}</td>
             </tr>

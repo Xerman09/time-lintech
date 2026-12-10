@@ -222,15 +222,26 @@ require_login();
 
                     <!-- Filter Card -->
                     <div class="card p-4 bg-white space-y-3 no-print">
-                        <!-- Date Presets -->
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-xs font-bold text-slate-400 uppercase mr-1">Presets:</span>
-                            <button type="button" class="preset-btn active" onclick="applyPreset('today', this)">Today</button>
-                            <button type="button" class="preset-btn" onclick="applyPreset('yesterday', this)">Yesterday</button>
-                            <button type="button" class="preset-btn" onclick="applyPreset('this_week', this)">This Week</button>
-                            <button type="button" class="preset-btn" onclick="applyPreset('last_7_days', this)">Last 7 Days</button>
-                            <button type="button" class="preset-btn" onclick="applyPreset('this_month', this)">This Month</button>
-                            <button type="button" class="preset-btn" onclick="applyPreset('last_month', this)">Last Month</button>
+                        <!-- Date Presets & Capture Source Filter -->
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-xs font-bold text-slate-400 uppercase mr-1">Presets:</span>
+                                <button type="button" class="preset-btn active" onclick="applyPreset('today', this)">Today</button>
+                                <button type="button" class="preset-btn" onclick="applyPreset('yesterday', this)">Yesterday</button>
+                                <button type="button" class="preset-btn" onclick="applyPreset('this_week', this)">This Week</button>
+                                <button type="button" class="preset-btn" onclick="applyPreset('last_7_days', this)">Last 7 Days</button>
+                                <button type="button" class="preset-btn" onclick="applyPreset('this_month', this)">This Month</button>
+                                <button type="button" class="preset-btn" onclick="applyPreset('last_month', this)">Last Month</button>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs">
+                                <label for="sourceSelect" class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Source:</label>
+                                <select id="sourceSelect" class="input py-1 px-2.5 text-xs bg-slate-50/50 font-medium">
+                                    <option value="">All Sources</option>
+                                    <option value="web">Web</option>
+                                    <option value="web_geotag">Web (Geotag)</option>
+                                    <option value="face_recognition">Face Recognition</option>
+                                </select>
+                            </div>
                         </div>
 
                         <!-- Form Controls -->
@@ -312,6 +323,7 @@ require_login();
         const fromInput = document.getElementById('fromInput');
         const toInput = document.getElementById('toInput');
         const tzSelect = document.getElementById('tzSelect');
+        const sourceSelect = document.getElementById('sourceSelect');
         const btnRefresh = document.getElementById('btnRefresh');
         const btnCSV = document.getElementById('btnCSV');
 
@@ -371,6 +383,25 @@ require_login();
 
         function escapeHtml(s) {
             return (s ?? '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+        }
+
+        function renderSourceBadge(rec) {
+            const src = rec.attendance_source || '';
+            if (src === 'face_recognition') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 whitespace-nowrap" title="${escapeHtml(rec.time_in_address || 'Face Recognition Kiosk')}"><i class="fa-solid fa-camera text-[9px]"></i> Face Recognition</span>`;
+            }
+            if (src === 'web_geotag') {
+                const locTitle = rec.time_in_address || (rec.time_in_lat != null && rec.time_in_lng != null ? `${rec.time_in_lat}, ${rec.time_in_lng}` : 'Geotagged Web Punch');
+                const badge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap" title="${escapeHtml(locTitle)}"><i class="fa-solid fa-location-dot text-[9px]"></i> Web (Geotag)</span>`;
+                if (rec.time_in_lat != null && rec.time_in_lng != null) {
+                    return `<a href="https://www.google.com/maps?q=${encodeURIComponent(rec.time_in_lat)},${encodeURIComponent(rec.time_in_lng)}" target="_blank" rel="noopener noreferrer" class="hover:opacity-80 transition-opacity">${badge}</a>`;
+                }
+                return badge;
+            }
+            if (src === 'web') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap" title="Clocked via Web Portal"><i class="fa-solid fa-globe text-[9px]"></i> Web</span>`;
+            }
+            return `<span class="text-slate-300">—</span>`;
         }
 
         const today = new Date();
@@ -435,6 +466,7 @@ require_login();
             const to = toInput.value || from;
             const tz = tzSelect.value || 'America/Chicago';
             const name = (nameInput.value || '').trim();
+            const source = sourceSelect ? sourceSelect.value : '';
 
             bodyEl.innerHTML = `
                 <tr>
@@ -460,6 +492,9 @@ require_login();
             params.set('tz', tz);
             if (name !== '') {
                 params.set('user', name);
+            }
+            if (source !== '') {
+                params.set('source', source);
             }
 
             try {
@@ -537,7 +572,7 @@ require_login();
 
                 // HEADER: 2 rows with styled date banner tags
                 const firstRowDates = dateList.map(d => `
-                    <th colspan="7" class="py-2.5 px-3 bg-slate-100/80 whitespace-nowrap text-center text-xs font-bold text-slate-800 border-l border-slate-200">
+                    <th colspan="8" class="py-2.5 px-3 bg-slate-100/80 whitespace-nowrap text-center text-xs font-bold text-slate-800 border-l border-slate-200">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-white shadow-2xs border border-slate-200/80">
                             <i class="fa-regular fa-calendar text-indigo-500 text-[11px]"></i> ${fmtDateTZ(d, tzName)}
                         </span>
@@ -549,6 +584,7 @@ require_login();
                     <th class="py-2 px-2.5 bg-slate-50 whitespace-nowrap text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider border-l border-slate-200">Break In</th>
                     <th class="py-2 px-2.5 bg-slate-50 whitespace-nowrap text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider border-l border-slate-200">Break Out</th>
                     <th class="py-2 px-2.5 bg-slate-50 whitespace-nowrap text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider border-l border-slate-200">Time Out</th>
+                    <th class="py-2 px-2.5 bg-slate-50 whitespace-nowrap text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider border-l border-slate-200">Source</th>
                     <th class="py-2 px-2.5 bg-slate-50 whitespace-nowrap text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider border-l border-slate-200">Worked</th>
                     <th class="py-2 px-2.5 bg-slate-50 whitespace-nowrap text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider border-l border-slate-200">Late</th>
                     <th class="py-2 px-2.5 bg-slate-50 whitespace-nowrap text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider border-l border-slate-200">Break</th>
@@ -595,6 +631,7 @@ require_login();
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100 ${bi !== '—' ? 'text-slate-600' : 'text-slate-300'}">${bi}</td>
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100 ${bo !== '—' ? 'text-slate-600' : 'text-slate-300'}">${bo}</td>
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100 ${toTs !== '—' ? 'font-semibold text-slate-800' : 'text-slate-300'}">${toTs}</td>
+                                <td class="py-2.5 px-2 text-center text-xs border-l border-slate-100">${renderSourceBadge(rec)}</td>
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100 ${hasWorked ? 'font-bold text-indigo-700' : 'text-slate-400'}">${worked}</td>
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100">
                                     ${isLate ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-bold border border-amber-200/60">${late}</span>` : `<span class="text-slate-400">${late}</span>`}
@@ -604,6 +641,7 @@ require_login();
                         } else {
                             // Empty group for this date
                             cells += `
+                                <td class="py-2.5 px-2 text-center text-slate-300 border-l border-slate-100">—</td>
                                 <td class="py-2.5 px-2 text-center text-slate-300 border-l border-slate-100">—</td>
                                 <td class="py-2.5 px-2 text-center text-slate-300 border-l border-slate-100">—</td>
                                 <td class="py-2.5 px-2 text-center text-slate-300 border-l border-slate-100">—</td>
@@ -662,11 +700,18 @@ require_login();
             }
         });
 
+        if (sourceSelect) {
+            sourceSelect.addEventListener('change', () => {
+                loadReport().catch(err => alert(err.message));
+            });
+        }
+
         btnCSV.addEventListener('click', () => {
             const from = fromInput.value || todayStr;
             const to = toInput.value || from;
             const tz = tzSelect.value || 'America/Chicago';
             const name = (nameInput.value || '').trim();
+            const source = sourceSelect ? sourceSelect.value : '';
 
             const params = new URLSearchParams();
             params.set('from', from);
@@ -675,6 +720,9 @@ require_login();
             params.set('format', 'csv');
             if (name !== '') {
                 params.set('user', name);
+            }
+            if (source !== '') {
+                params.set('source', source);
             }
 
             const href = `${API}?${params.toString()}`;

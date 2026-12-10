@@ -7,6 +7,7 @@ session_start();
 date_default_timezone_set('Asia/Manila');
 
 require_once __DIR__ . '/../modules/db_connect.php';
+require_once __DIR__ . '/../modules/attendance_source_helper.php';
 
 function json_out($payload)
 {
@@ -17,6 +18,7 @@ function json_out($payload)
 
 try {
     $conn = getDatabaseConnection();
+    ensureAttendanceSourceColumn($conn);
 
     $branchId = (int)($_SESSION['acc_no'] ?? 0);
     if ($branchId <= 0) {
@@ -112,6 +114,10 @@ try {
         a.break_in,
         a.break_out,
         a.time_out,
+        a.time_in_lat,
+        a.time_in_lng,
+        a.time_in_address,
+        a.attendance_source,
         $workedExpr AS worked_sec
       FROM attendance_shift a
       JOIN users u ON u.user_id = a.user_id AND u.acc_no = a.branch_id
@@ -133,7 +139,7 @@ try {
         header('Content-Disposition: attachment; filename="attendance_report_' . $dateFrom . '_to_' . $dateTo . '.csv"');
 
         $out = fopen('php://output', 'w');
-        fputcsv($out, ['Date', 'User ID', 'Last Name', 'First Name', 'Middle Name', 'Department', 'Time In', 'Break In', 'Break Out', 'Time Out', 'Worked (HH:MM:SS)', 'Worked Seconds']);
+        fputcsv($out, ['Date', 'User ID', 'Last Name', 'First Name', 'Middle Name', 'Department', 'Attendance Source', 'Time In', 'Break In', 'Break Out', 'Time Out', 'Worked (HH:MM:SS)', 'Worked Seconds']);
 
         while ($row = $res->fetch_assoc()) {
             $ws = (int)$row['worked_sec'];
@@ -141,6 +147,7 @@ try {
             $mm = floor(($ws % 3600) / 60);
             $ss = $ws % 60;
             $hms = sprintf('%02d:%02d:%02d', $hh, $mm, $ss);
+            $srcMeta = resolveAttendanceSource($row);
             fputcsv($out, [
                 $row['work_date'],
                 $row['user_id'],
@@ -148,6 +155,7 @@ try {
                 $row['first_name'],
                 $row['middle_name'],
                 $row['dept_name'],
+                $srcMeta['label'],
                 $row['time_in'],
                 $row['break_in'],
                 $row['break_out'],
@@ -255,6 +263,10 @@ try {
       a.break_in,
       a.break_out,
       a.time_out,
+      a.time_in_lat,
+      a.time_in_lng,
+      a.time_in_address,
+      a.attendance_source,
       $workedExpr AS worked_sec
     FROM attendance_shift a
     JOIN users u ON u.user_id = a.user_id AND u.acc_no = a.branch_id
@@ -272,6 +284,13 @@ try {
     $stmt->execute();
     $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
+
+    foreach ($rows as &$r) {
+        $srcMeta = resolveAttendanceSource($r);
+        $r['attendance_source']       = $srcMeta['source'];
+        $r['attendance_source_label'] = $srcMeta['label'];
+    }
+    unset($r);
 
     json_out([
         'success' => true,

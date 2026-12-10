@@ -370,12 +370,13 @@ require_login();
                                     <th class="py-2.5 px-3.5 text-center">Break In</th>
                                     <th class="py-2.5 px-3.5 text-center">Break Out</th>
                                     <th class="py-2.5 px-3.5 text-center">Time Out</th>
+                                    <th class="py-2.5 px-3.5 text-center">Source</th>
                                     <th class="py-2.5 px-3.5 text-center">Worked Hours</th>
                                 </tr>
                             </thead>
                             <tbody id="recBody" class="divide-y divide-slate-100 text-slate-700">
                                 <tr>
-                                    <td colspan="6" class="py-8 px-4 text-center text-slate-400">
+                                    <td colspan="7" class="py-8 px-4 text-center text-slate-400">
                                         <i class="fa fa-spinner fa-spin text-base mb-1 block text-indigo-500"></i>
                                         Loading punch logs...
                                     </td>
@@ -397,6 +398,21 @@ require_login();
             return (s ?? '').toString().replace(/[&<>"']/g, m => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
             }[m]));
+        }
+
+        function renderSourceBadge(r) {
+            const src = r.attendance_source || '';
+            if (src === 'face_recognition') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 whitespace-nowrap" title="${escapeHtml(r.time_in_address || 'Face Recognition Kiosk')}"><i class="fa-solid fa-camera text-[9px]"></i> Face Recognition</span>`;
+            }
+            if (src === 'web_geotag') {
+                const locTitle = r.time_in_address || (r.time_in_lat != null && r.time_in_lng != null ? `${r.time_in_lat}, ${r.time_in_lng}` : 'Geotagged Web Punch');
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap" title="${escapeHtml(locTitle)}"><i class="fa-solid fa-location-dot text-[9px]"></i> Web (Geotag)</span>`;
+            }
+            if (src === 'web') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap" title="Clocked via Web Portal"><i class="fa-solid fa-globe text-[9px]"></i> Web</span>`;
+            }
+            return `<span class="text-slate-300">—</span>`;
         }
 
         // Formatting helper: YYYY-MM-DD -> "NOV 11, 2025"
@@ -643,7 +659,7 @@ require_login();
 
         async function loadDetails() {
             if (!currentUserId) return;
-            recBody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400"><i class="fa fa-spinner fa-spin text-base mb-1 block text-indigo-500"></i>Loading punch records...</td></tr>`;
+            recBody.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400"><i class="fa fa-spinner fa-spin text-base mb-1 block text-indigo-500"></i>Loading punch records...</td></tr>`;
 
             let qs = new URLSearchParams({
                 action: 'details',
@@ -672,7 +688,7 @@ require_login();
                 });
                 const json = await res.json();
                 if (!json.success) {
-                    recBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-rose-600 font-semibold">${escapeHtml(json.error || 'Failed to load')}</td></tr>`;
+                    recBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-rose-600 font-semibold">${escapeHtml(json.error || 'Failed to load')}</td></tr>`;
                     return;
                 }
 
@@ -685,7 +701,7 @@ require_login();
                 if (rows.length === 0) {
                     recBody.innerHTML = `
                         <tr>
-                            <td colspan="6" class="py-8 text-center text-slate-400">
+                            <td colspan="7" class="py-8 text-center text-slate-400">
                                 <i class="fa-regular fa-calendar-xmark text-lg mb-1 block"></i>
                                 No attendance records logged for this cutoff period.
                             </td>
@@ -714,12 +730,13 @@ require_login();
                             <td class="py-2.5 px-3.5 mono text-center text-slate-600">${fmtTimeOnly(r.break_in || '—')}</td>
                             <td class="py-2.5 px-3.5 mono text-center text-slate-600">${fmtTimeOnly(r.break_out || '—')}</td>
                             <td class="py-2.5 px-3.5 mono text-center font-semibold text-slate-800">${fmtTimeOnly(r.time_out || '—')}</td>
+                            <td class="py-2.5 px-3.5 text-center">${renderSourceBadge(r)}</td>
                             <td class="py-2.5 px-3.5 mono text-center ${hasWorked ? 'font-bold text-indigo-700' : 'text-slate-400'}">${escapeHtml(r.worked_hms || '00:00:00')}</td>
                         </tr>
                     `;
                 }).join('');
             } catch (err) {
-                recBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-rose-600 font-semibold">${escapeHtml(err.message)}</td></tr>`;
+                recBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-rose-600 font-semibold">${escapeHtml(err.message)}</td></tr>`;
             }
         }
 

@@ -638,9 +638,9 @@ try {
             $chkStmt = $conn->prepare("SELECT id FROM attendance_shift WHERE branch_id = ? AND user_id = ? AND work_date = ? LIMIT 1");
             $insStmt = $conn->prepare("
                 INSERT INTO attendance_shift
-                    (branch_id, user_id, work_date, time_in, break_in, break_out, time_out, time_in_address, created_at, created_by, updated_at, updated_by)
+                    (branch_id, user_id, work_date, time_in, break_in, break_out, time_out, time_in_address, attendance_source, created_at, created_by, updated_at, updated_by)
                 VALUES
-                    (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, NOW(), ?)
+                    (?, ?, ?, ?, ?, ?, ?, ?, 'web', NOW(), ?, NOW(), ?)
             ");
             $updStmt = $conn->prepare("
                 UPDATE attendance_shift
@@ -649,6 +649,7 @@ try {
                     break_out = ?,
                     time_out = ?,
                     time_in_address = ?,
+                    attendance_source = COALESCE(NULLIF(attendance_source, ''), 'web'),
                     updated_at = NOW(),
                     updated_by = ?
                 WHERE id = ? AND branch_id = ?

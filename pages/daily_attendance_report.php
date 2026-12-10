@@ -108,6 +108,7 @@ require_login();
                       <th class="py-2 pr-4">Username</th>
                       <th class="py-2 pr-4">Position</th>
                       <th class="py-2 pr-4">Status</th>
+                      <th class="py-2 pr-4">Source</th>
                       <th class="py-2 pr-4">Time In</th>
                       <th class="py-2 pr-4">Break In</th>
                       <th class="py-2 pr-4">Break Out</th>
@@ -116,7 +117,7 @@ require_login();
                     </tr>
                   </thead>
                   <tbody id="rows">
-                    <tr><td colspan="9" class="py-6 text-center text-slate-500">Loading…</td></tr>
+                    <tr><td colspan="10" class="py-6 text-center text-slate-500">Loading…</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -169,6 +170,22 @@ require_login();
       const cls = map[s] || 'b-gray';
       return `<span class="badge ${cls}">${s}</span>`;
     }
+    function escapeHtml(s){
+      return (s ?? '').toString().replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+    }
+    function sourceBadge(it){
+      const src = it.attendance_source || '';
+      if (src === 'face_recognition') {
+        return `<span class="badge bg-violet-100 text-violet-700 whitespace-nowrap" title="${escapeHtml(it.time_in_address || 'Face Recognition Kiosk')}"><i class="fa-solid fa-camera mr-1"></i>Face Recognition</span>`;
+      }
+      if (src === 'web_geotag') {
+        return `<span class="badge bg-emerald-100 text-emerald-700 whitespace-nowrap" title="${escapeHtml(it.time_in_address || 'Geotagged Web Punch')}"><i class="fa-solid fa-location-dot mr-1"></i>Web (Geotag)</span>`;
+      }
+      if (src === 'web') {
+        return `<span class="badge bg-sky-100 text-sky-700 whitespace-nowrap" title="Web Portal"><i class="fa-solid fa-globe mr-1"></i>Web</span>`;
+      }
+      return '<span class="text-slate-300">—</span>';
+    }
 
     // Elements
     const tz = document.getElementById('tz');
@@ -197,7 +214,7 @@ require_login();
     let page = 1, pages = 1, lastTZ = 'America/Chicago';
 
     async function loadList(){
-      rowsEl.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-500">Loading…</td></tr>`;
+      rowsEl.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-500">Loading…</td></tr>`;
       const params = new URLSearchParams({
         action:'list',
         date: dateEl.value || todayISO(),
@@ -209,7 +226,7 @@ require_login();
       const res = await fetch(`${API}?${params.toString()}`, { cache:'no-store' });
       const json = await res.json();
       if (!json.success) {
-        rowsEl.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-rose-600">${json.error || 'Failed to load'}</td></tr>`;
+        rowsEl.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-rose-600">${json.error || 'Failed to load'}</td></tr>`;
         return;
       }
 
@@ -230,7 +247,7 @@ require_login();
 
       const items = d.items || [];
       if (items.length === 0) {
-        rowsEl.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-500">No records.</td></tr>`;
+        rowsEl.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-500">No records.</td></tr>`;
         return;
       }
       rowsEl.innerHTML = items.map(it => `
@@ -242,6 +259,7 @@ require_login();
           <td class="py-2 pr-4">${it.username || '—'}</td>
           <td class="py-2 pr-4">${it.position || '—'}</td>
           <td class="py-2 pr-4">${statusBadge(it.status)}</td>
+          <td class="py-2 pr-4">${sourceBadge(it)}</td>
           <td class="py-2 pr-4 mono">${fmtTimeOnly(it.time_in)}</td>
           <td class="py-2 pr-4 mono">${fmtTimeOnly(it.break_in)}</td>
           <td class="py-2 pr-4 mono">${fmtTimeOnly(it.break_out)}</td>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 session_start();
 
 require_once __DIR__ . '/../modules/db_connect.php';
+require_once __DIR__ . '/../modules/attendance_source_helper.php';
 
 $action = $_GET['action'] ?? $_POST['action'] ?? 'employees'; // employees | details | csv
 
@@ -103,6 +104,7 @@ header('Content-Type: application/json; charset=utf-8');
 $conn = getDatabaseConnection();
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $conn->set_charset('utf8mb4');
+ensureAttendanceSourceColumn($conn);
 
 try {
     $branchId = (int)($_SESSION['acc_no'] ?? 0);
@@ -251,6 +253,7 @@ try {
         foreach ($rows as $r) {
             $w = workedSeconds($r);
             $totalWorked += $w;
+            $srcMeta = resolveAttendanceSource($r);
             $items[] = [
                 'work_date'     => $r['work_date'],
                 'time_in'       => $r['time_in'],
@@ -263,6 +266,8 @@ try {
                 'time_out_ts'   => tsOrNull($r['time_out']),
                 'worked_sec'    => $w,
                 'worked_hms'    => hms($w),
+                'attendance_source'       => $srcMeta['source'],
+                'attendance_source_label' => $srcMeta['label'],
                 'time_in_lat'      => isset($r['time_in_lat']) && $r['time_in_lat'] !== null ? (float)$r['time_in_lat'] : null,
                 'time_in_lng'      => isset($r['time_in_lng']) && $r['time_in_lng'] !== null ? (float)$r['time_in_lng'] : null,
                 'time_in_accuracy' => isset($r['time_in_accuracy']) && $r['time_in_accuracy'] !== null ? (float)$r['time_in_accuracy'] : null,
@@ -297,10 +302,11 @@ try {
                 $dateTo
             ]);
             fputcsv($out, []);
-            fputcsv($out, ['Date', 'Time In', 'Time In Location', 'Time In Lat', 'Time In Lng', 'Break In', 'Break Out', 'Time Out', 'Worked (HMS)', 'Worked (sec)']);
+            fputcsv($out, ['Date', 'Attendance Source', 'Time In', 'Time In Location', 'Time In Lat', 'Time In Lng', 'Break In', 'Break Out', 'Time Out', 'Worked (HMS)', 'Worked (sec)']);
             foreach ($items as $it) {
                 fputcsv($out, [
                     $it['work_date'],
+                    $it['attendance_source_label'],
                     $it['time_in'] ?: '',
                     $it['time_in_address'] ?: '',
                     $it['time_in_lat'] !== null ? $it['time_in_lat'] : '',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 session_start();
 
 require_once __DIR__ . '/../modules/db_connect.php';
+require_once __DIR__ . '/../modules/attendance_source_helper.php';
 
 $format = strtolower((string)($_GET['format'] ?? 'json')); // json | csv
 
@@ -98,6 +99,7 @@ function hms(int $sec): string
 $conn = getDatabaseConnection();
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $conn->set_charset('utf8mb4');
+ensureAttendanceSourceColumn($conn);
 
 $res = ['success' => false, 'data' => null, 'error' => null];
 
@@ -117,6 +119,8 @@ try {
 
     // Optional: show all branches? (default: current branch only)
     $allBranches = (int)($_GET['all'] ?? 0) === 1;
+    $sourceFilter = normalizeAttendanceSource($_GET['source'] ?? null);
+    $srcExpr = attendanceSourceSqlExpr('a');
 
     /**
      * JOIN model (based on your schema):
@@ -156,18 +160,23 @@ try {
         LEFT JOIN user_information ui ON ui.user_id = a.user_id
         WHERE a.work_date = ?
           " . ($allBranches ? "" : " AND a.branch_id = ? ") . "
+          " . ($sourceFilter !== null ? " AND ({$srcExpr}) = ? " : "") . "
         ORDER BY full_name ASC, a.user_id ASC
     ";
 
-    if ($allBranches) {
-        $stmt = $conn->prepare($sql);
-        if (!$stmt) throw new Exception('Prepare failed: ' . $conn->error);
-        $stmt->bind_param('s', $date);
-    } else {
-        $stmt = $conn->prepare($sql);
-        if (!$stmt) throw new Exception('Prepare failed: ' . $conn->error);
-        $stmt->bind_param('si', $date, $branchId);
+    $bindTypes = 's';
+    $bindParams = [$date];
+    if (!$allBranches) {
+        $bindTypes .= 'i';
+        $bindParams[] = $branchId;
     }
+    if ($sourceFilter !== null) {
+        $bindTypes .= 's';
+        $bindParams[] = $sourceFilter;
+    }
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) throw new Exception('Prepare failed: ' . $conn->error);
+    $stmt->bind_param($bindTypes, ...$bindParams);
 
     $stmt->execute();
     $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -185,6 +194,8 @@ try {
         // Fall back name if empty
         $fullName = trim((string)($r['full_name'] ?? ''));
         if ($fullName === '') $fullName = 'User #' . (int)$r['user_id'];
+
+        $srcMeta = resolveAttendanceSource($r);
 
         $items[] = [
             'id'            => (int)$r['id'],
@@ -212,6 +223,8 @@ try {
 
             'worked_sec'    => $worked,
             'worked_hms'    => hms($worked),
+            'attendance_source'       => $srcMeta['source'],
+            'attendance_source_label' => $srcMeta['label'],
             'time_in_lat'      => isset($r['time_in_lat']) && $r['time_in_lat'] !== null ? (float)$r['time_in_lat'] : null,
             'time_in_lng'      => isset($r['time_in_lng']) && $r['time_in_lng'] !== null ? (float)$r['time_in_lng'] : null,
             'time_in_accuracy' => isset($r['time_in_accuracy']) && $r['time_in_accuracy'] !== null ? (float)$r['time_in_accuracy'] : null,
@@ -244,6 +257,7 @@ try {
             'Time Out',
             'Worked (HMS)',
             'Worked (sec)',
+            'Attendance Source',
             'Time In Address',
             'Time In Lat',
             'Time In Lng',
@@ -269,6 +283,7 @@ try {
 
                 $it['worked_hms'],
                 $it['worked_sec'],
+                $it['attendance_source_label'],
                 $it['time_in_address'] ?: '',
                 $it['time_in_lat'] !== null ? $it['time_in_lat'] : '',
                 $it['time_in_lng'] !== null ? $it['time_in_lng'] : '',

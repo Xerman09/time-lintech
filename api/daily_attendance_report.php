@@ -4,6 +4,7 @@ session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../modules/db_connect.php';
+require_once __DIR__ . '/../modules/attendance_source_helper.php';
 
 /** ===== Timezone helpers ===== */
 function fetchBranchTimezone(mysqli $conn, int $branchId): ?string {
@@ -90,6 +91,7 @@ try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $conn = getDatabaseConnection();
     $conn->set_charset('utf8mb4');
+    ensureAttendanceSourceColumn($conn);
 
     $branchId = (int)($_SESSION['acc_no'] ?? 0);
     if ($branchId <= 0) throw new Exception('Not authenticated (branch missing).');
@@ -128,7 +130,8 @@ try {
         // List users + attendance for given date
         $sql = "SELECT u.user_id, u.username, u.email, u.position, u.role, u.department_id,
                        ui.first_name, ui.middle_name, ui.last_name, ui.suffix, ui.contact_number,
-                       a.id AS att_id, a.work_date, a.time_in, a.break_in, a.break_out, a.time_out
+                       a.id AS att_id, a.work_date, a.time_in, a.break_in, a.break_out, a.time_out,
+                       a.time_in_lat, a.time_in_lng, a.time_in_address, a.attendance_source
                   FROM users u
              LEFT JOIN user_information ui ON ui.user_id = u.user_id
              LEFT JOIN attendance_shift a
@@ -163,13 +166,18 @@ try {
             if ($full === '') $full = 'User #'.$r['user_id'];
 
             $att = [
-                'id'         => $r['att_id'],
-                'work_date'  => $r['work_date'],
-                'time_in'    => $r['time_in'],
-                'break_in'   => $r['break_in'],
-                'break_out'  => $r['break_out'],
-                'time_out'   => $r['time_out'],
+                'id'                => $r['att_id'],
+                'work_date'         => $r['work_date'],
+                'time_in'           => $r['time_in'],
+                'break_in'          => $r['break_in'],
+                'break_out'         => $r['break_out'],
+                'time_out'          => $r['time_out'],
+                'time_in_lat'       => $r['time_in_lat'],
+                'time_in_lng'       => $r['time_in_lng'],
+                'time_in_address'   => $r['time_in_address'],
+                'attendance_source' => $r['attendance_source'],
             ];
+            $srcMeta = resolveAttendanceSource($att);
             $status = computeStatus([
                 'id'=>$att['id'],
                 'time_in'=>$att['time_in'],
@@ -195,6 +203,11 @@ try {
                 'time_out'  => $att['time_out'],
                 'worked_sec'=> $worked,
                 'worked_hms'=> hms($worked),
+                'attendance_source'       => $srcMeta['source'],
+                'attendance_source_label' => $srcMeta['label'],
+                'time_in_address'         => $r['time_in_address'] ?? null,
+                'time_in_lat'             => $r['time_in_lat'] !== null ? (float)$r['time_in_lat'] : null,
+                'time_in_lng'             => $r['time_in_lng'] !== null ? (float)$r['time_in_lng'] : null,
             ];
         }
 
@@ -206,10 +219,11 @@ try {
             $out = fopen('php://output','w');
             fputcsv($out, ['Date',$date,'Timezone',$tzName]);
             fputcsv($out, []);
-            fputcsv($out, ['Name','Username','Email','Position','Status','Time In','Break In','Break Out','Time Out','Worked (HMS)','Worked (sec)']);
+            fputcsv($out, ['Name','Username','Email','Position','Status','Attendance Source','Time In','Break In','Break Out','Time Out','Worked (HMS)','Worked (sec)']);
             foreach ($items as $it) {
                 fputcsv($out, [
                     $it['name'], $it['username'], $it['email'], $it['position'], $it['status'],
+                    $it['attendance_source_label'],
                     $it['time_in'] ?: '', $it['break_in'] ?: '', $it['break_out'] ?: '', $it['time_out'] ?: '',
                     $it['worked_hms'], $it['worked_sec']
                 ]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 session_start();
 
 require_once __DIR__ . '/../modules/db_connect.php';
+require_once __DIR__ . '/../modules/attendance_source_helper.php';
 
 $format = strtolower((string)($_GET['format'] ?? 'json')); // json | csv
 
@@ -211,6 +212,7 @@ function timePart(?string $s): string
 $conn = getDatabaseConnection();
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $conn->set_charset('utf8mb4');
+ensureAttendanceSourceColumn($conn);
 
 $res = ['success' => false, 'data' => null, 'error' => null];
 
@@ -255,6 +257,7 @@ try {
     $from = $_GET['from'] ?? null;
     $to   = $_GET['to'] ?? null;
     $userFilter = trim((string)($_GET['user'] ?? ''));
+    $sourceFilter = normalizeAttendanceSource($_GET['source'] ?? null);
 
     // Validate dates
     if ($from && $to) {
@@ -358,6 +361,13 @@ try {
         $params[] = $like;
         $params[] = $like;
         $types   .= 'ss';
+    }
+
+    if ($sourceFilter !== null) {
+        $srcExpr = attendanceSourceSqlExpr('a');
+        $where[]  = "({$srcExpr}) = ?";
+        $params[] = $sourceFilter;
+        $types   .= 's';
     }
 
     if ($where) {
@@ -482,6 +492,8 @@ try {
         $totalUndertime += $undertimeSec;
         if ($lateAbsent) $lateAbsentCount++;
 
+        $srcMeta = resolveAttendanceSource($r);
+
         $items[] = [
             'id'            => (int)$r['id'],
             'branch_id'     => (int)$r['branch_id'],
@@ -523,6 +535,12 @@ try {
             'late_absent'    => $lateAbsent,
             'is_part_time'   => $isPartTime ? 1 : 0,
             'is_flexible_time' => $isFlexTime ? 1 : 0,
+            'attendance_source'       => $srcMeta['source'],
+            'attendance_source_label' => $srcMeta['label'],
+            'time_in_lat'      => isset($r['time_in_lat']) && $r['time_in_lat'] !== null ? (float)$r['time_in_lat'] : null,
+            'time_in_lng'      => isset($r['time_in_lng']) && $r['time_in_lng'] !== null ? (float)$r['time_in_lng'] : null,
+            'time_in_accuracy' => isset($r['time_in_accuracy']) && $r['time_in_accuracy'] !== null ? (float)$r['time_in_accuracy'] : null,
+            'time_in_address'  => $r['time_in_address'] ?? null,
         ];
     }
 
@@ -595,6 +613,7 @@ try {
             'Break (H:M:S)',
             'Break (Minutes)',
 
+            'Attendance Source',
             'Time In Location',
             'Time In Lat',
             'Time In Lng',
@@ -640,6 +659,7 @@ try {
 
                 $it['break_hms'],
                 $breakMin,
+                $it['attendance_source_label'],
                 $it['time_in_address'] ?: '',
                 $it['time_in_lat'] !== null ? $it['time_in_lat'] : '',
                 $it['time_in_lng'] !== null ? $it['time_in_lng'] : '',

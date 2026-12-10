@@ -181,6 +181,15 @@ require_login();
                                         <option value="Asia/Manila">Asia/Manila (Philippines)</option>
                                     </select>
                                 </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Source</label>
+                                    <select id="sourceSelect" class="input w-44 py-1.5 text-xs bg-slate-50/50 font-medium">
+                                        <option value="">All Sources</option>
+                                        <option value="web">Web</option>
+                                        <option value="web_geotag">Web (Geotag)</option>
+                                        <option value="face_recognition">Face Recognition</option>
+                                    </select>
+                                </div>
                                 <button id="btnRefresh" type="button" class="py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs inline-flex items-center gap-1.5 transition-all">
                                     <i class="fa-solid fa-rotate"></i> Refresh Report
                                 </button>
@@ -208,12 +217,13 @@ require_login();
                                         <th class="py-3 px-4 text-center">Break In</th>
                                         <th class="py-3 px-4 text-center">Break Out</th>
                                         <th class="py-3 px-4 text-center">Time Out</th>
+                                        <th class="py-3 px-4 text-center">Source</th>
                                         <th class="py-3 px-4 text-center">Worked Hours</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tblBody" class="divide-y divide-slate-100 text-slate-700">
                                     <tr>
-                                        <td colspan="7" class="py-12 px-4 text-center text-slate-400">
+                                        <td colspan="8" class="py-12 px-4 text-center text-slate-400">
                                             <i class="fa fa-spinner fa-spin text-xl mb-2 block text-indigo-500"></i>
                                             Loading daily attendance...
                                         </td>
@@ -234,6 +244,7 @@ require_login();
 
         const dateInput = document.getElementById('dateInput');
         const tzSelect = document.getElementById('tzSelect');
+        const sourceSelect = document.getElementById('sourceSelect');
         const btnRefresh = document.getElementById('btnRefresh');
         const btnCSV = document.getElementById('btnCSV');
 
@@ -258,6 +269,25 @@ require_login();
 
         function escapeHtml(s) {
             return (s ?? '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+        }
+
+        function renderSourceBadge(it) {
+            const src = it.attendance_source || '';
+            if (src === 'face_recognition') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700 border border-violet-200 whitespace-nowrap" title="${escapeHtml(it.time_in_address || 'Face Recognition Kiosk')}"><i class="fa-solid fa-camera text-[9px]"></i> Face Recognition</span>`;
+            }
+            if (src === 'web_geotag') {
+                const locTitle = it.time_in_address || (it.time_in_lat != null && it.time_in_lng != null ? `${it.time_in_lat}, ${it.time_in_lng}` : 'Geotagged Web Punch');
+                const badge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap" title="${escapeHtml(locTitle)}"><i class="fa-solid fa-location-dot text-[9px]"></i> Web (Geotag)</span>`;
+                if (it.time_in_lat != null && it.time_in_lng != null) {
+                    return `<a href="https://www.google.com/maps?q=${encodeURIComponent(it.time_in_lat)},${encodeURIComponent(it.time_in_lng)}" target="_blank" rel="noopener noreferrer" class="hover:opacity-80 transition-opacity">${badge}</a>`;
+                }
+                return badge;
+            }
+            if (src === 'web') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap" title="Clocked via Web Portal"><i class="fa-solid fa-globe text-[9px]"></i> Web</span>`;
+            }
+            return `<span class="text-slate-300">—</span>`;
         }
 
         const today = new Date();
@@ -291,18 +321,20 @@ require_login();
         async function loadReport() {
             const date = dateInput.value || new Date().toISOString().slice(0, 10);
             const tz = tzSelect.value || 'America/Chicago';
-            bodyEl.innerHTML = `<tr><td colspan="7" class="py-12 px-4 text-center text-slate-400"><i class="fa fa-spinner fa-spin text-xl mb-2 block text-indigo-500"></i>Loading daily report...</td></tr>`;
+            const source = sourceSelect ? sourceSelect.value : '';
+            bodyEl.innerHTML = `<tr><td colspan="8" class="py-12 px-4 text-center text-slate-400"><i class="fa fa-spinner fa-spin text-xl mb-2 block text-indigo-500"></i>Loading daily report...</td></tr>`;
 
             btnRefresh.disabled = true;
             btnRefresh.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Refreshing...';
 
             try {
-                const url = `${API}?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`;
+                let url = `${API}?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`;
+                if (source) url += `&source=${encodeURIComponent(source)}`;
                 const res = await fetch(url, { cache: 'no-store' });
                 const json = await res.json();
 
                 if (!json.success) {
-                    bodyEl.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-rose-600 font-semibold text-sm">${escapeHtml(json.error || 'Failed to load report')}</td></tr>`;
+                    bodyEl.innerHTML = `<tr><td colspan="8" class="py-8 px-4 text-center text-rose-600 font-semibold text-sm">${escapeHtml(json.error || 'Failed to load report')}</td></tr>`;
                     return;
                 }
 
@@ -318,7 +350,7 @@ require_login();
                 if (items.length === 0) {
                     bodyEl.innerHTML = `
                         <tr>
-                            <td colspan="7" class="py-12 px-4 text-center">
+                            <td colspan="8" class="py-12 px-4 text-center">
                                 <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2 text-lg">
                                     <i class="fa-regular fa-calendar-xmark"></i>
                                 </div>
@@ -364,6 +396,9 @@ require_login();
                             <td class="py-3 px-4 text-center mono text-xs font-semibold ${it.time_out_ts ? 'text-slate-800' : 'text-slate-300'}">
                                 ${fmtTimeTZ(it.time_out_ts, data.tz_name)}
                             </td>
+                            <td class="py-3 px-4 text-center">
+                                ${renderSourceBadge(it)}
+                            </td>
                             <td class="py-3 px-4 text-center mono text-xs ${hasWorked ? 'font-bold text-indigo-700' : 'text-slate-400'}">
                                 ${escapeHtml(it.worked_hms || '00:00:00')}
                             </td>
@@ -371,7 +406,7 @@ require_login();
                     `;
                 }).join('');
             } catch (e) {
-                bodyEl.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-rose-600 font-semibold text-sm">${escapeHtml(e.message)}</td></tr>`;
+                bodyEl.innerHTML = `<tr><td colspan="8" class="py-8 px-4 text-center text-rose-600 font-semibold text-sm">${escapeHtml(e.message)}</td></tr>`;
             } finally {
                 btnRefresh.disabled = false;
                 btnRefresh.innerHTML = '<i class="fa-solid fa-rotate"></i> Refresh Report';
@@ -382,10 +417,18 @@ require_login();
             loadReport().catch(err => alert(err.message));
         });
 
+        if (sourceSelect) {
+            sourceSelect.addEventListener('change', () => {
+                loadReport().catch(err => alert(err.message));
+            });
+        }
+
         btnCSV.addEventListener('click', () => {
             const date = dateInput.value || new Date().toISOString().slice(0, 10);
             const tz = tzSelect.value || 'America/Chicago';
-            const href = `${API}?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}&format=csv`;
+            const source = sourceSelect ? sourceSelect.value : '';
+            let href = `${API}?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}&format=csv`;
+            if (source) href += `&source=${encodeURIComponent(source)}`;
             window.location.href = href;
         });
 
