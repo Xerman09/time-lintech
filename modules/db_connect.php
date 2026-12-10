@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':holidays-paid-v1'
+        ':face-attendance-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -109,6 +109,70 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 KEY `idx_acc_no` (`acc_no`),
                 KEY `idx_user_id` (`user_id`),
                 KEY `idx_status` (`status`)
+            )",
+            "CREATE TABLE IF NOT EXISTS `user_face_biometrics` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `branch_id` INT NOT NULL,
+                `user_id` VARCHAR(20) NOT NULL,
+                `model_name` VARCHAR(64) NOT NULL DEFAULT 'face-api-resnet34-128d',
+                `embedding_dim` SMALLINT NOT NULL DEFAULT 128,
+                `embedding_cipher` MEDIUMTEXT NOT NULL,
+                `embedding_iv` VARCHAR(32) NOT NULL,
+                `embedding_tag` VARCHAR(32) NOT NULL,
+                `key_version` VARCHAR(20) NOT NULL DEFAULT 'v1',
+                `liveness_score` DECIMAL(5,4) NOT NULL DEFAULT 0.0000,
+                `quality_score` DECIMAL(5,4) NOT NULL DEFAULT 0.0000,
+                `challenges_passed` VARCHAR(255) NOT NULL DEFAULT '',
+                `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+                `registered_by` VARCHAR(50) NULL,
+                `registered_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                UNIQUE KEY `uq_face_branch_user` (`branch_id`, `user_id`),
+                KEY `idx_face_branch_active` (`branch_id`, `is_active`)
+            )",
+            "CREATE TABLE IF NOT EXISTS `face_registration_challenges` (
+                `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                `nonce` VARCHAR(64) NOT NULL,
+                `branch_id` INT NOT NULL,
+                `target_user_id` VARCHAR(20) NOT NULL,
+                `actor_id` VARCHAR(50) NOT NULL,
+                `challenges_json` VARCHAR(255) NOT NULL,
+                `status` VARCHAR(20) NOT NULL DEFAULT 'issued',
+                `ip_address` VARCHAR(45) NULL,
+                `expires_at` DATETIME NOT NULL,
+                `used_at` DATETIME NULL,
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY `uq_face_nonce` (`nonce`),
+                KEY `idx_face_actor_time` (`actor_id`, `created_at`),
+                KEY `idx_face_target_time` (`branch_id`, `target_user_id`, `created_at`)
+            )",
+            "CREATE TABLE IF NOT EXISTS `face_attendance_nonces` (
+                `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                `nonce` VARCHAR(64) NOT NULL,
+                `branch_id` INT NOT NULL,
+                `challenges_json` VARCHAR(255) NOT NULL,
+                `status` VARCHAR(20) NOT NULL DEFAULT 'issued',
+                `ip_address` VARCHAR(45) NULL,
+                `expires_at` DATETIME NOT NULL,
+                `used_at` DATETIME NULL,
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY `uq_fan_nonce` (`nonce`),
+                KEY `idx_fan_branch_time` (`branch_id`, `created_at`)
+            )",
+            "CREATE TABLE IF NOT EXISTS `face_attendance_logs` (
+                `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                `branch_id` INT NOT NULL,
+                `user_id` VARCHAR(20) NULL,
+                `punch_type` VARCHAR(20) NOT NULL,
+                `similarity_score` DECIMAL(5,4) NOT NULL DEFAULT 0.0000,
+                `liveness_score` DECIMAL(5,4) NOT NULL DEFAULT 0.0000,
+                `quality_score` DECIMAL(5,4) NOT NULL DEFAULT 0.0000,
+                `status` VARCHAR(20) NOT NULL DEFAULT 'accepted',
+                `reason` VARCHAR(255) NULL,
+                `ip_address` VARCHAR(45) NULL,
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                KEY `idx_fal_branch_date` (`branch_id`, `created_at`),
+                KEY `idx_fal_user` (`user_id`, `created_at`)
             )"
         ];
 

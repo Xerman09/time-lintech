@@ -21,6 +21,8 @@ require_login();
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Client-side TensorFlow.js Face Recognition & Landmark Liveness (zero raw image server upload) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js"></script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -447,6 +449,9 @@ require_login();
                         </button>
                         <button type="button" class="tab-btn" data-tab="location">
                             <i class="fa fa-location-dot"></i> Geolocation Area
+                        </button>
+                        <button type="button" class="tab-btn" data-tab="face">
+                            <i class="fa-solid fa-user-shield"></i> Face Registration
                         </button>
                     </div>
 
@@ -901,6 +906,112 @@ require_login();
                         </div>
                     </div>
 
+                    <!-- Tab: Face Registration (Anti-Spoofing Biometrics) -->
+                    <div id="tab-face" class="space-y-4 hidden">
+                        <!-- Shown when adding a brand new unsaved user -->
+                        <div id="faceUnsavedNotice" class="hidden p-5 rounded-2xl border border-amber-200 bg-amber-50/70 text-amber-800 text-xs flex items-start gap-3">
+                            <i class="fa-solid fa-circle-info text-base mt-0.5 shrink-0"></i>
+                            <div>
+                                <div class="font-bold text-sm">Save User Account First</div>
+                                <p class="mt-0.5 text-amber-700">
+                                    Please click <strong>Save User</strong> to create the employee account first, then open <strong>Edit User &rarr; Face Registration</strong> to enroll their encrypted Face ID biometric vector.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Main Face Registration Workspace -->
+                        <div id="faceMainPanel" class="space-y-4">
+                            <!-- Status & Security Guarantees Header -->
+                            <div class="p-4 rounded-2xl border border-slate-200/90 bg-slate-50/70 space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                    <div>
+                                        <h4 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                                            <i class="fa-solid fa-shield-halved text-indigo-600"></i>
+                                            <span>Anti-Spoofing Face Biometric Enrollment</span>
+                                        </h4>
+                                        <p class="text-xs text-slate-500 mt-0.5">
+                                            Active + passive liveness verified locally. Only an AES-256-GCM encrypted 128-D vector is stored (zero raw images).
+                                        </p>
+                                    </div>
+                                    <span id="faceStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                                        <i class="fa-solid fa-user-shield"></i> Not Registered
+                                    </span>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                                    <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70"><i class="fa-solid fa-eye mr-1"></i>Randomized Active Liveness</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200/70"><i class="fa-solid fa-wave-square mr-1"></i>Passive Anti-Spoof</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70"><i class="fa-solid fa-lock mr-1"></i>AES-256-GCM Vectors Only</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/70"><i class="fa-solid fa-fingerprint mr-1"></i>1:N Duplicate Guard</span>
+                                </div>
+
+                                <!-- Stored Biometric Metadata (when registered) -->
+                                <div id="faceRegisteredMeta" class="hidden pt-1"></div>
+                            </div>
+
+                            <!-- Live Status / Feedback Banner -->
+                            <div id="faceFeedbackBox" class="p-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 text-xs font-medium flex items-center gap-2.5">
+                                <i id="faceFeedbackIcon" class="fa-solid fa-circle-info shrink-0"></i>
+                                <span id="faceFeedbackText">Click Start Face Registration to begin liveness-verified enrollment.</span>
+                            </div>
+
+                            <!-- Action Controls -->
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <button type="button" id="startFaceRegBtn" class="btn btn-primary text-xs font-bold !py-2.5 !px-4 inline-flex items-center gap-2 shadow-sm">
+                                    <i class="fa-solid fa-camera"></i>
+                                    <span id="startFaceRegBtnLabel">Start Face Registration</span>
+                                </button>
+                                <button type="button" id="revokeFaceRegBtn" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 inline-flex items-center gap-1.5 transition-colors">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                    <span>Remove Face Data</span>
+                                </button>
+                            </div>
+
+                            <!-- Live Camera Capture Stage -->
+                            <div id="faceCaptureStage" class="hidden space-y-3 p-4 rounded-2xl border border-indigo-200/80 bg-slate-900/5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span id="faceMetricCount" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                            <i class="fa-solid fa-circle-exclamation text-[9px]"></i> Scanning...
+                                        </span>
+                                        <span id="faceMetricLight" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                            <i class="fa-solid fa-sun text-[9px]"></i> Lighting
+                                        </span>
+                                        <span id="faceMetricSharp" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                            <i class="fa-solid fa-eye text-[9px]"></i> Clarity
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 text-white text-[11px] font-mono font-bold">
+                                            <i class="fa-regular fa-clock text-[10px] text-amber-400"></i>
+                                            <span id="faceTimerBadge">120s</span>
+                                        </span>
+                                        <button type="button" id="cancelFaceRegBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 transition-colors">
+                                            <i class="fa-solid fa-xmark mr-1"></i>Stop
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Mirrored Video Stream + Oval Alignment Overlay -->
+                                <div class="relative mx-auto max-w-md aspect-[4/3] rounded-2xl overflow-hidden bg-slate-950 border-2 border-slate-700 shadow-inner">
+                                    <video id="faceVideo" autoplay playsinline muted class="w-full h-full object-cover" style="transform: scaleX(-1);"></video>
+                                    <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                                        <div id="faceOvalRing" class="w-44 h-56 sm:w-48 sm:h-60 rounded-[50%] border-[3px] border-dashed border-indigo-400 shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] transition-colors duration-200"></div>
+                                    </div>
+                                    <div class="absolute bottom-2.5 inset-x-3 pointer-events-none">
+                                        <div class="bg-slate-950/80 backdrop-blur-sm text-white rounded-xl px-3.5 py-2 text-center border border-white/10">
+                                            <div id="faceOverlayPrompt" class="text-xs sm:text-sm font-bold">Initializing camera...</div>
+                                            <div id="faceOverlaySub" class="text-[11px] text-slate-300 mt-0.5">Look directly into the camera</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 3 Randomized Active Liveness Challenge Steps -->
+                                <div id="faceChallengeSteps" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Modal Footer -->
                     <div class="pt-4 border-t border-slate-100 flex items-center justify-between mt-6">
                         <button type="button" id="resetBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all inline-flex items-center gap-1.5">
@@ -1045,6 +1156,7 @@ require_login();
     </div>
 
     <?= script_list() ?>
+    <script src="../assets/js/face_registration.js?v=20261210_v1"></script>
 
     <script>
         // ------- State -------
@@ -1400,6 +1512,7 @@ require_login();
         const tabInfo = document.getElementById('tab-info');
         const tabSchedule = document.getElementById('tab-schedule');
         const tabLocation = document.getElementById('tab-location');
+        const tabFace = document.getElementById('tab-face');
 
         function activateTab(name) {
             tabButtons.forEach(btn => {
@@ -1409,6 +1522,15 @@ require_login();
             tabInfo.classList.toggle('hidden', name !== 'info');
             tabSchedule.classList.toggle('hidden', name !== 'schedule');
             tabLocation.classList.toggle('hidden', name !== 'location');
+            if (tabFace) tabFace.classList.toggle('hidden', name !== 'face');
+
+            if (name !== 'face' && window.WorkSyncFaceReg) {
+                window.WorkSyncFaceReg.stopCameraAndPurge();
+            }
+
+            if (name === 'face' && window.WorkSyncFaceReg) {
+                window.WorkSyncFaceReg.loadStatus(userId.value);
+            }
 
             if (name === 'location') {
                 initGeoMap();
@@ -1766,6 +1888,9 @@ require_login();
         }
 
         function closeModal() {
+            if (window.WorkSyncFaceReg) {
+                window.WorkSyncFaceReg.stopCameraAndPurge();
+            }
             modalPanel.classList.add('modal-exit');
             requestAnimationFrame(() => modalPanel.classList.add('modal-exit-active'));
             setTimeout(() => {
@@ -1936,6 +2061,14 @@ require_login();
                                  </button>
                                </div>`;
 
+                        const faceRegistered = Number(row.has_face_registered ?? 0) === 1;
+                        const faceBtnClass = faceRegistered
+                            ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200/80'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-500 border border-slate-200';
+                        const faceBtnTitle = faceRegistered
+                            ? 'Face ID Registered (AES-256-GCM) — Click to view or re-register'
+                            : 'Register Face ID (Anti-Spoofing Biometrics)';
+
                         const geoBtnClass = geoOn
                             ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/70'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-500 border border-slate-200';
@@ -1979,6 +2112,9 @@ require_login();
               <td>${geoBadge}</td>
               <td class="text-center">
                 <div class="inline-flex items-center justify-center gap-1.5">
+                  <button type="button" class="w-8 h-8 rounded-lg ${faceBtnClass} flex items-center justify-center transition-colors shadow-sm" title="${escapeHtml(faceBtnTitle)}" onclick="editUser('${row.user_id}', 'face')">
+                    <i class="fa-solid fa-user-shield text-xs"></i>
+                  </button>
                   <button type="button" class="w-8 h-8 rounded-lg ${geoBtnClass} flex items-center justify-center transition-colors shadow-sm" title="${escapeHtml(geoBtnTitle)}" onclick="editUser('${row.user_id}', 'location')">
                     <i class="fa fa-location-dot text-xs"></i>
                   </button>
@@ -2013,6 +2149,7 @@ require_login();
                 resultInfo.textContent = '';
             }
         }
+        window.loadUsers = loadUsers;
 
         // Selection & Bulk Location Controls
         const selectedUserIds = new Set();

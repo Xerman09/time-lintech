@@ -353,6 +353,16 @@ try {
 
             $pages = (int)ceil($total / $limit);
 
+            // Safely check if user_face_biometrics table exists
+            $hasFaceTbl = false;
+            try {
+                $ftChk = $conn->query("SHOW TABLES LIKE 'user_face_biometrics'");
+                $hasFaceTbl = ($ftChk && $ftChk->num_rows > 0);
+            } catch (\Throwable $ignored) {}
+
+            $faceSelect = $hasFaceTbl ? "CASE WHEN fb.id IS NOT NULL THEN 1 ELSE 0 END AS has_face_registered," : "0 AS has_face_registered,";
+            $faceJoin   = $hasFaceTbl ? "LEFT JOIN user_face_biometrics fb ON fb.user_id = u.user_id AND fb.branch_id = u.acc_no AND fb.is_active = 1" : "";
+
             // Data
             $sql = "SELECT
                         u.user_id, u.username, u.email, u.role, u.position, u.status,
@@ -360,10 +370,12 @@ try {
                         u.department_id, u.is_part_time, u.is_flexible_time, u.created_at,
                         u.last_name, u.first_name, u.middle_name,
                         COALESCE(ui.image, '') AS image,
+                        {$faceSelect}
                         d.dept_name AS department_name
                     FROM users u
                     LEFT JOIN user_information ui ON ui.user_id = u.user_id
                     LEFT JOIN departments d ON d.id = u.department_id
+                    {$faceJoin}
                     $where
                     ORDER BY $sortCol $sortDir
                     LIMIT ? OFFSET ?";
