@@ -44,6 +44,7 @@ function fr_ensure_tables(mysqli $conn): void
                 `embedding_cipher` MEDIUMTEXT NOT NULL,
                 `embedding_iv` VARCHAR(32) NOT NULL,
                 `embedding_tag` VARCHAR(32) NOT NULL,
+                `embedding_sha256` CHAR(64) NULL DEFAULT NULL,
                 `key_version` VARCHAR(20) NOT NULL DEFAULT 'v1',
                 `liveness_score` DECIMAL(5,4) NOT NULL DEFAULT 0.0000,
                 `quality_score` DECIMAL(5,4) NOT NULL DEFAULT 0.0000,
@@ -53,9 +54,18 @@ function fr_ensure_tables(mysqli $conn): void
                 `registered_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 UNIQUE KEY `uq_face_branch_user` (`branch_id`, `user_id`),
+                UNIQUE KEY `uq_face_embedding_sha256` (`embedding_sha256`),
                 KEY `idx_face_branch_active` (`branch_id`, `is_active`)
             )
         ");
+        $chkSha = $conn->query("SHOW COLUMNS FROM `user_face_biometrics` LIKE 'embedding_sha256'");
+        if ($chkSha && $chkSha->num_rows === 0) {
+            @$conn->query("ALTER TABLE `user_face_biometrics` ADD COLUMN `embedding_sha256` CHAR(64) NULL DEFAULT NULL AFTER `embedding_tag`");
+        }
+        $chkIdx = $conn->query("SHOW INDEX FROM `user_face_biometrics` WHERE Key_name = 'uq_face_embedding_sha256'");
+        if ($chkIdx && $chkIdx->num_rows === 0) {
+            @$conn->query("ALTER TABLE `user_face_biometrics` ADD UNIQUE KEY `uq_face_embedding_sha256` (`embedding_sha256`)");
+        }
         @$conn->query("
             CREATE TABLE IF NOT EXISTS `face_registration_challenges` (
                 `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -202,6 +212,16 @@ try {
             }
             $targetUserId = trim((string)($input['user_id'] ?? ''));
             $verifyTargetUser($targetUserId);
+
+            // Reject if employee already has a registered unique Face ID
+            $ownChk = $conn->prepare("SELECT id FROM user_face_biometrics WHERE branch_id = ? AND user_id = ? AND is_active = 1 LIMIT 1");
+            $ownChk->bind_param('is', $branchId, $targetUserId);
+            $ownChk->execute();
+            $ownRow = $ownChk->get_result()->fetch_assoc();
+            $ownChk->close();
+            if ($ownRow) {
+                throw new Exception('This employee already has a unique registered Face ID. Remove the existing Face ID first before registering again.');
+            }
 
             // Rate limit: max 15 challenge sessions per actor per 10 minutes
             $rl = $conn->prepare("
@@ -425,92 +445,111 @@ try {
                 throw new Exception('Face embedding vector is missing.');
             }
             $unitVec = face_validate_and_normalize_embedding($embeddingRaw, FACE_EMBEDDING_DIM_DEFAULT);
-
-            // 5. 1:N Deduplication Check against all other active face records in this branch
+            $embSha256 = face_embedding_fingerprint($unitVec);
             $dedupThreshold = face_get_dedup_threshold();
-            $dedupStmt = $conn->prepare("
-                SELECT b.user_id, b.embedding_cipher, b.embedding_iv, b.embedding_tag, b.key_version, b.embedding_dim,
-                       COALESCE(u.username, b.user_id) AS username
-                FROM user_face_biometrics b
-                LEFT JOIN users u ON u.user_id = b.user_id AND u.acc_no = b.branch_id
-                WHERE b.branch_id = ? AND b.is_active = 1 AND b.user_id <> ?
-            ");
-            $dedupStmt->bind_param('is', $branchId, $targetUserId);
-            $dedupStmt->execute();
-            $existingFaces = $dedupStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-            $dedupStmt->close();
 
-            foreach ($existingFaces as $ef) {
-                try {
-                    $otherVec = face_decrypt_embedding(
-                        (string)$ef['embedding_cipher'],
-                        (string)$ef['embedding_iv'],
-                        (string)$ef['embedding_tag'],
-                        $branchId,
-                        (string)$ef['user_id'],
-                        (string)($ef['key_version'] ?: FACE_KEY_VERSION_CURRENT),
-                        (int)($ef['embedding_dim'] ?: FACE_EMBEDDING_DIM_DEFAULT)
-                    );
-                    $sim = face_cosine_similarity($unitVec, $otherVec);
-                    if ($sim >= $dedupThreshold) {
-                        $markRejected();
-                        $pct = number_format($sim * 100, 1);
-                        throw new Exception("Duplicate face detected: this face matches existing account @{$ef['username']} ({$pct}% similarity). Duplicate biometric accounts are blocked.");
+            // 5. Strict Transactional Global Uniqueness Check (1 Face = 1 Account across ALL branches)
+            $conn->begin_transaction();
+            try {
+                // 5a. Ensure this user does not already hold an active Face ID
+                $selfStmt = $conn->prepare("
+                    SELECT id FROM user_face_biometrics
+                    WHERE branch_id = ? AND user_id = ? AND is_active = 1
+                    LIMIT 1 FOR UPDATE
+                ");
+                $selfStmt->bind_param('is', $branchId, $targetUserId);
+                $selfStmt->execute();
+                $selfRow = $selfStmt->get_result()->fetch_assoc();
+                $selfStmt->close();
+                if ($selfRow) {
+                    throw new Exception('This employee already has a registered Face ID and cannot be registered again.');
+                }
+
+                // 5b. Lock and scan ALL active face biometrics across every branch for 1:N deduplication
+                $dedupStmt = $conn->prepare("
+                    SELECT b.branch_id, b.user_id, b.embedding_cipher, b.embedding_iv, b.embedding_tag,
+                           b.embedding_sha256, b.key_version, b.embedding_dim,
+                           COALESCE(u.username, b.user_id) AS username
+                    FROM user_face_biometrics b
+                    LEFT JOIN users u ON u.user_id = b.user_id AND u.acc_no = b.branch_id
+                    WHERE b.is_active = 1
+                    FOR UPDATE
+                ");
+                $dedupStmt->execute();
+                $existingFaces = $dedupStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                $dedupStmt->close();
+
+                foreach ($existingFaces as $ef) {
+                    if (!empty($ef['embedding_sha256']) && hash_equals((string)$ef['embedding_sha256'], $embSha256)) {
+                        throw new Exception("Duplicate face detected: this exact face is already registered to @{$ef['username']} (Branch #{$ef['branch_id']}). Duplicate registration is blocked.");
                     }
-                } catch (\Throwable $decErr) {
-                    // Re-throw duplicate face errors; ignore legacy unreadable rows if key rotated
-                    if (str_contains($decErr->getMessage(), 'Duplicate face detected')) {
-                        throw $decErr;
+                    try {
+                        $otherVec = face_decrypt_embedding(
+                            (string)$ef['embedding_cipher'],
+                            (string)$ef['embedding_iv'],
+                            (string)$ef['embedding_tag'],
+                            (int)$ef['branch_id'],
+                            (string)$ef['user_id'],
+                            (string)($ef['key_version'] ?: FACE_KEY_VERSION_CURRENT),
+                            (int)($ef['embedding_dim'] ?: FACE_EMBEDDING_DIM_DEFAULT)
+                        );
+                        $sim = face_cosine_similarity($unitVec, $otherVec);
+                        if ($sim >= $dedupThreshold) {
+                            $pct = number_format($sim * 100, 1);
+                            throw new Exception("Duplicate face detected: this face matches existing account @{$ef['username']} in Branch #{$ef['branch_id']} ({$pct}% similarity). The same face cannot be registered twice.");
+                        }
+                    } catch (\Throwable $decErr) {
+                        if (str_contains($decErr->getMessage(), 'Duplicate face detected')) {
+                            throw $decErr;
+                        }
                     }
                 }
+
+                // 6. Clean any leftover inactive row for this user, then insert unique AES-256-GCM vector
+                $cleanInactive = $conn->prepare("DELETE FROM user_face_biometrics WHERE branch_id = ? AND user_id = ? AND is_active = 0");
+                $cleanInactive->bind_param('is', $branchId, $targetUserId);
+                $cleanInactive->execute();
+                $cleanInactive->close();
+
+                $enc = face_encrypt_embedding($unitVec, $branchId, $targetUserId, FACE_KEY_VERSION_CURRENT);
+                $modelName = 'face-api-resnet34-128d';
+                $dim = FACE_EMBEDDING_DIM_DEFAULT;
+                $challengesPassedStr = implode(',', $completedCodes);
+                $livenessClamped = max(0.0, min(1.0, round($passiveScore, 4)));
+                $qualityClamped  = max(0.0, min(1.0, round($qualityScore, 4)));
+
+                $insBio = $conn->prepare("
+                    INSERT INTO user_face_biometrics
+                        (branch_id, user_id, model_name, embedding_dim, embedding_cipher, embedding_iv, embedding_tag,
+                         embedding_sha256, key_version, liveness_score, quality_score, challenges_passed, is_active, registered_by, registered_at, updated_at)
+                    VALUES
+                        (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NOW(), NOW())
+                ");
+                $insBio->bind_param(
+                    'ississsssddss',
+                    $branchId,
+                    $targetUserId,
+                    $modelName,
+                    $dim,
+                    $enc['cipher'],
+                    $enc['iv'],
+                    $enc['tag'],
+                    $embSha256,
+                    $enc['key_version'],
+                    $livenessClamped,
+                    $qualityClamped,
+                    $challengesPassedStr,
+                    $actorId
+                );
+                $insBio->execute();
+                $insBio->close();
+
+                $conn->commit();
+            } catch (\Throwable $txErr) {
+                $conn->rollback();
+                $markRejected();
+                throw $txErr;
             }
-
-            // 6. Encrypt embedding with AES-256-GCM (per-user AAD) and store (zero raw images stored)
-            $enc = face_encrypt_embedding($unitVec, $branchId, $targetUserId, FACE_KEY_VERSION_CURRENT);
-            $modelName = 'face-api-resnet34-128d';
-            $dim = FACE_EMBEDDING_DIM_DEFAULT;
-            $challengesPassedStr = implode(',', $completedCodes);
-            $livenessClamped = max(0.0, min(1.0, round($passiveScore, 4)));
-            $qualityClamped  = max(0.0, min(1.0, round($qualityScore, 4)));
-
-            $upsert = $conn->prepare("
-                INSERT INTO user_face_biometrics
-                    (branch_id, user_id, model_name, embedding_dim, embedding_cipher, embedding_iv, embedding_tag,
-                     key_version, liveness_score, quality_score, challenges_passed, is_active, registered_by, registered_at, updated_at)
-                VALUES
-                    (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NOW(), NOW())
-                ON DUPLICATE KEY UPDATE
-                    model_name        = VALUES(model_name),
-                    embedding_dim     = VALUES(embedding_dim),
-                    embedding_cipher  = VALUES(embedding_cipher),
-                    embedding_iv      = VALUES(embedding_iv),
-                    embedding_tag     = VALUES(embedding_tag),
-                    key_version       = VALUES(key_version),
-                    liveness_score    = VALUES(liveness_score),
-                    quality_score     = VALUES(quality_score),
-                    challenges_passed = VALUES(challenges_passed),
-                    is_active         = 1,
-                    registered_by     = VALUES(registered_by),
-                    registered_at     = NOW(),
-                    updated_at        = NOW()
-            ");
-            $upsert->bind_param(
-                'ississssddss',
-                $branchId,
-                $targetUserId,
-                $modelName,
-                $dim,
-                $enc['cipher'],
-                $enc['iv'],
-                $enc['tag'],
-                $enc['key_version'],
-                $livenessClamped,
-                $qualityClamped,
-                $challengesPassedStr,
-                $actorId
-            );
-            $upsert->execute();
-            $upsert->close();
 
             fr_json_out([
                 'success' => true,
@@ -536,6 +575,16 @@ try {
             }
             $targetUserId = trim((string)($input['user_id'] ?? ''));
             $verifyTargetUser($targetUserId);
+
+            // Reject if employee already has a registered unique Face ID
+            $ownChk = $conn->prepare("SELECT id FROM user_face_biometrics WHERE branch_id = ? AND user_id = ? AND is_active = 1 LIMIT 1");
+            $ownChk->bind_param('is', $branchId, $targetUserId);
+            $ownChk->execute();
+            $ownRow = $ownChk->get_result()->fetch_assoc();
+            $ownChk->close();
+            if ($ownRow) {
+                throw new Exception('This employee already has a unique registered Face ID. Remove the existing Face ID first before registering again.');
+            }
 
             $del = $conn->prepare("DELETE FROM user_face_biometrics WHERE branch_id = ? AND user_id = ?");
             $del->bind_param('is', $branchId, $targetUserId);

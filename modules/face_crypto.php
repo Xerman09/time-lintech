@@ -68,7 +68,19 @@ function face_get_dedup_threshold(): float
             return $v;
         }
     }
-    return 0.82;
+    return 0.80;
+}
+
+/**
+ * Compute a keyed cryptographic HMAC-SHA256 fingerprint of a unit-normalized embedding
+ * for DB-level UNIQUE index enforcement without leaking the vector itself.
+ *
+ * @param array<int, float> $unitVec
+ */
+function face_embedding_fingerprint(array $unitVec): string
+{
+    $key = face_get_encryption_key();
+    return hash_hmac('sha256', pack('g*', ...$unitVec), $key);
 }
 
 /**

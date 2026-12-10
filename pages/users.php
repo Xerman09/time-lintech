@@ -1156,7 +1156,7 @@ require_login();
     </div>
 
     <?= script_list() ?>
-    <script src="../assets/js/face_registration.js?v=20261210_v1"></script>
+    <script src="../assets/js/face_registration.js?v=20261210_v2"></script>
 
     <script>
         // ------- State -------

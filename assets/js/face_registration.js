@@ -781,6 +781,7 @@
         const mainPanel    = el('faceMainPanel');
         const statusBadge  = el('faceStatusBadge');
         const metaBox      = el('faceRegisteredMeta');
+        const startBtn     = el('startFaceRegBtn');
         const revokeBtn    = el('revokeFaceRegBtn');
         const startBtnText = el('startFaceRegBtnLabel');
 
@@ -807,7 +808,7 @@
             if (isReg && rec) {
                 if (statusBadge) {
                     statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-                    statusBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Face ID Registered (AES-256-GCM)';
+                    statusBadge.innerHTML = '<i class="fa-solid fa-lock"></i> Unique Face ID Registered';
                 }
                 if (metaBox) {
                     metaBox.classList.remove('hidden');
@@ -828,13 +829,14 @@
                                 <div class="font-bold text-indigo-600 mt-0.5">${qPct}%</div>
                             </div>
                             <div class="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
-                                <div class="text-[10px] font-bold uppercase text-slate-400">Vector Storage</div>
-                                <div class="font-semibold text-slate-700 mt-0.5">${rec.embedding_dim}-D Encrypted</div>
+                                <div class="text-[10px] font-bold uppercase text-slate-400">Registry Lock</div>
+                                <div class="font-semibold text-emerald-600 mt-0.5">Unique (${rec.embedding_dim}-D)</div>
                             </div>
                         </div>`;
                 }
+                if (startBtn) startBtn.classList.add('hidden');
                 if (revokeBtn) revokeBtn.classList.remove('hidden');
-                if (startBtnText) startBtnText.textContent = 'Re-Register Face ID';
+                setFeedback('This employee already has a unique registered Face ID. The same face cannot be registered again.', 'success');
             } else {
                 if (statusBadge) {
                     statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200';
@@ -844,10 +846,14 @@
                     metaBox.classList.add('hidden');
                     metaBox.innerHTML = '';
                 }
+                if (startBtn) {
+                    startBtn.classList.remove('hidden');
+                    startBtn.disabled = false;
+                }
                 if (revokeBtn) revokeBtn.classList.add('hidden');
                 if (startBtnText) startBtnText.textContent = 'Start Face Registration';
+                setFeedback('Ready. Each face can only be registered once globally across all accounts (1:N uniqueness enforced).', 'info');
             }
-            setFeedback('Ready. Biometric embeddings are extracted locally and encrypted at rest with AES-256-GCM.', 'info');
         } catch (err) {
             setFeedback(err.message || 'Could not check Face ID status.', 'error');
         }

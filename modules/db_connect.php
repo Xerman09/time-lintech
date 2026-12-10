@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':face-attendance-v1'
+        ':face-unique-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -119,6 +119,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 `embedding_cipher` MEDIUMTEXT NOT NULL,
                 `embedding_iv` VARCHAR(32) NOT NULL,
                 `embedding_tag` VARCHAR(32) NOT NULL,
+                `embedding_sha256` CHAR(64) NULL DEFAULT NULL,
                 `key_version` VARCHAR(20) NOT NULL DEFAULT 'v1',
                 `liveness_score` DECIMAL(5,4) NOT NULL DEFAULT 0.0000,
                 `quality_score` DECIMAL(5,4) NOT NULL DEFAULT 0.0000,
@@ -128,6 +129,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 `registered_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 UNIQUE KEY `uq_face_branch_user` (`branch_id`, `user_id`),
+                UNIQUE KEY `uq_face_embedding_sha256` (`embedding_sha256`),
                 KEY `idx_face_branch_active` (`branch_id`, `is_active`)
             )",
             "CREATE TABLE IF NOT EXISTS `face_registration_challenges` (
@@ -314,6 +316,20 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
             } catch (\Throwable $e) {
                 $allVerified = false;
             }
+        }
+
+        // 8. Ensure global uniqueness hash & index on `user_face_biometrics`
+        try {
+            $chkSha = $conn->query("SHOW COLUMNS FROM `user_face_biometrics` LIKE 'embedding_sha256'");
+            if ($chkSha && $chkSha->num_rows === 0) {
+                $conn->query("ALTER TABLE `user_face_biometrics` ADD COLUMN `embedding_sha256` CHAR(64) NULL DEFAULT NULL AFTER `embedding_tag`");
+            }
+            $chkIdx = $conn->query("SHOW INDEX FROM `user_face_biometrics` WHERE Key_name = 'uq_face_embedding_sha256'");
+            if ($chkIdx && $chkIdx->num_rows === 0) {
+                $conn->query("ALTER TABLE `user_face_biometrics` ADD UNIQUE KEY `uq_face_embedding_sha256` (`embedding_sha256`)");
+            }
+        } catch (\Throwable $e) {
+            $allVerified = false;
         }
 
         // Only write version lock file if every required column is verified present
