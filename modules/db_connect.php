@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':timein-restrictions-v1'
+        ':overtime-requests-v2'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -194,6 +194,24 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 `updated_at` DATETIME NULL DEFAULT NULL,
                 KEY `idx_coop_branch_status` (`branch_id`, `status`),
                 KEY `idx_coop_branch_user` (`branch_id`, `user_id`)
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
+            "CREATE TABLE IF NOT EXISTS `overtime_requests` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `acc_no` INT NOT NULL,
+                `user_id` VARCHAR(20) NOT NULL,
+                `overtime_date` DATE NOT NULL,
+                `start_time` TIME NOT NULL,
+                `end_time` TIME NOT NULL,
+                `total_hours` DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+                `reason` TEXT NOT NULL,
+                `status` VARCHAR(20) NOT NULL DEFAULT 'pending',
+                `manager_id` VARCHAR(20) NULL DEFAULT NULL,
+                `manager_remarks` VARCHAR(500) NULL DEFAULT NULL,
+                `reviewed_at` DATETIME NULL DEFAULT NULL,
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` DATETIME NULL DEFAULT NULL,
+                KEY `idx_ot_acc_status` (`acc_no`, `status`),
+                KEY `idx_ot_acc_user_date` (`acc_no`, `user_id`, `overtime_date`)
             ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
         ];
 
@@ -351,6 +369,44 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
             }
         } catch (\Throwable $e) {
             $allVerified = false;
+        }
+
+        // 8b. Upgrade legacy `overtime_requests` table columns if needed
+        try {
+            $otCols = [];
+            $otRes = $conn->query("SHOW COLUMNS FROM `overtime_requests`");
+            while ($otRes && ($r = $otRes->fetch_assoc())) {
+                $otCols[strtolower((string)$r['Field'])] = $r;
+            }
+            if (!empty($otCols)) {
+                if (isset($otCols['user_id']) && stripos((string)$otCols['user_id']['Type'], 'varchar') === false) {
+                    @$conn->query("ALTER TABLE `overtime_requests` MODIFY COLUMN `user_id` VARCHAR(20) NOT NULL");
+                }
+                if (isset($otCols['status']) && stripos((string)$otCols['status']['Type'], 'varchar') === false) {
+                    @$conn->query("ALTER TABLE `overtime_requests` MODIFY COLUMN `status` VARCHAR(20) NOT NULL DEFAULT 'pending'");
+                }
+                if (isset($otCols['date']) && strtoupper((string)$otCols['date']['Null']) === 'NO') {
+                    @$conn->query("ALTER TABLE `overtime_requests` MODIFY COLUMN `date` DATE NULL DEFAULT NULL");
+                }
+                $otNeeded = [
+                    'acc_no'          => 'INT NOT NULL DEFAULT 1',
+                    'overtime_date'   => 'DATE NULL DEFAULT NULL',
+                    'start_time'      => 'TIME NULL DEFAULT NULL',
+                    'end_time'        => 'TIME NULL DEFAULT NULL',
+                    'total_hours'     => 'DECIMAL(5,2) NOT NULL DEFAULT 0.00',
+                    'reason'          => 'TEXT NULL',
+                    'manager_id'      => 'VARCHAR(20) NULL DEFAULT NULL',
+                    'manager_remarks' => 'VARCHAR(500) NULL DEFAULT NULL',
+                    'reviewed_at'     => 'DATETIME NULL DEFAULT NULL',
+                    'updated_at'      => 'DATETIME NULL DEFAULT NULL',
+                ];
+                foreach ($otNeeded as $col => $def) {
+                    if (!isset($otCols[$col])) {
+                        @$conn->query("ALTER TABLE `overtime_requests` ADD COLUMN `{$col}` {$def}");
+                    }
+                }
+            }
+        } catch (\Throwable $ignored) {
         }
 
         // 9. Normalize collation on all database tables to utf8mb4_general_ci (MySQL 8 compatibility)

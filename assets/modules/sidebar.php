@@ -182,7 +182,8 @@ if (!function_exists('sidebar')):
         // SELF-SERVICE (All employees)
         $b->section('SELF-SERVICE')
           ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
-          ->link('leave_requests', 'Leave Requests', 'fa-solid fa-calendar-check', 'pages/leave_requests.php');
+          ->link('leave_requests', 'Leave Requests', 'fa-solid fa-calendar-check', 'pages/leave_requests.php')
+          ->link('overtime_requests', 'Overtime Requests', 'fa-solid fa-business-time', 'pages/overtime_requests.php');
 
         // WORKFORCE & HR
         $b->section('WORKFORCE & HR')
