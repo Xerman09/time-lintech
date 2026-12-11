@@ -730,7 +730,7 @@ require_login();
                             <td class="py-2.5 px-3.5 mono text-center text-slate-600">${fmtTimeOnly(r.break_in || '—')}</td>
                             <td class="py-2.5 px-3.5 mono text-center text-slate-600">${fmtTimeOnly(r.break_out || '—')}</td>
                             <td class="py-2.5 px-3.5 mono text-center font-semibold text-slate-800">${fmtTimeOnly(r.time_out || '—')}</td>
-                            <td class="py-2.5 px-3.5 text-center">${renderSourceBadge(r, currentUserId, (detailName && detailName.textContent) || '')}</td>
+                            <td class="py-2.5 px-3.5 text-center">${renderSourceBadge(r, currentUserId, (detailUser && detailUser.textContent) || '')}</td>
                             <td class="py-2.5 px-3.5 mono text-center ${hasWorked ? 'font-bold text-indigo-700' : 'text-slate-400'}">${escapeHtml(r.worked_hms || '00:00:00')}</td>
                         </tr>
                     `;
