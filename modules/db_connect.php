@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':face-unique-v1'
+        ':collation-general-ci-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -131,7 +131,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 UNIQUE KEY `uq_face_branch_user` (`branch_id`, `user_id`),
                 UNIQUE KEY `uq_face_embedding_sha256` (`embedding_sha256`),
                 KEY `idx_face_branch_active` (`branch_id`, `is_active`)
-            )",
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
             "CREATE TABLE IF NOT EXISTS `face_registration_challenges` (
                 `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
                 `nonce` VARCHAR(64) NOT NULL,
@@ -147,7 +147,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 UNIQUE KEY `uq_face_nonce` (`nonce`),
                 KEY `idx_face_actor_time` (`actor_id`, `created_at`),
                 KEY `idx_face_target_time` (`branch_id`, `target_user_id`, `created_at`)
-            )",
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
             "CREATE TABLE IF NOT EXISTS `face_attendance_nonces` (
                 `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
                 `nonce` VARCHAR(64) NOT NULL,
@@ -160,7 +160,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE KEY `uq_fan_nonce` (`nonce`),
                 KEY `idx_fan_branch_time` (`branch_id`, `created_at`)
-            )",
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
             "CREATE TABLE IF NOT EXISTS `face_attendance_logs` (
                 `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
                 `branch_id` INT NOT NULL,
@@ -172,10 +172,11 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 `status` VARCHAR(20) NOT NULL DEFAULT 'accepted',
                 `reason` VARCHAR(255) NULL,
                 `ip_address` VARCHAR(45) NULL,
+                `capture_image` VARCHAR(255) NULL DEFAULT NULL,
                 `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 KEY `idx_fal_branch_date` (`branch_id`, `created_at`),
                 KEY `idx_fal_user` (`user_id`, `created_at`)
-            )"
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
         ];
 
         foreach ($tableQueries as $q) {
@@ -332,6 +333,19 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
             $allVerified = false;
         }
 
+        // 9. Normalize collation on newly created tables to utf8mb4_general_ci (MySQL 8 compatibility)
+        foreach (['user_face_biometrics', 'face_registration_challenges', 'face_attendance_nonces', 'face_attendance_logs', 'holidays'] as $tbl) {
+            try {
+                $tRes = $conn->query("SHOW TABLE STATUS LIKE '{$tbl}'");
+                $tRow = $tRes ? $tRes->fetch_assoc() : null;
+                $coll = strtolower((string)($tRow['Collation'] ?? ''));
+                if ($tRow && $coll !== '' && $coll !== 'utf8mb4_general_ci') {
+                    @$conn->query("ALTER TABLE `{$tbl}` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
+                }
+            } catch (\Throwable $ignored) {
+            }
+        }
+
         // Only write version lock file if every required column is verified present
         if ($allVerified) {
             $lockDir = dirname($lockFile);
@@ -357,6 +371,8 @@ function getDatabaseConnection() {
         throw new Exception("Connection failed: " . $conn->connect_error);
     }
 
+    @$conn->set_charset('utf8mb4');
+    @$conn->query("SET NAMES utf8mb4 COLLATE utf8mb4_general_ci");
     ensureDatabaseSchemaUpToDate($conn);
 
     return $conn;

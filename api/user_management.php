@@ -32,6 +32,7 @@ try {
     $conn = getDatabaseConnection();
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $conn->set_charset('utf8mb4');
+    @$conn->query("SET NAMES utf8mb4 COLLATE utf8mb4_general_ci");
 
     // Auto-fix users table schema if created_by is still INT
     try {
@@ -361,7 +362,7 @@ try {
             } catch (\Throwable $ignored) {}
 
             $faceSelect = $hasFaceTbl ? "CASE WHEN fb.id IS NOT NULL THEN 1 ELSE 0 END AS has_face_registered," : "0 AS has_face_registered,";
-            $faceJoin   = $hasFaceTbl ? "LEFT JOIN user_face_biometrics fb ON fb.user_id = u.user_id AND fb.branch_id = u.acc_no AND fb.is_active = 1" : "";
+            $faceJoin   = $hasFaceTbl ? "LEFT JOIN user_face_biometrics fb ON fb.user_id COLLATE utf8mb4_general_ci = u.user_id COLLATE utf8mb4_general_ci AND fb.branch_id = u.acc_no AND fb.is_active = 1" : "";
 
             // Data
             $sql = "SELECT
@@ -373,7 +374,7 @@ try {
                         {$faceSelect}
                         d.dept_name AS department_name
                     FROM users u
-                    LEFT JOIN user_information ui ON ui.user_id = u.user_id
+                    LEFT JOIN user_information ui ON ui.user_id COLLATE utf8mb4_general_ci = u.user_id COLLATE utf8mb4_general_ci
                     LEFT JOIN departments d ON d.id = u.department_id
                     {$faceJoin}
                     $where
