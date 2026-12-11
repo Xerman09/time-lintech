@@ -950,20 +950,25 @@ require_login();
                             </div>
 
                             <!-- Live Status / Feedback Banner -->
-                            <div id="faceFeedbackBox" class="p-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 text-xs font-medium flex items-center gap-2.5">
-                                <i id="faceFeedbackIcon" class="fa-solid fa-circle-info shrink-0"></i>
-                                <span id="faceFeedbackText">Click Start Face Registration to begin liveness-verified enrollment.</span>
+                            <div id="faceFeedbackBox" class="p-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 text-xs font-medium space-y-2 transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <i id="faceFeedbackIcon" class="fa-solid fa-circle-info shrink-0"></i>
+                                    <span id="faceFeedbackText">Click Start Face Registration to begin liveness-verified enrollment.</span>
+                                </div>
+                                <div id="faceModelProgressWrap" class="hidden w-full h-1.5 rounded-full bg-indigo-100 overflow-hidden">
+                                    <div id="faceModelProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 10%;"></div>
+                                </div>
                             </div>
 
                             <!-- Action Controls -->
                             <div class="flex flex-wrap items-center gap-2.5">
-                                <button type="button" id="startFaceRegBtn" class="btn btn-primary text-xs font-bold !py-2.5 !px-4 inline-flex items-center gap-2 shadow-sm">
-                                    <i class="fa-solid fa-camera"></i>
+                                <button type="button" id="startFaceRegBtn" class="btn btn-primary text-xs font-bold !py-2.5 !px-4 inline-flex items-center gap-2 shadow-sm disabled:opacity-65 disabled:cursor-not-allowed transition-all">
+                                    <i id="startFaceRegBtnIcon" class="fa-solid fa-camera"></i>
                                     <span id="startFaceRegBtnLabel">Start Face Registration</span>
                                 </button>
-                                <button type="button" id="revokeFaceRegBtn" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 inline-flex items-center gap-1.5 transition-colors">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                    <span>Remove Face Data</span>
+                                <button type="button" id="revokeFaceRegBtn" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 inline-flex items-center gap-1.5 disabled:opacity-65 disabled:cursor-not-allowed transition-colors">
+                                    <i id="revokeFaceRegBtnIcon" class="fa-solid fa-trash-can"></i>
+                                    <span id="revokeFaceRegBtnLabel">Remove Face Data</span>
                                 </button>
                             </div>
 
@@ -1156,7 +1161,7 @@ require_login();
     </div>
 
     <?= script_list() ?>
-    <script src="../assets/js/face_registration.js?v=20261210_v2"></script>
+    <script src="../assets/js/face_registration.js?v=20261211_v3"></script>
 
     <script>
         // ------- State -------

@@ -111,6 +111,33 @@
         return l !== '' && VIRTUAL_CAM_PATTERNS.some(p => l.includes(p));
     }
 
+    function setStartButtonState(isLoading, label = 'Start Face Registration', iconClass = 'fa-solid fa-camera') {
+        const startBtn     = el('startFaceRegBtn');
+        const startBtnIcon = el('startFaceRegBtnIcon');
+        const startBtnText = el('startFaceRegBtnLabel');
+        if (startBtn) startBtn.disabled = !!isLoading;
+        if (startBtnIcon) {
+            startBtnIcon.className = isLoading ? 'fa-solid fa-spinner fa-spin' : iconClass;
+        }
+        if (startBtnText) {
+            startBtnText.textContent = label;
+        }
+    }
+
+    function setModelProgress(loadedCount, totalCount) {
+        const wrap = el('faceModelProgressWrap');
+        const bar  = el('faceModelProgressBar');
+        if (!wrap || !bar) return;
+        if (loadedCount === null) {
+            wrap.classList.add('hidden');
+            bar.style.width = '0%';
+            return;
+        }
+        wrap.classList.remove('hidden');
+        const pct = Math.max(10, Math.min(100, Math.round((loadedCount / Math.max(1, totalCount)) * 100)));
+        bar.style.width = `${pct}%`;
+    }
+
     async function ensureModelsLoaded() {
         if (modelsLoaded) return;
         if (modelsLoadingPromise) return modelsLoadingPromise;
@@ -119,14 +146,26 @@
             throw new Error('Face recognition library failed to load. Check your internet connection.');
         }
 
-        setFeedback('Loading anti-spoofing AI models (first time only)...', 'info');
+        const totalNets = 4;
+        let doneNets = 0;
+        setStartButtonState(true, `Loading AI Models (0/${totalNets})...`);
+        setFeedback(`Loading anti-spoofing AI models (0/${totalNets}, first time only)...`, 'loading');
+        setModelProgress(0, totalNets);
+
+        const loadNet = async (net, label) => {
+            await net.loadFromUri(MODEL_URL);
+            doneNets++;
+            setStartButtonState(true, `Loading AI Models (${doneNets}/${totalNets})...`);
+            setFeedback(`Loading anti-spoofing AI models (${doneNets}/${totalNets}: ${label})...`, 'loading');
+            setModelProgress(doneNets, totalNets);
+        };
 
         modelsLoadingPromise = (async () => {
             await Promise.all([
-                window.faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-                window.faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
-                window.faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
-                window.faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+                loadNet(window.faceapi.nets.tinyFaceDetector, 'Face Detector'),
+                loadNet(window.faceapi.nets.faceLandmark68TinyNet, '68-Point Landmarks'),
+                loadNet(window.faceapi.nets.faceExpressionNet, 'Expression Liveness'),
+                loadNet(window.faceapi.nets.faceRecognitionNet, '128-D Descriptor'),
             ]);
             modelsLoaded = true;
         })();
@@ -136,6 +175,8 @@
         } catch (err) {
             modelsLoadingPromise = null;
             throw new Error('Failed to load face AI models: ' + (err.message || err));
+        } finally {
+            setModelProgress(null, totalNets);
         }
     }
 
@@ -162,6 +203,9 @@
         } else if (level === 'error') {
             box.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
             if (ico) ico.className = 'fa-solid fa-shield-halved shrink-0';
+        } else if (level === 'loading') {
+            box.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+            if (ico) ico.className = 'fa-solid fa-spinner fa-spin shrink-0';
         } else if (level === 'active') {
             box.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
             if (ico) ico.className = 'fa-solid fa-wand-magic-sparkles shrink-0';
@@ -245,10 +289,10 @@
             offscreenCtx.clearRect(0, 0, offscreenCanvas.width, offscreenCanvas.height);
         }
         capturedDescriptors = [];
+        setModelProgress(null, 4);
         const stage = el('faceCaptureStage');
         if (stage) stage.classList.add('hidden');
-        const startBtn = el('startFaceRegBtn');
-        if (startBtn) startBtn.disabled = false;
+        setStartButtonState(false, 'Start Face Registration', 'fa-solid fa-camera');
     }
 
     /**
@@ -436,7 +480,8 @@
 
             // Purge raw frames & stop webcam BEFORE transmitting vector
             stopCameraAndPurge();
-            setFeedback('Verifying anti-spoofing telemetry, running 1:N deduplication & AES-256-GCM encryption...', 'active');
+            setStartButtonState(true, 'Encrypting & Saving...');
+            setFeedback('Verifying anti-spoofing telemetry, running 1:N deduplication & AES-256-GCM encryption...', 'loading');
 
             const res = await fetch(`${API_URL}?action=register&_t=${Date.now()}`, {
                 method: 'POST',
@@ -690,8 +735,8 @@
             return;
         }
 
-        const startBtn = el('startFaceRegBtn');
-        if (startBtn) startBtn.disabled = true;
+        setStartButtonState(true, 'Starting Camera...');
+        setFeedback('Initializing anti-spoofing face enrollment...', 'loading');
 
         try {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -702,7 +747,8 @@
             await ensureModelsLoaded();
 
             // 2. Request server-issued one-time challenge nonce + randomized active prompts
-            setFeedback('Requesting encrypted anti-replay session token from server...', 'info');
+            setStartButtonState(true, 'Requesting Token...');
+            setFeedback('Requesting encrypted anti-replay session token from server...', 'loading');
             const chRes = await fetch(`${API_URL}?action=challenge&_t=${Date.now()}`, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -736,7 +782,8 @@
             submitting         = false;
 
             // 3. Acquire real hardware camera stream
-            setFeedback('Requesting hardware webcam access...', 'info');
+            setStartButtonState(true, 'Opening Camera...');
+            setFeedback('Requesting hardware webcam access...', 'loading');
             mediaStream = await navigator.mediaDevices.getUserMedia({
                 video: {
                     facingMode: 'user',
@@ -764,6 +811,7 @@
             sessionDeadlineMs = sessionStartMs + ((chJson.data.ttl_sec || 120) * 1000);
             running = true;
 
+            setStartButtonState(true, 'Scanning Live...', 'fa-solid fa-camera');
             renderChallengeSteps();
             setFeedback('Follow the 3 randomized liveness prompts on screen. Raw frames are never saved.', 'active');
             rafId = requestAnimationFrame(detectionLoop);
@@ -793,6 +841,13 @@
 
         if (noUserNotice) noUserNotice.classList.add('hidden');
         if (mainPanel) mainPanel.classList.remove('hidden');
+
+        if (statusBadge) {
+            statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+            statusBadge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking...';
+        }
+        setStartButtonState(true, 'Checking Status...');
+        setFeedback('Checking Face ID registration status...', 'loading');
 
         try {
             const res = await fetch(`${API_URL}?action=status&user_id=${encodeURIComponent(currentTargetUserId)}&_t=${Date.now()}`, {
@@ -848,13 +903,13 @@
                 }
                 if (startBtn) {
                     startBtn.classList.remove('hidden');
-                    startBtn.disabled = false;
                 }
                 if (revokeBtn) revokeBtn.classList.add('hidden');
-                if (startBtnText) startBtnText.textContent = 'Start Face Registration';
+                setStartButtonState(false, 'Start Face Registration', 'fa-solid fa-camera');
                 setFeedback('Ready. Each face can only be registered once globally across all accounts (1:N uniqueness enforced).', 'info');
             }
         } catch (err) {
+            setStartButtonState(false, 'Start Face Registration', 'fa-solid fa-camera');
             setFeedback(err.message || 'Could not check Face ID status.', 'error');
         }
     }
@@ -862,6 +917,13 @@
     async function revokeFace() {
         if (!currentTargetUserId) return;
         if (!confirm('Permanently delete this employee\'s encrypted Face ID biometric vector?')) return;
+        const revokeBtn  = el('revokeFaceRegBtn');
+        const revokeIcon = el('revokeFaceRegBtnIcon');
+        const revokeTxt  = el('revokeFaceRegBtnLabel');
+        if (revokeBtn) revokeBtn.disabled = true;
+        if (revokeIcon) revokeIcon.className = 'fa-solid fa-spinner fa-spin';
+        if (revokeTxt) revokeTxt.textContent = 'Removing...';
+        setFeedback('Removing encrypted Face ID biometric data...', 'loading');
         try {
             const res = await fetch(`${API_URL}?action=revoke&_t=${Date.now()}`, {
                 method: 'POST',
@@ -878,6 +940,10 @@
             }
         } catch (err) {
             setFeedback(err.message || 'Could not remove Face ID.', 'error');
+        } finally {
+            if (revokeBtn) revokeBtn.disabled = false;
+            if (revokeIcon) revokeIcon.className = 'fa-solid fa-trash-can';
+            if (revokeTxt) revokeTxt.textContent = 'Remove Face Data';
         }
     }
 
