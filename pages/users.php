@@ -854,7 +854,7 @@ require_login();
                         <!-- Search / Current GPS bar -->
                         <div class="flex flex-col sm:flex-row gap-2">
                             <div class="relative flex-1">
-                                <input type="text" id="geoSearchInput" class="input pl-9 !py-2 text-sm" placeholder="Search address, building, or city to locate on map..." />
+                                <input type="text" id="geoSearchInput" class="input pl-9 !py-2 text-sm" placeholder="Search address, paste Google Maps link (maps.app.goo.gl), or lat, lng..." />
                                 <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
                             </div>
                             <button type="button" id="geoSearchBtn" class="btn btn-light !py-2 text-sm">
@@ -1452,30 +1452,84 @@ require_login();
             });
         });
 
+        function looksLikeMapLinkOrCoords(raw) {
+            const s = (raw || '').trim();
+            if (!s) return false;
+            if (/^\s*-?\d{1,2}(?:\.\d+)?\s*[,\s]+\s*-?\d{1,3}(?:\.\d+)?\s*$/.test(s)) return true;
+            if (/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/|(?:www\.|maps\.)?google\.[a-z]{2,3}(?:\.[a-z]{2})?\/maps)/i.test(s)) return true;
+            return false;
+        }
+
+        async function resolveMapQueryToCoords(q) {
+            const trimmed = (q || '').trim();
+            if (!trimmed) return null;
+
+            // 1. Direct lat, lng coordinates
+            const directMatch = trimmed.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,\s]+\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
+            if (directMatch) {
+                const lat = parseFloat(directMatch[1]);
+                const lng = parseFloat(directMatch[2]);
+                if (isFinite(lat) && isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                    return { lat, lng, displayName: null, reverseGeocode: true };
+                }
+            }
+
+            // 2. Google Maps URL or shortened link (maps.app.goo.gl, goo.gl/maps, google.com/maps)
+            if (/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl|g\.co|(?:www\.|maps\.)?google\.[a-z]{2,3}(?:\.[a-z]{2})?)/i.test(trimmed)) {
+                const res = await fetch('../api/resolve_map_link.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ input: trimmed })
+                });
+                const json = await res.json();
+                if (!json.success || !json.data) {
+                    throw new Error(json.error || 'Could not resolve coordinates from that Google Maps link.');
+                }
+                return {
+                    lat: Number(json.data.lat),
+                    lng: Number(json.data.lng),
+                    displayName: json.data.label || null,
+                    reverseGeocode: !json.data.label
+                };
+            }
+
+            // 3. Fallback: Nominatim address search
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(trimmed)}`, {
+                headers: { 'Accept-Language': 'en' }
+            });
+            const list = await res.json();
+            if (!Array.isArray(list) || !list.length) {
+                return null;
+            }
+            return {
+                lat: parseFloat(list[0].lat),
+                lng: parseFloat(list[0].lon),
+                displayName: list[0].display_name || trimmed,
+                reverseGeocode: false
+            };
+        }
+
         async function searchLocationOnMap() {
             const q = geoSearchInput.value.trim();
             if (!q) return;
             geoSearchBtn.disabled = true;
-            geoSearchBtn.textContent = 'Searching…';
+            geoSearchBtn.textContent = 'Locating…';
             try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`, {
-                    headers: { 'Accept-Language': 'en' }
-                });
-                const list = await res.json();
-                if (!Array.isArray(list) || !list.length) {
-                    alert('No matching location found. Try a more specific address or city.');
+                const hit = await resolveMapQueryToCoords(q);
+                if (!hit) {
+                    alert('No matching location found. Try a more specific address, Google Maps link, or lat, lng coordinates.');
                     return;
                 }
-                const hit = list[0];
-                const lat = parseFloat(hit.lat);
-                const lng = parseFloat(hit.lon);
-                geoAddress.value = hit.display_name || q;
-                setGeoPin(lat, lng, true, false);
+                if (hit.displayName) {
+                    geoAddress.value = hit.displayName;
+                }
+                setGeoPin(hit.lat, hit.lng, true, Boolean(hit.reverseGeocode));
                 if (trackLocation.value !== '1') {
                     setTrackLocationUI(1);
                 }
             } catch (e) {
-                alert('Failed to search location.');
+                alert(e.message || 'Failed to locate address or map link.');
             } finally {
                 geoSearchBtn.disabled = false;
                 geoSearchBtn.textContent = 'Search Area';
@@ -1487,6 +1541,12 @@ require_login();
             if (e.key === 'Enter') {
                 e.preventDefault();
                 searchLocationOnMap();
+            }
+        });
+        geoSearchInput.addEventListener('paste', (e) => {
+            const pasted = (e.clipboardData && e.clipboardData.getData('text')) || '';
+            if (looksLikeMapLinkOrCoords(pasted)) {
+                setTimeout(() => searchLocationOnMap(), 50);
             }
         });
 
@@ -1772,28 +1832,43 @@ require_login();
             });
         }
 
-        if (dayLocSearchBtn) {
-            dayLocSearchBtn.addEventListener('click', async () => {
-                const q = dayLocSearchInput.value.trim();
-                if (!q) return;
-                try {
-                    dayLocSearchBtn.disabled = true;
-                    dayLocSearchBtn.textContent = '...';
-                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`);
-                    const data = await res.json();
-                    if (data && data.length > 0) {
-                        const lat = parseFloat(data[0].lat);
-                        const lon = parseFloat(data[0].lon);
-                        setDayLocCoords(lat, lon, false);
-                        dayLocAddress.value = data[0].display_name;
-                    } else {
-                        alert('Location not found. Try entering landmark or city.');
+        async function searchDayLocationOnMap() {
+            const q = dayLocSearchInput.value.trim();
+            if (!q) return;
+            try {
+                dayLocSearchBtn.disabled = true;
+                dayLocSearchBtn.textContent = '...';
+                const hit = await resolveMapQueryToCoords(q);
+                if (hit) {
+                    if (hit.displayName) {
+                        dayLocAddress.value = hit.displayName;
                     }
-                } catch (e) {
-                    alert('Geocoding service unavailable.');
-                } finally {
-                    dayLocSearchBtn.disabled = false;
-                    dayLocSearchBtn.textContent = 'Search';
+                    setDayLocCoords(hit.lat, hit.lng, Boolean(hit.reverseGeocode));
+                } else {
+                    alert('Location not found. Try a landmark, Google Maps link, or lat, lng coordinates.');
+                }
+            } catch (e) {
+                alert(e.message || 'Geocoding service unavailable.');
+            } finally {
+                dayLocSearchBtn.disabled = false;
+                dayLocSearchBtn.textContent = 'Search';
+            }
+        }
+
+        if (dayLocSearchBtn) {
+            dayLocSearchBtn.addEventListener('click', searchDayLocationOnMap);
+        }
+        if (dayLocSearchInput) {
+            dayLocSearchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    searchDayLocationOnMap();
+                }
+            });
+            dayLocSearchInput.addEventListener('paste', (e) => {
+                const pasted = (e.clipboardData && e.clipboardData.getData('text')) || '';
+                if (looksLikeMapLinkOrCoords(pasted)) {
+                    setTimeout(() => searchDayLocationOnMap(), 50);
                 }
             });
         }
@@ -2824,7 +2899,7 @@ require_login();
             </div>
 
             <div class="flex gap-2">
-                <input type="text" id="dayLocSearchInput" class="input !py-1.5 !px-2.5 text-xs flex-1" placeholder="Search building, street, or city..." />
+                <input type="text" id="dayLocSearchInput" class="input !py-1.5 !px-2.5 text-xs flex-1" placeholder="Search address, paste Google Maps link, or lat, lng..." />
                 <button type="button" id="dayLocSearchBtn" class="btn btn-light !py-1.5 !px-3 text-xs">Search</button>
             </div>
 
