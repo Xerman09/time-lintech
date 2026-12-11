@@ -288,6 +288,18 @@ require_login();
                                     </span>
                                 </div>
 
+                                <div id="webTimeInRestrictedBanner" class="hidden mb-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
+                                        <i class="fa-solid fa-shield-halved text-sm"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-amber-800 dark:text-amber-200">Web Portal Time-In Restricted</div>
+                                        <p id="webTimeInRestrictedText" class="text-xs text-amber-700 dark:text-amber-300/90 mt-0.5">
+                                            Your account is restricted to Face Recognition Kiosk attendance. Please clock in and out using the Face Recognition terminal.
+                                        </p>
+                                    </div>
+                                </div>
+
                                 <!-- 4 Interactive Action Cards Grid -->
                                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                                     <!-- Time In -->
@@ -627,6 +639,8 @@ require_login();
         let record = null;
         let today = null;
         let trackLocationRequired = false;
+        let allowWebTimeIn = true;
+        let allowFaceTimeIn = true;
         let geoConfig = {
             track_location: 0,
             geo_lat: null,
@@ -1271,10 +1285,25 @@ require_login();
             }
 
             const geoSatisfied = !trackLocationRequired || (!!currentGeo && currentGeo.withinArea !== false);
-            btnTimeIn.disabled = hasTI || !geoSatisfied || geoTrackingInProgress;
-            btnBreakIn.disabled = !hasTI || hasTO || (hasBI && !hasBO) || (hasBI && hasBO);
-            btnBreakOut.disabled = !hasTI || !hasBI || hasBO || hasTO;
-            btnTimeOut.disabled = !hasTI || hasTO;
+            const webRestrictBanner = document.getElementById('webTimeInRestrictedBanner');
+            const webRestrictText = document.getElementById('webTimeInRestrictedText');
+            if (webRestrictBanner) {
+                if (!allowWebTimeIn) {
+                    webRestrictBanner.classList.remove('hidden');
+                    if (webRestrictText) {
+                        webRestrictText.textContent = allowFaceTimeIn
+                            ? 'Your account is restricted to Face Recognition Kiosk attendance. Please clock in and out using the Face Recognition terminal.'
+                            : 'Attendance time-in is currently restricted for your account. Please contact your administrator.';
+                    }
+                } else {
+                    webRestrictBanner.classList.add('hidden');
+                }
+            }
+
+            btnTimeIn.disabled = !allowWebTimeIn || hasTI || !geoSatisfied || geoTrackingInProgress;
+            btnBreakIn.disabled = !allowWebTimeIn || !hasTI || hasTO || (hasBI && !hasBO) || (hasBI && hasBO);
+            btnBreakOut.disabled = !allowWebTimeIn || !hasTI || !hasBI || hasBO || hasTO;
+            btnTimeOut.disabled = !allowWebTimeIn || !hasTI || hasTO;
 
             // Subtitle state feedback on buttons
             if (subTimeIn) {
@@ -1378,6 +1407,8 @@ require_login();
             today = json.data.today;
             record = json.data.record;
             trackLocationRequired = Number(json.data.track_location ?? 0) === 1;
+            allowWebTimeIn = Number(json.data.allow_web_timein ?? 1) === 1;
+            allowFaceTimeIn = Number(json.data.allow_face_timein ?? 1) === 1;
             if (json.data.geo_config) {
                 geoConfig = json.data.geo_config;
             }

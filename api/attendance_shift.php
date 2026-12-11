@@ -157,15 +157,20 @@ function computeDistanceMeters(float $lat1, float $lng1, float $lat2, float $lng
 function getUserGeoConfig(mysqli $conn, int $branchId, string $userId, ?string $workDate = null): array
 {
     $default = [
-        'track_location' => 0,
-        'geo_lat'        => null,
-        'geo_lng'        => null,
-        'geo_radius'     => 100,
-        'geo_address'    => null,
+        'track_location'    => 0,
+        'geo_lat'           => null,
+        'geo_lng'           => null,
+        'geo_radius'        => 100,
+        'geo_address'       => null,
+        'allow_web_timein'  => 1,
+        'allow_face_timein' => 1,
     ];
     try {
-        // Fetch user default geolocation settings
-        $stmt = $conn->prepare("SELECT track_location, geo_lat, geo_lng, geo_radius, geo_address FROM users WHERE user_id=? AND acc_no=? LIMIT 1");
+        // Fetch user default geolocation and time-in restriction settings
+        $stmt = $conn->prepare("SELECT track_location, geo_lat, geo_lng, geo_radius, geo_address, allow_web_timein, allow_face_timein FROM users WHERE user_id=? AND acc_no=? LIMIT 1");
+        if (!$stmt) {
+            $stmt = $conn->prepare("SELECT track_location, geo_lat, geo_lng, geo_radius, geo_address FROM users WHERE user_id=? AND acc_no=? LIMIT 1");
+        }
         if (!$stmt) return $default;
         $stmt->bind_param('si', $userId, $branchId);
         $stmt->execute();
@@ -174,11 +179,13 @@ function getUserGeoConfig(mysqli $conn, int $branchId, string $userId, ?string $
         if (!$userRow) return $default;
 
         $effective = [
-            'track_location' => (int)($userRow['track_location'] ?? 0) === 1 ? 1 : 0,
-            'geo_lat'        => isset($userRow['geo_lat']) && $userRow['geo_lat'] !== null ? (float)$userRow['geo_lat'] : null,
-            'geo_lng'        => isset($userRow['geo_lng']) && $userRow['geo_lng'] !== null ? (float)$userRow['geo_lng'] : null,
-            'geo_radius'     => max(10, (int)($userRow['geo_radius'] ?? 100)),
-            'geo_address'    => $userRow['geo_address'] ?? null,
+            'track_location'    => (int)($userRow['track_location'] ?? 0) === 1 ? 1 : 0,
+            'geo_lat'           => isset($userRow['geo_lat']) && $userRow['geo_lat'] !== null ? (float)$userRow['geo_lat'] : null,
+            'geo_lng'           => isset($userRow['geo_lng']) && $userRow['geo_lng'] !== null ? (float)$userRow['geo_lng'] : null,
+            'geo_radius'        => max(10, (int)($userRow['geo_radius'] ?? 100)),
+            'geo_address'       => $userRow['geo_address'] ?? null,
+            'allow_web_timein'  => isset($userRow['allow_web_timein']) ? ((int)$userRow['allow_web_timein'] === 1 ? 1 : 0) : 1,
+            'allow_face_timein' => isset($userRow['allow_face_timein']) ? ((int)$userRow['allow_face_timein'] === 1 ? 1 : 0) : 1,
         ];
 
         // Check day-of-week schedule (1 = Monday, 7 = Sunday)
@@ -325,8 +332,10 @@ try {
     $action = $_GET['action'] ?? $_POST['action'] ?? '';
     if (!$action) throw new Exception('Action required.');
 
-    $geoConfig = getUserGeoConfig($conn, $branchId, $userId);
-    $trackLocation = $geoConfig['track_location'];
+    $geoConfig       = getUserGeoConfig($conn, $branchId, $userId);
+    $trackLocation   = $geoConfig['track_location'];
+    $allowWebTimeIn  = (int)($geoConfig['allow_web_timein'] ?? 1);
+    $allowFaceTimeIn = (int)($geoConfig['allow_face_timein'] ?? 1);
 
     switch ($action) {
         case 'status': {
@@ -336,14 +345,16 @@ try {
 
             $response['success'] = true;
             $response['data'] = [
-                'tz_name'        => $tzMeta['name'],
-                'tz_offset'      => $tzMeta['offset_min'], // minutes
-                'server_time'    => $nowEpoch,
-                'today'          => todayLocal(),
-                'track_location' => $trackLocation,
-                'geo_config'     => $geoConfig,
-                'record'         => rowToDto($row),
-                'worked_sec'     => $worked,
+                'tz_name'           => $tzMeta['name'],
+                'tz_offset'         => $tzMeta['offset_min'], // minutes
+                'server_time'       => $nowEpoch,
+                'today'             => todayLocal(),
+                'track_location'    => $trackLocation,
+                'allow_web_timein'  => $allowWebTimeIn,
+                'allow_face_timein' => $allowFaceTimeIn,
+                'geo_config'        => $geoConfig,
+                'record'            => rowToDto($row),
+                'worked_sec'        => $worked,
             ];
             break;
         }
@@ -360,6 +371,13 @@ try {
         }
 
         case 'punch': {
+            if ($allowWebTimeIn !== 1) {
+                if ($allowFaceTimeIn === 1) {
+                    throw new Exception('Web portal time-in is restricted for your account. Please use the Face Recognition Kiosk to record your attendance.');
+                }
+                throw new Exception('Attendance time-in is currently restricted for your account. Please contact your administrator.');
+            }
+
             $type = $_POST['type'] ?? $_GET['type'] ?? '';
             if (!in_array($type, ['time_in', 'break_in', 'break_out', 'time_out'], true)) {
                 throw new Exception('Invalid punch type.');

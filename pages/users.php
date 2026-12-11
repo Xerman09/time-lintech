@@ -592,6 +592,37 @@ require_login();
                                 </label>
                             </div>
                         </div>
+
+                        <!-- Allowed Time-In Methods (Restrictions) -->
+                        <div class="pt-1">
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Allowed Time-In Methods</label>
+                            <div class="grid sm:grid-cols-2 gap-3">
+                                <label for="allowWebTimeIn" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition-all select-none">
+                                    <input type="checkbox" id="allowWebTimeIn" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-globe text-sky-600 text-[11px]"></i>
+                                            <span>Web Portal Time-In</span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Allow employee to punch in/out via the web portal (and mobile app).</p>
+                                    </div>
+                                </label>
+                                <label for="allowFaceTimeIn" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:border-violet-300 hover:bg-violet-50/30 cursor-pointer transition-all select-none">
+                                    <input type="checkbox" id="allowFaceTimeIn" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer" />
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-camera text-violet-600 text-[11px]"></i>
+                                            <span>Face Recognition Kiosk</span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Allow employee to punch in/out using the Face Recognition terminal.</p>
+                                    </div>
+                                </label>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1.5">
+                                <i class="fa-solid fa-shield-halved text-indigo-400 mr-1"></i>
+                                Uncheck <strong>Web Portal</strong> to enforce Face Recognition only, or uncheck <strong>Face Recognition</strong> to enforce Web Portal only.
+                            </p>
+                        </div>
                     </div>
 
                     <!-- Tab: Schedule -->
@@ -1209,6 +1240,8 @@ require_login();
         const monthlySalary = document.getElementById('monthlySalary');
         const isPartTime = document.getElementById('isPartTime');
         const isFlexibleTime = document.getElementById('isFlexibleTime');
+        const allowWebTimeIn = document.getElementById('allowWebTimeIn');
+        const allowFaceTimeIn = document.getElementById('allowFaceTimeIn');
         const status = document.getElementById('status');
 
         // Avatar upload elements
@@ -1933,6 +1966,8 @@ require_login();
             monthlySalary.value = '';
             isPartTime.checked = false;
             isFlexibleTime.checked = false;
+            allowWebTimeIn.checked = true;
+            allowFaceTimeIn.checked = true;
             status.value = '1';
             if (avatarObjectUrl) {
                 URL.revokeObjectURL(avatarObjectUrl);
@@ -2102,6 +2137,15 @@ require_login();
                         }
                         if (Number(row.is_flexible_time ?? 0) === 1) {
                             workTags.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200/80">Flexible</span>`);
+                        }
+                        const webOk = Number(row.allow_web_timein ?? 1) === 1;
+                        const faceOk = Number(row.allow_face_timein ?? 1) === 1;
+                        if (!webOk && faceOk) {
+                            workTags.push(`<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200/80" title="Restricted to Face Recognition Kiosk only"><i class="fa-solid fa-camera text-[9px]"></i>Face Only</span>`);
+                        } else if (webOk && !faceOk) {
+                            workTags.push(`<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80" title="Restricted to Web Portal only"><i class="fa-solid fa-globe text-[9px]"></i>Web Only</span>`);
+                        } else if (!webOk && !faceOk) {
+                            workTags.push(`<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80" title="All time-in methods disabled"><i class="fa-solid fa-ban text-[9px]"></i>Time-In Blocked</span>`);
                         }
                         if (workTags.length) {
                             roleBadge = `<div class="flex flex-col items-start gap-1">${roleBadge}<div class="flex flex-wrap gap-1">${workTags.join('')}</div></div>`;
@@ -2375,6 +2419,8 @@ require_login();
                     : '';
                 isPartTime.checked = Number(row.is_part_time ?? 0) === 1;
                 isFlexibleTime.checked = Number(row.is_flexible_time ?? 0) === 1;
+                allowWebTimeIn.checked = Number(row.allow_web_timein ?? 1) === 1;
+                allowFaceTimeIn.checked = Number(row.allow_face_timein ?? 1) === 1;
                 password.value = '';
 
                 if (avatarObjectUrl) {
@@ -2498,6 +2544,8 @@ require_login();
             pl.append('monthly_salary', monthlySalary.value.trim());
             pl.append('is_part_time', isPartTime.checked ? '1' : '0');
             pl.append('is_flexible_time', isFlexibleTime.checked ? '1' : '0');
+            pl.append('allow_web_timein', allowWebTimeIn.checked ? '1' : '0');
+            pl.append('allow_face_timein', allowFaceTimeIn.checked ? '1' : '0');
 
             // Profile photo upload / removal
             if (userImageFile.files && userImageFile.files[0]) {
