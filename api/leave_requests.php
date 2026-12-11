@@ -34,6 +34,7 @@ try {
     $conn = getDatabaseConnection();
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $conn->set_charset('utf8mb4');
+    @$conn->query("SET NAMES utf8mb4 COLLATE utf8mb4_general_ci");
 
     $userId = (string)$_SESSION['user_id_crm'];
     $accNo  = (int)$_SESSION['acc_no'];
@@ -160,9 +161,9 @@ try {
                         m.first_name AS manager_first_name,
                         m.last_name AS manager_last_name
                     FROM leave_requests l
-                    JOIN users u ON l.user_id = u.user_id AND u.acc_no = l.acc_no
+                    JOIN users u ON l.user_id COLLATE utf8mb4_general_ci = u.user_id COLLATE utf8mb4_general_ci AND u.acc_no = l.acc_no
                     LEFT JOIN departments d ON u.department_id = d.id AND d.branch_id = l.acc_no
-                    LEFT JOIN users m ON l.manager_id = m.user_id AND m.acc_no = l.acc_no
+                    LEFT JOIN users m ON l.manager_id COLLATE utf8mb4_general_ci = m.user_id COLLATE utf8mb4_general_ci AND m.acc_no = l.acc_no
                     WHERE {$whereSql}
                     ORDER BY l.created_at DESC";
 
@@ -322,9 +323,9 @@ try {
                         COALESCE(l.manager_remarks, '') AS manager_remarks,
                         l.created_at
                     FROM leave_requests l
-                    JOIN users u ON l.user_id = u.user_id AND u.acc_no = l.acc_no
+                    JOIN users u ON l.user_id COLLATE utf8mb4_general_ci = u.user_id COLLATE utf8mb4_general_ci AND u.acc_no = l.acc_no
                     LEFT JOIN departments d ON u.department_id = d.id AND d.branch_id = l.acc_no
-                    LEFT JOIN users m ON l.manager_id = m.user_id AND m.acc_no = l.acc_no
+                    LEFT JOIN users m ON l.manager_id COLLATE utf8mb4_general_ci = m.user_id COLLATE utf8mb4_general_ci AND m.acc_no = l.acc_no
                     WHERE {$whereSql}
                     ORDER BY l.created_at DESC";
 

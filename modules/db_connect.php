@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':coop-mgmt-v1'
+        ':collation-all-tables-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -351,17 +351,21 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
             $allVerified = false;
         }
 
-        // 9. Normalize collation on newly created tables to utf8mb4_general_ci (MySQL 8 compatibility)
-        foreach (['user_face_biometrics', 'face_registration_challenges', 'face_attendance_nonces', 'face_attendance_logs', 'holidays', 'cooperative_deductions'] as $tbl) {
-            try {
-                $tRes = $conn->query("SHOW TABLE STATUS LIKE '{$tbl}'");
-                $tRow = $tRes ? $tRes->fetch_assoc() : null;
-                $coll = strtolower((string)($tRow['Collation'] ?? ''));
-                if ($tRow && $coll !== '' && $coll !== 'utf8mb4_general_ci') {
-                    @$conn->query("ALTER TABLE `{$tbl}` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
+        // 9. Normalize collation on all database tables to utf8mb4_general_ci (MySQL 8 compatibility)
+        try {
+            $tRes = $conn->query("SHOW TABLE STATUS");
+            if ($tRes) {
+                while ($tRow = $tRes->fetch_assoc()) {
+                    $tblName = (string)($tRow['Name'] ?? '');
+                    $engine  = (string)($tRow['Engine'] ?? '');
+                    $coll    = strtolower((string)($tRow['Collation'] ?? ''));
+                    if ($tblName !== '' && $engine !== '' && $coll !== '' && $coll !== 'utf8mb4_general_ci') {
+                        $safeTbl = str_replace('`', '``', $tblName);
+                        @$conn->query("ALTER TABLE `{$safeTbl}` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
+                    }
                 }
-            } catch (\Throwable $ignored) {
             }
+        } catch (\Throwable $ignored) {
         }
 
         // Only write version lock file if every required column is verified present
