@@ -179,24 +179,33 @@ if (!function_exists('sidebar')):
         : in_array(strtolower(trim((string)$sessionRole)), ['superadmin', 'admin'], true);
 
       $builderFn = function (SidebarBuilder $b, string $DIR) use ($pendingLeaveBadge, $canDtr) {
-        // HUMAN RESOURCES
-        $b->section('HUMAN RESOURCES')
+        // SELF-SERVICE (All employees)
+        $b->section('SELF-SERVICE')
           ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
+          ->link('leave_requests', 'Leave Requests', 'fa-solid fa-calendar-check', 'pages/leave_requests.php');
+
+        // WORKFORCE & HR
+        $b->section('WORKFORCE & HR')
           ->link('user', 'User Management', 'fa-solid fa-users', 'pages/users.php', '', ['superadmin', 'admin'])
           ->link('department', 'Department Management', 'fa-solid fa-building-user', 'pages/departments.php', '', ['superadmin', 'admin'])
-          ->link('leave_requests', 'Leave Requests', 'fa-solid fa-calendar-check', 'pages/leave_requests.php')
           ->link('leave_approvals', 'Leave Approvals', 'fa-solid fa-clipboard-check', 'pages/leave_approvals.php', $pendingLeaveBadge, ['superadmin', 'admin'])
-          ->link('report_days', 'Attendance Report', 'fa-solid fa-chart-column', 'pages/attendance_report_days.php', '', ['superadmin', 'admin'])
-          ->link('report_record', 'Employee Record Report', 'fa-solid fa-clipboard-user', 'pages/employee_report_record.php', '', ['superadmin', 'admin'])
-          ->link('report_today', "Today's Report", 'fa-solid fa-calendar-day', 'pages/attendance_report_today.php', '', ['superadmin', 'admin'])
-          ->link('report_leave', 'Leave Report', 'fa-solid fa-file-lines', 'pages/leave_report.php', '', ['superadmin', 'admin']);
+          ->link('holidays', 'Holiday Registration', 'fa-solid fa-calendar-plus', 'pages/holidays.php', '', ['superadmin', 'admin']);
+
+        // ATTENDANCE & REPORTS
+        $b->section('ATTENDANCE & REPORTS')
+          ->main('reports_group', 'Reports', 'fa-solid fa-chart-column', null, ['superadmin', 'admin'])
+          ->sub('reports_group', 'report_today', "Today's Report", 'pages/attendance_report_today.php')
+          ->sub('reports_group', 'report_days', 'Attendance Report', 'pages/attendance_report_days.php')
+          ->sub('reports_group', 'report_record', 'Employee Record Report', 'pages/employee_report_record.php')
+          ->sub('reports_group', 'report_leave', 'Leave Report', 'pages/leave_report.php')
+          ->link('import_attendance', 'Import Attendance', 'fa-solid fa-file-import', 'pages/import_attendance.php', '', ['superadmin', 'admin']);
 
         if ($canDtr) {
           $b->link('dtr_generator', 'DTR Generator', 'fa-solid fa-file-excel', 'pages/dtr_generator.php');
         }
 
-        $b->link('import_attendance', 'Import Attendance', 'fa-solid fa-file-import', 'pages/import_attendance.php', '', ['superadmin', 'admin'])
-          ->link('holidays', 'Holiday Registration', 'fa-solid fa-calendar-plus', 'pages/holidays.php', '', ['superadmin', 'admin'])
+        // PAYROLL & BENEFITS
+        $b->section('PAYROLL & BENEFITS')
           ->link('cooperative', 'Cooperative Management', 'fa-solid fa-hand-holding-dollar', 'pages/cooperative_management.php', '', ['superadmin', 'admin']);
 
         // ADMINISTRATION
