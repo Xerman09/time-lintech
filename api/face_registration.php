@@ -56,7 +56,7 @@ function fr_ensure_tables(mysqli $conn): void
                 UNIQUE KEY `uq_face_branch_user` (`branch_id`, `user_id`),
                 UNIQUE KEY `uq_face_embedding_sha256` (`embedding_sha256`),
                 KEY `idx_face_branch_active` (`branch_id`, `is_active`)
-            )
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
         ");
         $chkSha = $conn->query("SHOW COLUMNS FROM `user_face_biometrics` LIKE 'embedding_sha256'");
         if ($chkSha && $chkSha->num_rows === 0) {
@@ -82,7 +82,7 @@ function fr_ensure_tables(mysqli $conn): void
                 UNIQUE KEY `uq_face_nonce` (`nonce`),
                 KEY `idx_face_actor_time` (`actor_id`, `created_at`),
                 KEY `idx_face_target_time` (`branch_id`, `target_user_id`, `created_at`)
-            )
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
         ");
     } catch (\Throwable $ignored) {
     }
@@ -139,6 +139,7 @@ try {
     $conn = getDatabaseConnection();
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $conn->set_charset('utf8mb4');
+    @$conn->query("SET NAMES utf8mb4 COLLATE utf8mb4_general_ci");
     fr_ensure_tables($conn);
 
     $input  = fr_read_input();
@@ -469,9 +470,9 @@ try {
                 $dedupStmt = $conn->prepare("
                     SELECT b.branch_id, b.user_id, b.embedding_cipher, b.embedding_iv, b.embedding_tag,
                            b.embedding_sha256, b.key_version, b.embedding_dim,
-                           COALESCE(u.username, b.user_id) AS username
+                           COALESCE(u.username COLLATE utf8mb4_general_ci, b.user_id COLLATE utf8mb4_general_ci) AS username
                     FROM user_face_biometrics b
-                    LEFT JOIN users u ON u.user_id = b.user_id AND u.acc_no = b.branch_id
+                    LEFT JOIN users u ON u.user_id COLLATE utf8mb4_general_ci = b.user_id COLLATE utf8mb4_general_ci AND u.acc_no = b.branch_id
                     WHERE b.is_active = 1
                     FOR UPDATE
                 ");

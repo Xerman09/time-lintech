@@ -134,7 +134,7 @@ function fk_ensure_tables(mysqli $conn): void
                 `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 UNIQUE KEY `uq_face_branch_user` (`branch_id`, `user_id`),
                 KEY `idx_face_branch_active` (`branch_id`, `is_active`)
-            )
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
         ");
         @$conn->query("
             CREATE TABLE IF NOT EXISTS `face_attendance_nonces` (
@@ -149,7 +149,7 @@ function fk_ensure_tables(mysqli $conn): void
                 `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE KEY `uq_fan_nonce` (`nonce`),
                 KEY `idx_fan_branch_time` (`branch_id`, `created_at`)
-            )
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
         ");
         @$conn->query("
             CREATE TABLE IF NOT EXISTS `face_attendance_logs` (
@@ -167,7 +167,7 @@ function fk_ensure_tables(mysqli $conn): void
                 `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 KEY `idx_fal_branch_date` (`branch_id`, `created_at`),
                 KEY `idx_fal_user` (`user_id`, `created_at`)
-            )
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
         ");
         $chkCap = @$conn->query("SHOW COLUMNS FROM `face_attendance_logs` LIKE 'capture_image'");
         if ($chkCap && $chkCap->num_rows === 0) {
@@ -419,13 +419,13 @@ function fk_build_feed_and_stats(mysqli $conn, int $branchId, string $today): ar
     } catch (\Throwable $ignored) {
     }
 
-    $firstExpr = $hasUserNameCols ? "COALESCE(ui.first_name, u.first_name, '')" : "COALESCE(ui.first_name, '')";
-    $lastExpr  = $hasUserNameCols ? "COALESCE(ui.last_name, u.last_name, '')" : "COALESCE(ui.last_name, '')";
+    $firstExpr = $hasUserNameCols ? "COALESCE(ui.first_name COLLATE utf8mb4_general_ci, u.first_name COLLATE utf8mb4_general_ci, '')" : "COALESCE(ui.first_name COLLATE utf8mb4_general_ci, '')";
+    $lastExpr  = $hasUserNameCols ? "COALESCE(ui.last_name COLLATE utf8mb4_general_ci, u.last_name COLLATE utf8mb4_general_ci, '')" : "COALESCE(ui.last_name COLLATE utf8mb4_general_ci, '')";
 
     $cntStmt = $conn->prepare("
         SELECT COUNT(*) AS c
         FROM user_face_biometrics b
-        INNER JOIN users u ON u.user_id = b.user_id AND u.acc_no = b.branch_id
+        INNER JOIN users u ON u.user_id COLLATE utf8mb4_general_ci = b.user_id COLLATE utf8mb4_general_ci AND u.acc_no = b.branch_id
         WHERE b.branch_id = ? AND b.is_active = 1 AND u.status <> '0'
     ");
     $cntStmt->bind_param('i', $branchId);
@@ -443,13 +443,15 @@ function fk_build_feed_and_stats(mysqli $conn, int $branchId, string $today): ar
             (
                 SELECT f.similarity_score
                 FROM face_attendance_logs f
-                WHERE f.branch_id = a.branch_id AND f.user_id = a.user_id AND f.status = 'accepted'
+                WHERE f.branch_id = a.branch_id
+                  AND f.user_id COLLATE utf8mb4_general_ci = a.user_id COLLATE utf8mb4_general_ci
+                  AND f.status COLLATE utf8mb4_general_ci = 'accepted'
                   AND DATE(f.created_at) = a.work_date
                 ORDER BY f.id DESC LIMIT 1
             ) AS last_similarity
         FROM attendance_shift a
-        LEFT JOIN users u ON u.user_id = a.user_id AND u.acc_no = a.branch_id
-        LEFT JOIN user_information ui ON ui.user_id = a.user_id
+        LEFT JOIN users u ON u.user_id COLLATE utf8mb4_general_ci = a.user_id COLLATE utf8mb4_general_ci AND u.acc_no = a.branch_id
+        LEFT JOIN user_information ui ON ui.user_id COLLATE utf8mb4_general_ci = a.user_id COLLATE utf8mb4_general_ci
         LEFT JOIN departments d ON d.id = u.department_id
         WHERE a.branch_id = ? AND a.work_date = ?
         ORDER BY COALESCE(a.updated_at, a.created_at) DESC, a.id DESC
@@ -527,6 +529,7 @@ try {
     $conn = getDatabaseConnection();
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $conn->set_charset('utf8mb4');
+    @$conn->query("SET NAMES utf8mb4 COLLATE utf8mb4_general_ci");
     fk_ensure_tables($conn);
 
     $action   = trim((string)($_GET['action'] ?? $input['action'] ?? 'bootstrap'));
@@ -722,8 +725,8 @@ try {
             } catch (\Throwable $ignored) {
             }
             $uFirstSel = $hasUserNameCols ? "u.first_name, u.last_name," : "'' AS first_name, '' AS last_name,";
-            $dFirstExpr = $hasUserNameCols ? "COALESCE(ui.first_name, u.first_name, '')" : "COALESCE(ui.first_name, '')";
-            $dLastExpr  = $hasUserNameCols ? "COALESCE(ui.last_name, u.last_name, '')" : "COALESCE(ui.last_name, '')";
+            $dFirstExpr = $hasUserNameCols ? "COALESCE(ui.first_name COLLATE utf8mb4_general_ci, u.first_name COLLATE utf8mb4_general_ci, '')" : "COALESCE(ui.first_name COLLATE utf8mb4_general_ci, '')";
+            $dLastExpr  = $hasUserNameCols ? "COALESCE(ui.last_name COLLATE utf8mb4_general_ci, u.last_name COLLATE utf8mb4_general_ci, '')" : "COALESCE(ui.last_name COLLATE utf8mb4_general_ci, '')";
 
             $stmtFaces = $conn->prepare("
                 SELECT b.user_id, b.embedding_cipher, b.embedding_iv, b.embedding_tag, b.key_version, b.embedding_dim,
@@ -733,8 +736,8 @@ try {
                        COALESCE(ui.image, '') AS image,
                        COALESCE(d.dept_name, '') AS dept_name
                 FROM user_face_biometrics b
-                INNER JOIN users u ON u.user_id = b.user_id AND u.acc_no = b.branch_id
-                LEFT JOIN user_information ui ON ui.user_id = b.user_id
+                INNER JOIN users u ON u.user_id COLLATE utf8mb4_general_ci = b.user_id COLLATE utf8mb4_general_ci AND u.acc_no = b.branch_id
+                LEFT JOIN user_information ui ON ui.user_id COLLATE utf8mb4_general_ci = b.user_id COLLATE utf8mb4_general_ci
                 LEFT JOIN departments d ON d.id = u.department_id
                 WHERE b.branch_id = ? AND b.is_active = 1 AND u.status <> '0'
             ");
