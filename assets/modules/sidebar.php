@@ -155,6 +155,7 @@ if (!function_exists('sidebar')):
     $b = new SidebarBuilder();
 
     $pendingLeaveBadge = '';
+    $pendingOvertimeBadge = '';
     if (in_array($sessionRole, ['admin', 'superadmin'], true) && !empty($_SESSION['acc_no'])) {
       try {
         if (!function_exists('getDatabaseConnection')) {
@@ -170,6 +171,20 @@ if (!function_exists('sidebar')):
           $pendingLeaveBadge = (string)$pendingCount;
         }
       } catch (\Throwable $e) {}
+      try {
+        if (isset($sidebarDb) && $sidebarDb instanceof mysqli) {
+          $otStmt = $sidebarDb->prepare("SELECT COUNT(*) AS c FROM overtime_requests WHERE acc_no = ? AND status = 'pending'");
+          if ($otStmt) {
+            $otStmt->bind_param('i', $_SESSION['acc_no']);
+            $otStmt->execute();
+            $otPendingCount = (int)($otStmt->get_result()->fetch_assoc()['c'] ?? 0);
+            $otStmt->close();
+            if ($otPendingCount > 0) {
+              $pendingOvertimeBadge = (string)$otPendingCount;
+            }
+          }
+        }
+      } catch (\Throwable $e) {}
     }
 
     // Default menu (no roles set => visible to all)
@@ -178,7 +193,7 @@ if (!function_exists('sidebar')):
         ? can_access_dtr_generator((string)$sessionRole)
         : in_array(strtolower(trim((string)$sessionRole)), ['superadmin', 'admin'], true);
 
-      $builderFn = function (SidebarBuilder $b, string $DIR) use ($pendingLeaveBadge, $canDtr) {
+      $builderFn = function (SidebarBuilder $b, string $DIR) use ($pendingLeaveBadge, $pendingOvertimeBadge, $canDtr) {
         // SELF-SERVICE (All employees)
         $b->section('SELF-SERVICE')
           ->link('shift', 'Shift', 'fa-solid fa-clock', 'pages/shifts.php')
@@ -190,6 +205,7 @@ if (!function_exists('sidebar')):
           ->link('user', 'User Management', 'fa-solid fa-users', 'pages/users.php', '', ['superadmin', 'admin'])
           ->link('department', 'Department Management', 'fa-solid fa-building-user', 'pages/departments.php', '', ['superadmin', 'admin'])
           ->link('leave_approvals', 'Leave Approvals', 'fa-solid fa-clipboard-check', 'pages/leave_approvals.php', $pendingLeaveBadge, ['superadmin', 'admin'])
+          ->link('overtime_approvals', 'Overtime Approvals', 'fa-solid fa-user-clock', 'pages/overtime_approvals.php', $pendingOvertimeBadge, ['superadmin', 'admin'])
           ->link('holidays', 'Holiday Registration', 'fa-solid fa-calendar-plus', 'pages/holidays.php', '', ['superadmin', 'admin']);
 
         // ATTENDANCE & REPORTS

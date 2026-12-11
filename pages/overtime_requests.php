@@ -109,6 +109,13 @@ $isAdmin = in_array($role, ['admin', 'superadmin'], true);
                         </div>
 
                         <div class="flex items-center gap-2 shrink-0">
+                            <?php if ($isAdmin): ?>
+                                <a href="overtime_approvals.php"
+                                    class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition">
+                                    <i class="fa-solid fa-clipboard-check text-indigo-600"></i>
+                                    <span>Go to Approvals</span>
+                                </a>
+                            <?php endif; ?>
                             <button type="button" id="openModalBtn"
                                 class="btn-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-all">
                                 <i class="fa-solid fa-plus"></i>

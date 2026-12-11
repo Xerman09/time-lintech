@@ -163,25 +163,64 @@ try {
             break;
         }
 
+        case 'departments': {
+            if (!$isAdmin) {
+                throw new Exception('Unauthorized.');
+            }
+            $stmt = $conn->prepare("SELECT id, dept_name FROM departments WHERE branch_id = ? AND is_active = 1 AND deleted_at IS NULL ORDER BY dept_name ASC");
+            $stmt->bind_param('i', $accNo);
+            $stmt->execute();
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+
+            $res['success'] = true;
+            $res['data'] = $rows;
+            break;
+        }
+
         case 'list': {
+            $viewAll      = (($_GET['view_all'] ?? '0') === '1');
             $statusFilter = strtolower(trim((string)($_GET['status'] ?? '')));
+            $deptFilter   = trim((string)($_GET['department_id'] ?? ''));
+            $dateFrom     = trim((string)($_GET['date_from'] ?? ''));
+            $dateTo       = trim((string)($_GET['date_to'] ?? ''));
             $search       = trim((string)($_GET['search'] ?? ''));
 
-            $conditions = ['o.acc_no = ?', 'o.user_id COLLATE utf8mb4_general_ci = ?'];
-            $params     = [$accNo, $userId];
-            $types      = 'is';
+            $conditions = ['o.acc_no = ?'];
+            $params     = [$accNo];
+            $types      = 'i';
+
+            if (!($viewAll && $isAdmin)) {
+                $conditions[] = 'o.user_id COLLATE utf8mb4_general_ci = ?';
+                $params[]     = $userId;
+                $types       .= 's';
+            }
 
             if ($statusFilter !== '' && $statusFilter !== 'all') {
                 $conditions[] = 'o.status = ?';
                 $params[]     = $statusFilter;
                 $types       .= 's';
             }
+            if ($deptFilter !== '' && $deptFilter !== 'all' && $viewAll && $isAdmin) {
+                $conditions[] = 'u.department_id = ?';
+                $params[]     = (int)$deptFilter;
+                $types       .= 'i';
+            }
+            if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+                $conditions[] = 'o.overtime_date >= ?';
+                $params[]     = $dateFrom;
+                $types       .= 's';
+            }
+            if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+                $conditions[] = 'o.overtime_date <= ?';
+                $params[]     = $dateTo;
+                $types       .= 's';
+            }
             if ($search !== '') {
-                $conditions[] = '(o.reason LIKE ? OR COALESCE(o.manager_remarks, "") LIKE ?)';
+                $conditions[] = '(CONCAT(COALESCE(u.first_name, ""), " ", COALESCE(u.last_name, "")) LIKE ? OR COALESCE(u.username, "") LIKE ? OR COALESCE(d.dept_name, "") LIKE ? OR o.reason LIKE ? OR COALESCE(o.manager_remarks, "") LIKE ?)';
                 $term = '%' . $search . '%';
-                $params[] = $term;
-                $params[] = $term;
-                $types   .= 'ss';
+                array_push($params, $term, $term, $term, $term, $term);
+                $types .= 'sssss';
             }
 
             $whereSql = implode(' AND ', $conditions);
@@ -203,9 +242,173 @@ try {
                         u.first_name,
                         u.last_name,
                         u.username,
+                        u.email,
+                        u.department_id,
                         COALESCE(d.dept_name, 'No Department') AS dept_name,
                         m.first_name AS manager_first_name,
                         m.last_name AS manager_last_name
+                    FROM overtime_requests o
+                    JOIN users u
+                        ON o.user_id COLLATE utf8mb4_general_ci = u.user_id COLLATE utf8mb4_general_ci
+                       AND u.acc_no = o.acc_no
+                    LEFT JOIN departments d
+                        ON u.department_id = d.id AND d.branch_id = o.acc_no
+                    LEFT JOIN users m
+                        ON o.manager_id COLLATE utf8mb4_general_ci = m.user_id COLLATE utf8mb4_general_ci
+                       AND m.acc_no = o.acc_no
+                    WHERE {$whereSql}
+                    ORDER BY
+                        FIELD(o.status, 'pending', 'approved', 'rejected', 'cancelled'),
+                        o.overtime_date DESC,
+                        o.created_at DESC";
+
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param($types, ...$params);
+            $stmt->execute();
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+
+            $res['success'] = true;
+            $res['data'] = $rows;
+            break;
+        }
+
+        case 'stats': {
+            $viewAll = (($_GET['view_all'] ?? '0') === '1');
+            if ($viewAll && $isAdmin) {
+                $stmt = $conn->prepare("SELECT
+                            COUNT(*) AS total_count,
+                            SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_count,
+                            SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved_count,
+                            SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) AS rejected_count,
+                            COALESCE(SUM(CASE WHEN status = 'approved' THEN total_hours ELSE 0 END), 0) AS total_approved_hours
+                        FROM overtime_requests
+                        WHERE acc_no = ?");
+                $stmt->bind_param('i', $accNo);
+            } else {
+                $stmt = $conn->prepare("SELECT
+                            COUNT(*) AS total_count,
+                            SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_count,
+                            SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved_count,
+                            SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) AS rejected_count,
+                            COALESCE(SUM(CASE WHEN status = 'approved' THEN total_hours ELSE 0 END), 0) AS total_approved_hours
+                        FROM overtime_requests
+                        WHERE acc_no = ? AND user_id COLLATE utf8mb4_general_ci = ?");
+                $stmt->bind_param('is', $accNo, $userId);
+            }
+            $stmt->execute();
+            $stats = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+
+            $res['success'] = true;
+            $res['data'] = [
+                'total'                => (int)($stats['total_count'] ?? 0),
+                'pending'              => (int)($stats['pending_count'] ?? 0),
+                'approved'             => (int)($stats['approved_count'] ?? 0),
+                'rejected'             => (int)($stats['rejected_count'] ?? 0),
+                'total_approved_hours' => round((float)($stats['total_approved_hours'] ?? 0), 2),
+            ];
+            break;
+        }
+
+        case 'update_status': {
+            if (!$isAdmin) {
+                throw new Exception('Unauthorized to review or update overtime requests.');
+            }
+
+            $requestId = (int)($_POST['request_id'] ?? 0);
+            $newStatus = strtolower(trim((string)($_POST['new_status'] ?? '')));
+            $remarks   = trim((string)($_POST['manager_remarks'] ?? ''));
+
+            if (!in_array($newStatus, ['approved', 'rejected'], true)) {
+                throw new Exception('Invalid status. Must be approved or rejected.');
+            }
+            if ($requestId <= 0) {
+                throw new Exception('Invalid overtime request ID.');
+            }
+            if (mb_strlen($remarks) > 500) {
+                $remarks = mb_substr($remarks, 0, 500);
+            }
+
+            $chk = $conn->prepare("SELECT id, status FROM overtime_requests WHERE id = ? AND acc_no = ? LIMIT 1");
+            $chk->bind_param('ii', $requestId, $accNo);
+            $chk->execute();
+            $existing = $chk->get_result()->fetch_assoc();
+            $chk->close();
+
+            if (!$existing) {
+                throw new Exception('Overtime request not found or unauthorized.');
+            }
+
+            $upd = $conn->prepare("UPDATE overtime_requests
+                SET status = ?, manager_id = ?, manager_remarks = ?, reviewed_at = NOW(), updated_at = NOW()
+                WHERE id = ? AND acc_no = ?");
+            $upd->bind_param('sssii', $newStatus, $userId, $remarks, $requestId, $accNo);
+            $upd->execute();
+            $upd->close();
+
+            $res['success'] = true;
+            $res['data'] = 'Overtime request has been ' . $newStatus . ' successfully.';
+            break;
+        }
+
+        case 'export_csv': {
+            if (!$isAdmin) {
+                throw new Exception('Unauthorized to export overtime reports.');
+            }
+
+            $statusFilter = strtolower(trim((string)($_GET['status'] ?? '')));
+            $deptFilter   = trim((string)($_GET['department_id'] ?? ''));
+            $dateFrom     = trim((string)($_GET['date_from'] ?? ''));
+            $dateTo       = trim((string)($_GET['date_to'] ?? ''));
+            $search       = trim((string)($_GET['search'] ?? ''));
+
+            $conditions = ['o.acc_no = ?'];
+            $params     = [$accNo];
+            $types      = 'i';
+
+            if ($statusFilter !== '' && $statusFilter !== 'all') {
+                $conditions[] = 'o.status = ?';
+                $params[]     = $statusFilter;
+                $types       .= 's';
+            }
+            if ($deptFilter !== '' && $deptFilter !== 'all') {
+                $conditions[] = 'u.department_id = ?';
+                $params[]     = (int)$deptFilter;
+                $types       .= 'i';
+            }
+            if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+                $conditions[] = 'o.overtime_date >= ?';
+                $params[]     = $dateFrom;
+                $types       .= 's';
+            }
+            if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+                $conditions[] = 'o.overtime_date <= ?';
+                $params[]     = $dateTo;
+                $types       .= 's';
+            }
+            if ($search !== '') {
+                $conditions[] = '(CONCAT(COALESCE(u.first_name, ""), " ", COALESCE(u.last_name, "")) LIKE ? OR COALESCE(u.username, "") LIKE ? OR o.reason LIKE ?)';
+                $term = '%' . $search . '%';
+                array_push($params, $term, $term, $term);
+                $types .= 'sss';
+            }
+
+            $whereSql = implode(' AND ', $conditions);
+            $sql = "SELECT
+                        o.id,
+                        CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) AS employee_name,
+                        u.username,
+                        COALESCE(d.dept_name, 'No Department') AS dept_name,
+                        o.overtime_date,
+                        o.start_time,
+                        o.end_time,
+                        o.total_hours,
+                        o.status,
+                        o.reason,
+                        CONCAT(COALESCE(m.first_name, ''), ' ', COALESCE(m.last_name, '')) AS manager_name,
+                        COALESCE(o.manager_remarks, '') AS manager_remarks,
+                        o.created_at
                     FROM overtime_requests o
                     JOIN users u
                         ON o.user_id COLLATE utf8mb4_general_ci = u.user_id COLLATE utf8mb4_general_ci
@@ -224,34 +427,34 @@ try {
             $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
             $stmt->close();
 
-            $res['success'] = true;
-            $res['data'] = $rows;
-            break;
-        }
-
-        case 'stats': {
-            $stmt = $conn->prepare("SELECT
-                        COUNT(*) AS total_count,
-                        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_count,
-                        SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved_count,
-                        SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) AS rejected_count,
-                        COALESCE(SUM(CASE WHEN status = 'approved' THEN total_hours ELSE 0 END), 0) AS total_approved_hours
-                    FROM overtime_requests
-                    WHERE acc_no = ? AND user_id COLLATE utf8mb4_general_ci = ?");
-            $stmt->bind_param('is', $accNo, $userId);
-            $stmt->execute();
-            $stats = $stmt->get_result()->fetch_assoc();
-            $stmt->close();
-
-            $res['success'] = true;
-            $res['data'] = [
-                'total'                => (int)($stats['total_count'] ?? 0),
-                'pending'              => (int)($stats['pending_count'] ?? 0),
-                'approved'             => (int)($stats['approved_count'] ?? 0),
-                'rejected'             => (int)($stats['rejected_count'] ?? 0),
-                'total_approved_hours' => round((float)($stats['total_approved_hours'] ?? 0), 2),
-            ];
-            break;
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="Overtime_Requests_' . date('Ymd_His') . '.csv"');
+            echo "\xEF\xBB\xBF";
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'ID', 'Employee Name', 'Username', 'Department',
+                'Overtime Date', 'Start Time', 'End Time', 'Hours',
+                'Status', 'Reason', 'Reviewed By', 'Manager Remarks', 'Requested At'
+            ]);
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    $r['id'],
+                    trim((string)$r['employee_name']),
+                    $r['username'],
+                    $r['dept_name'],
+                    $r['overtime_date'],
+                    $r['start_time'],
+                    $r['end_time'],
+                    $r['total_hours'],
+                    ucfirst((string)$r['status']),
+                    $r['reason'],
+                    trim((string)$r['manager_name']),
+                    $r['manager_remarks'],
+                    $r['created_at'],
+                ]);
+            }
+            fclose($out);
+            exit;
         }
 
         case 'cancel': {
