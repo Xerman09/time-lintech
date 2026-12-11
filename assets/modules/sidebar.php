@@ -196,7 +196,8 @@ if (!function_exists('sidebar')):
         }
 
         $b->link('import_attendance', 'Import Attendance', 'fa-solid fa-file-import', 'pages/import_attendance.php', '', ['superadmin', 'admin'])
-          ->link('holidays', 'Holiday Registration', 'fa-solid fa-calendar-plus', 'pages/holidays.php', '', ['superadmin', 'admin']);
+          ->link('holidays', 'Holiday Registration', 'fa-solid fa-calendar-plus', 'pages/holidays.php', '', ['superadmin', 'admin'])
+          ->link('cooperative', 'Cooperative Management', 'fa-solid fa-hand-holding-dollar', 'pages/cooperative_management.php', '', ['superadmin', 'admin']);
 
         // ADMINISTRATION
         $b->section('ADMINISTRATION')

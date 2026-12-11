@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':collation-general-ci-v1'
+        ':coop-mgmt-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -176,6 +176,24 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 KEY `idx_fal_branch_date` (`branch_id`, `created_at`),
                 KEY `idx_fal_user` (`user_id`, `created_at`)
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
+            "CREATE TABLE IF NOT EXISTS `cooperative_deductions` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `branch_id` INT NOT NULL,
+                `user_id` VARCHAR(20) NOT NULL,
+                `deduction_type` VARCHAR(80) NOT NULL,
+                `amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                `frequency` VARCHAR(30) NOT NULL DEFAULT 'per_cutoff',
+                `effective_from` DATE NULL DEFAULT NULL,
+                `effective_to` DATE NULL DEFAULT NULL,
+                `status` VARCHAR(20) NOT NULL DEFAULT 'active',
+                `remarks` VARCHAR(500) NULL DEFAULT NULL,
+                `created_by` VARCHAR(50) NULL DEFAULT NULL,
+                `updated_by` VARCHAR(50) NULL DEFAULT NULL,
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` DATETIME NULL DEFAULT NULL,
+                KEY `idx_coop_branch_status` (`branch_id`, `status`),
+                KEY `idx_coop_branch_user` (`branch_id`, `user_id`)
             ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
         ];
 
@@ -334,7 +352,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
         }
 
         // 9. Normalize collation on newly created tables to utf8mb4_general_ci (MySQL 8 compatibility)
-        foreach (['user_face_biometrics', 'face_registration_challenges', 'face_attendance_nonces', 'face_attendance_logs', 'holidays'] as $tbl) {
+        foreach (['user_face_biometrics', 'face_registration_challenges', 'face_attendance_nonces', 'face_attendance_logs', 'holidays', 'cooperative_deductions'] as $tbl) {
             try {
                 $tRes = $conn->query("SHOW TABLE STATUS LIKE '{$tbl}'");
                 $tRow = $tRes ? $tRes->fetch_assoc() : null;
