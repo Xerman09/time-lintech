@@ -31,12 +31,12 @@ if (!in_array($role, ['admin', 'superadmin'], true)) {
 
     <style>
         body { font-family: 'Outfit', sans-serif; }
-        .main-body { max-height: calc(100vh - 4rem); overflow-y: auto; }
+        .main-body { max-height: calc(100vh - 4rem); overflow-y: auto; overflow-x: hidden; }
         .card {
             background: #ffffff;
             border: 1px solid rgba(226, 232, 240, 0.9);
             border-radius: 1rem;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         }
         .dark .card {
             background: #0f172a;
@@ -67,25 +67,34 @@ if (!in_array($role, ['admin', 'superadmin'], true)) {
         .btn-primary {
             background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
             color: #ffffff;
-            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
         }
         .btn-primary:hover:not(:disabled) {
-            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+            box-shadow: 0 6px 18px rgba(79, 70, 229, 0.34);
             transform: translateY(-1px);
         }
         .dropzone {
-            border: 2px dashed #cbd5e1;
-            border-radius: 1rem;
-            background: #f8fafc;
-            transition: all 0.2s ease;
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 0.9rem;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+        .dropzone:hover {
+            border-color: #818cf8;
+            background: #f5f7ff;
         }
         .dark .dropzone {
             border-color: #334155;
             background: rgba(30, 41, 59, 0.45);
         }
+        .dark .dropzone:hover {
+            border-color: #6366f1;
+            background: rgba(49, 46, 129, 0.25);
+        }
         .dropzone.drag-over {
             border-color: #4f46e5;
-            background: rgba(79, 70, 229, 0.07);
+            background: rgba(79, 70, 229, 0.08);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
         }
         .filter-tab {
             padding: 0.35rem 0.8rem;
@@ -129,92 +138,126 @@ if (!in_array($role, ['admin', 'superadmin'], true)) {
         <div class="flex-1 flex flex-col min-w-0">
             <?php navbar(); ?>
 
-            <main class="flex-1 main-body">
-                <div class="mx-auto max-w-[1440px] px-4 sm:px-6 py-6 space-y-5">
+            <main class="flex-1 main-body min-w-0">
+                <div class="mx-auto w-full max-w-[1360px] px-4 sm:px-6 py-6 space-y-5">
 
                     <!-- Page Header -->
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100/80 text-indigo-600 flex items-center justify-center text-lg shadow-sm shrink-0">
+                    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                            <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg shadow-xs shrink-0">
                                 <i class="fa-solid fa-file-import"></i>
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <div class="flex items-center gap-2.5 flex-wrap">
-                                    <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Import Attendance</h1>
-                                    <span id="tzBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                                    <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Import Attendance</h1>
+                                    <span id="tzBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
                                         <i class="fa-solid fa-earth-americas text-[10px]"></i> —
                                     </span>
                                 </div>
-                                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                                    Bulk upload employee attendance logs from Excel (.xlsx) or CSV (.csv) using the standard template, with full validation preview before saving.
+                                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Bulk upload employee attendance logs from Excel (.xlsx) or CSV (.csv) with full validation preview before saving.
                                 </p>
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
                             <a href="../api/import_attendance.php?action=template_xlsx"
-                                class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm inline-flex items-center gap-2 transition-all">
+                                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs inline-flex items-center gap-2 transition-all">
                                 <i class="fa-solid fa-file-excel"></i>
-                                <span>Download Excel Template (.xlsx)</span>
+                                <span>Excel Template (.xlsx)</span>
                             </a>
                             <a href="../api/import_attendance.php?action=template_csv"
-                                class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-xs inline-flex items-center gap-2 transition-all">
-                                <i class="fa-solid fa-file-csv text-teal-600"></i>
-                                <span>Download CSV Template</span>
+                                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-2xs inline-flex items-center gap-2 transition-all">
+                                <i class="fa-solid fa-file-csv text-teal-600 dark:text-teal-400"></i>
+                                <span>CSV Template</span>
                             </a>
                         </div>
                     </div>
 
-                    <!-- Step 1: Upload & Template Guide -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Compact Workflow Strip -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="card px-3.5 py-2.5 flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold inline-flex items-center justify-center shrink-0">1</span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Download Template</div>
+                                <div class="text-[11px] text-slate-400 truncate">Fill in employee punches &amp; dates</div>
+                            </div>
+                        </div>
+                        <div class="card px-3.5 py-2.5 flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold inline-flex items-center justify-center shrink-0">2</span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Upload &amp; Validate</div>
+                                <div class="text-[11px] text-slate-400 truncate">Check rows for errors or duplicates</div>
+                            </div>
+                        </div>
+                        <div class="card px-3.5 py-2.5 flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-extrabold inline-flex items-center justify-center shrink-0">3</span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Confirm Import</div>
+                                <div class="text-[11px] text-slate-400 truncate">Save verified logs to attendance</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upload & Template Guide -->
+                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
 
                         <!-- Upload Card -->
-                        <section class="lg:col-span-7 card p-5 space-y-4">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold inline-flex items-center justify-center">1</span>
-                                    <h2 class="text-base font-bold text-slate-800">Upload Filled Attendance File</h2>
+                        <section class="xl:col-span-7 min-w-0 card p-5 sm:p-6 space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold inline-flex items-center justify-center shadow-xs">
+                                        <i class="fa-solid fa-cloud-arrow-up text-[11px]"></i>
+                                    </span>
+                                    <div>
+                                        <h2 class="text-base font-bold text-slate-800 dark:text-white leading-tight">Upload Attendance File</h2>
+                                        <p class="text-[11px] text-slate-400">Up to 2,000 rows per upload</p>
+                                    </div>
                                 </div>
-                                <span class="text-xs text-slate-400">Supports .xlsx &amp; .csv (max 5 MB)</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">.xlsx</span>
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">.csv</span>
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Max 5 MB</span>
+                                </div>
                             </div>
 
                             <!-- Drag & Drop Zone -->
-                            <div id="dropzone" class="dropzone p-7 text-center cursor-pointer select-none">
+                            <div id="dropzone" class="dropzone px-5 py-8 text-center cursor-pointer select-none">
                                 <input type="file" id="fileInput" accept=".xlsx,.csv" class="hidden" />
-                                <div id="dropzoneEmpty" class="space-y-2">
-                                    <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xl">
+                                <div id="dropzoneEmpty" class="space-y-2.5">
+                                    <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/60 flex items-center justify-center text-xl">
                                         <i class="fa-solid fa-cloud-arrow-up"></i>
                                     </div>
-                                    <div class="text-sm font-semibold text-slate-700">
-                                        Drag &amp; drop your file here, or <span class="text-indigo-600 underline">browse files</span>
+                                    <div class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                        Drag &amp; drop your file here, or <span class="text-indigo-600 dark:text-indigo-400 underline underline-offset-2">browse files</span>
                                     </div>
-                                    <p class="text-xs text-slate-400">
-                                        Use the Excel or CSV template above. Up to 2,000 rows per upload.
+                                    <p class="text-xs text-slate-400 max-w-md mx-auto">
+                                        Use the standard Excel or CSV template so all columns map automatically.
                                     </p>
                                 </div>
 
-                                <div id="dropzoneSelected" class="hidden flex items-center justify-between gap-3 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-left">
+                                <div id="dropzoneSelected" class="hidden flex items-center justify-between gap-3 bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-left shadow-2xs">
                                     <div class="flex items-center gap-3 min-w-0">
-                                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center shrink-0">
+                                        <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center shrink-0">
                                             <i id="selectedFileIcon" class="fa-solid fa-file-excel text-lg"></i>
                                         </div>
                                         <div class="min-w-0">
-                                            <div id="selectedFileName" class="text-sm font-bold text-slate-800 truncate">—</div>
+                                            <div id="selectedFileName" class="text-sm font-bold text-slate-800 dark:text-white truncate">—</div>
                                             <div id="selectedFileSize" class="text-xs text-slate-400 mono">—</div>
                                         </div>
                                     </div>
                                     <button type="button" id="clearFileBtn"
-                                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors shrink-0">
+                                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors shrink-0">
                                         <i class="fa-solid fa-xmark mr-1"></i>Remove
                                     </button>
                                 </div>
                             </div>
 
-                            <!-- Import Options Row -->
-                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pt-1">
-                                <div class="sm:col-span-7">
-                                    <label for="duplicateMode" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                                        When Employee + Work Date Already Exists
+                            <!-- Import Options & Action Row -->
+                            <div class="pt-1 space-y-3 sm:space-y-0 sm:grid sm:grid-cols-12 sm:gap-3 sm:items-end">
+                                <div class="sm:col-span-7 min-w-0">
+                                    <label for="duplicateMode" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                                        Duplicate Record Handling
                                     </label>
                                     <select id="duplicateMode" class="input text-sm font-medium">
                                         <option value="skip" selected>Skip existing records (keep database untouched)</option>
@@ -223,7 +266,7 @@ if (!in_array($role, ['admin', 'superadmin'], true)) {
                                 </div>
                                 <div class="sm:col-span-5">
                                     <button type="button" id="previewBtn" disabled
-                                        class="btn-primary w-full py-2.5 px-4 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                                        class="btn-primary w-full py-2.5 px-4 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all disabled:opacity-45 disabled:cursor-not-allowed">
                                         <i class="fa-solid fa-magnifying-glass-chart text-xs"></i>
                                         <span>Validate &amp; Preview</span>
                                     </button>
@@ -232,66 +275,88 @@ if (!in_array($role, ['admin', 'superadmin'], true)) {
                         </section>
 
                         <!-- Template Format Guide Card -->
-                        <section class="lg:col-span-5 card p-5 space-y-3.5">
+                        <section class="xl:col-span-5 min-w-0 card p-5 sm:p-6 space-y-4">
                             <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center">
-                                        <i class="fa-solid fa-list-check text-[10px]"></i>
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-list-check text-[11px]"></i>
                                     </span>
-                                    <h2 class="text-base font-bold text-slate-800">Template Format Guide</h2>
+                                    <div class="min-w-0">
+                                        <h2 class="text-base font-bold text-slate-800 dark:text-white leading-tight truncate">Template Columns</h2>
+                                        <p class="text-[11px] text-slate-400">Expected column structure</p>
+                                    </div>
                                 </div>
                                 <button type="button" id="toggleEmpDirBtn"
-                                    class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1">
+                                    class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold text-indigo-700 dark:text-indigo-300 inline-flex items-center gap-1.5 transition shrink-0">
                                     <i class="fa-solid fa-users text-[11px]"></i>
                                     <span id="empCountLabel">Employees</span>
                                 </button>
                             </div>
 
-                            <div class="overflow-x-auto rounded-xl border border-slate-200/80">
-                                <table class="min-w-full text-xs">
-                                    <thead>
-                                        <tr class="bg-slate-50 text-slate-500 border-b border-slate-200/80 text-left">
-                                            <th class="px-3 py-2 font-bold">Column</th>
-                                            <th class="px-3 py-2 font-bold">Required</th>
-                                            <th class="px-3 py-2 font-bold">Format / Example</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100">
-                                        <tr>
-                                            <td class="px-3 py-1.5 font-bold text-slate-800">Username</td>
-                                            <td class="px-3 py-1.5"><span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">Required</span></td>
-                                            <td class="px-3 py-1.5 text-slate-500">Username, User ID, or Email</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="px-3 py-1.5 font-bold text-slate-800">Work Date</td>
-                                            <td class="px-3 py-1.5"><span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">Required</span></td>
-                                            <td class="px-3 py-1.5 mono text-slate-500">2026-12-01</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="px-3 py-1.5 font-bold text-slate-800">Time In</td>
-                                            <td class="px-3 py-1.5"><span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">Required</span></td>
-                                            <td class="px-3 py-1.5 mono text-slate-500">09:00 or 09:00:00</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="px-3 py-1.5 font-semibold text-slate-700">Break In / Out</td>
-                                            <td class="px-3 py-1.5"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold text-[10px]">Optional</span></td>
-                                            <td class="px-3 py-1.5 mono text-slate-500">12:00 / 13:00</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="px-3 py-1.5 font-semibold text-slate-700">Time Out</td>
-                                            <td class="px-3 py-1.5"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold text-[10px]">Optional</span></td>
-                                            <td class="px-3 py-1.5 mono text-slate-500">18:00 (auto-rolls overnight)</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="px-3 py-1.5 font-semibold text-slate-700">Location / Notes</td>
-                                            <td class="px-3 py-1.5"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold text-[10px]">Optional</span></td>
-                                            <td class="px-3 py-1.5 text-slate-500">Office HQ / Remote</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                            <div class="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden bg-slate-50/40 dark:bg-slate-800/30">
+                                <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                                            <span>Username</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-bold text-[10px]">Required</span>
+                                        </div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Username, User ID, or Email</div>
+                                    </div>
+                                    <span class="mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">jdoe</span>
+                                </div>
+                                <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                                            <span>Work Date</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-bold text-[10px]">Required</span>
+                                        </div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">ISO date format</div>
+                                    </div>
+                                    <span class="mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">2026-12-01</span>
+                                </div>
+                                <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                                            <span>Time In</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-bold text-[10px]">Required</span>
+                                        </div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">24-hour time</div>
+                                    </div>
+                                    <span class="mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">09:00</span>
+                                </div>
+                                <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                            <span>Break In / Out</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold text-[10px]">Optional</span>
+                                        </div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Break start &amp; end</div>
+                                    </div>
+                                    <span class="mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">12:00 / 13:00</span>
+                                </div>
+                                <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                            <span>Time Out</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold text-[10px]">Optional</span>
+                                        </div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Auto-rolls overnight shifts</div>
+                                    </div>
+                                    <span class="mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">18:00</span>
+                                </div>
+                                <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                            <span>Location / Notes</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold text-[10px]">Optional</span>
+                                        </div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Site label or remark</div>
+                                    </div>
+                                    <span class="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">Office HQ</span>
+                                </div>
                             </div>
 
-                            <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3.5 py-2.5 text-xs text-indigo-700 flex items-start gap-2">
+                            <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 px-3.5 py-2.5 text-xs text-indigo-700 dark:text-indigo-300 flex items-start gap-2">
                                 <i class="fa-solid fa-circle-info mt-0.5 shrink-0"></i>
                                 <span>
                                     The <strong>Excel (.xlsx) template</strong> includes a second sheet (<strong>Instructions &amp; Employees</strong>) pre-filled with all employee usernames in this branch.
