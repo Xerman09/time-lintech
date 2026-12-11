@@ -385,10 +385,10 @@ require_login();
             return (s ?? '').toString().replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
         }
 
-        function renderSourceBadge(rec) {
+        function renderSourceBadge(rec, userId, workDate, employeeName) {
             const src = rec.attendance_source || '';
             if (src === 'face_recognition') {
-                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 whitespace-nowrap" title="${escapeHtml(rec.time_in_address || 'Face Recognition Kiosk')}"><i class="fa-solid fa-camera text-[9px]"></i> Face Recognition</span>`;
+                return `<button type="button" data-face-capture-user="${escapeHtml(userId)}" data-face-capture-date="${escapeHtml(workDate)}" data-face-capture-name="${escapeHtml(employeeName || '')}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 hover:border-violet-300 cursor-pointer whitespace-nowrap transition" title="Click to view captured face photo(s)"><i class="fa-solid fa-camera text-[9px]"></i> Face Recognition <i class="fa-regular fa-eye text-[9px] opacity-75"></i></button>`;
             }
             if (src === 'web_geotag') {
                 const locTitle = rec.time_in_address || (rec.time_in_lat != null && rec.time_in_lng != null ? `${rec.time_in_lat}, ${rec.time_in_lng}` : 'Geotagged Web Punch');
@@ -631,7 +631,7 @@ require_login();
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100 ${bi !== '—' ? 'text-slate-600' : 'text-slate-300'}">${bi}</td>
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100 ${bo !== '—' ? 'text-slate-600' : 'text-slate-300'}">${bo}</td>
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100 ${toTs !== '—' ? 'font-semibold text-slate-800' : 'text-slate-300'}">${toTs}</td>
-                                <td class="py-2.5 px-2 text-center text-xs border-l border-slate-100">${renderSourceBadge(rec)}</td>
+                                <td class="py-2.5 px-2 text-center text-xs border-l border-slate-100">${renderSourceBadge(rec, u.user_id, d, u.user_name)}</td>
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100 ${hasWorked ? 'font-bold text-indigo-700' : 'text-slate-400'}">${worked}</td>
                                 <td class="py-2.5 px-2 text-center mono text-xs border-l border-slate-100">
                                     ${isLate ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-bold border border-amber-200/60">${late}</span>` : `<span class="text-slate-400">${late}</span>`}
@@ -732,6 +732,7 @@ require_login();
         // Initial load with today's date
         loadReport().catch(err => alert(err.message));
     </script>
+    <script src="../assets/js/face_capture_viewer.js"></script>
 </body>
 
 </html>

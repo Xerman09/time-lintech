@@ -274,7 +274,7 @@ require_login();
         function renderSourceBadge(it) {
             const src = it.attendance_source || '';
             if (src === 'face_recognition') {
-                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700 border border-violet-200 whitespace-nowrap" title="${escapeHtml(it.time_in_address || 'Face Recognition Kiosk')}"><i class="fa-solid fa-camera text-[9px]"></i> Face Recognition</span>`;
+                return `<button type="button" data-face-capture-user="${escapeHtml(it.user_id)}" data-face-capture-date="${escapeHtml(it.work_date)}" data-face-capture-name="${escapeHtml(it.user_name || '')}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 hover:border-violet-300 cursor-pointer whitespace-nowrap transition" title="Click to view captured face photo(s)"><i class="fa-solid fa-camera text-[9px]"></i> Face Recognition <i class="fa-regular fa-eye text-[9px] opacity-75"></i></button>`;
             }
             if (src === 'web_geotag') {
                 const locTitle = it.time_in_address || (it.time_in_lat != null && it.time_in_lng != null ? `${it.time_in_lat}, ${it.time_in_lng}` : 'Geotagged Web Punch');
@@ -434,6 +434,7 @@ require_login();
 
         loadReport().catch(err => alert(err.message));
     </script>
+    <script src="../assets/js/face_capture_viewer.js"></script>
 </body>
 
 </html>

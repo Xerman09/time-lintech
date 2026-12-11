@@ -400,10 +400,10 @@ require_login();
             }[m]));
         }
 
-        function renderSourceBadge(r) {
+        function renderSourceBadge(r, userId, employeeName) {
             const src = r.attendance_source || '';
             if (src === 'face_recognition') {
-                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 whitespace-nowrap" title="${escapeHtml(r.time_in_address || 'Face Recognition Kiosk')}"><i class="fa-solid fa-camera text-[9px]"></i> Face Recognition</span>`;
+                return `<button type="button" data-face-capture-user="${escapeHtml(userId)}" data-face-capture-date="${escapeHtml(r.work_date)}" data-face-capture-name="${escapeHtml(employeeName || '')}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 hover:border-violet-300 cursor-pointer whitespace-nowrap transition" title="Click to view captured face photo(s)"><i class="fa-solid fa-camera text-[9px]"></i> Face Recognition <i class="fa-regular fa-eye text-[9px] opacity-75"></i></button>`;
             }
             if (src === 'web_geotag') {
                 const locTitle = r.time_in_address || (r.time_in_lat != null && r.time_in_lng != null ? `${r.time_in_lat}, ${r.time_in_lng}` : 'Geotagged Web Punch');
@@ -730,7 +730,7 @@ require_login();
                             <td class="py-2.5 px-3.5 mono text-center text-slate-600">${fmtTimeOnly(r.break_in || '—')}</td>
                             <td class="py-2.5 px-3.5 mono text-center text-slate-600">${fmtTimeOnly(r.break_out || '—')}</td>
                             <td class="py-2.5 px-3.5 mono text-center font-semibold text-slate-800">${fmtTimeOnly(r.time_out || '—')}</td>
-                            <td class="py-2.5 px-3.5 text-center">${renderSourceBadge(r)}</td>
+                            <td class="py-2.5 px-3.5 text-center">${renderSourceBadge(r, currentUserId, (detailName && detailName.textContent) || '')}</td>
                             <td class="py-2.5 px-3.5 mono text-center ${hasWorked ? 'font-bold text-indigo-700' : 'text-slate-400'}">${escapeHtml(r.worked_hms || '00:00:00')}</td>
                         </tr>
                     `;
@@ -799,6 +799,7 @@ require_login();
         // Initial load
         loadEmployees().catch(console.error);
     </script>
+    <script src="../assets/js/face_capture_viewer.js"></script>
 </body>
 
 </html>
