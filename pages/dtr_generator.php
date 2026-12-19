@@ -296,6 +296,12 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2 no-print">
+                                <button type="button" id="saveHistoryBtn"
+                                    class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1.5 transition-colors"
+                                    title="Save any manual adjustments to DTR History">
+                                    <i class="fa-solid fa-floppy-disk"></i>
+                                    <span>Save Changes</span>
+                                </button>
                                 <button type="button" id="addHolidayBtn"
                                     class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 inline-flex items-center gap-1.5 transition-colors">
                                     <i class="fa-solid fa-calendar-plus"></i>
@@ -443,6 +449,62 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                         </div>
                     </section>
 
+                    <!-- Saved DTR History -->
+                    <section id="dtrHistorySection" class="card overflow-hidden no-print">
+                        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/60 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <h2 class="text-base font-bold text-slate-800 dark:text-white">DTR History</h2>
+                                        <span id="historyCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300">0 saved</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Generated DTRs are automatically saved here so you can reopen or re-export them anytime.</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-1 sm:w-64">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                    <input type="text" id="historySearchInput" class="input pl-8 !py-1.5 text-xs sm:text-sm"
+                                        placeholder="Search employee, @user, or date..." />
+                                </div>
+                                <button type="button" id="refreshHistoryBtn"
+                                    class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                                    title="Refresh DTR History">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                    <span class="hidden sm:inline">Refresh</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 uppercase tracking-wider text-[11px] font-bold">
+                                    <tr>
+                                        <th class="px-4 py-3">Employee</th>
+                                        <th class="px-4 py-3">Period</th>
+                                        <th class="px-4 py-3 text-center">Days</th>
+                                        <th class="px-4 py-3 text-center">Late / OB</th>
+                                        <th class="px-4 py-3 text-right">Deduction</th>
+                                        <th class="px-4 py-3 text-right">Net Payout</th>
+                                        <th class="px-4 py-3">Saved On</th>
+                                        <th class="px-4 py-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                                    <tr>
+                                        <td colspan="8" class="px-4 py-8 text-center text-slate-400">
+                                            <i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Loading DTR history...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
                 </div>
             </main>
         </div>
@@ -491,11 +553,19 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
             let activePeriod = 'second';
             let employees = [];
             let currentEmployee = null;
+            let currentTzName = 'Asia/Manila';
+            let activeHistoryId = 0;
             let dtrRows = [];
             let manualDeductionOverride = false;
             let manualDaysWorkOverride = false;
+            let historySearchTimer = null;
 
             // DOM
+            const saveHistoryBtn      = document.getElementById('saveHistoryBtn');
+            const historySearchInput  = document.getElementById('historySearchInput');
+            const refreshHistoryBtn   = document.getElementById('refreshHistoryBtn');
+            const historyCountBadge   = document.getElementById('historyCountBadge');
+            const historyTableBody    = document.getElementById('historyTableBody');
             const refMonthEl          = document.getElementById('refMonth');
             const employeeSelectEl    = document.getElementById('employeeSelect');
             const dateFromEl          = document.getElementById('dateFrom');
@@ -922,6 +992,8 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
 
                     const data = json.data;
                     currentEmployee = data.employee;
+                    currentTzName = data.tz_name || 'Asia/Manila';
+                    activeHistoryId = 0;
                     dtrRows = data.rows || [];
                     manualDeductionOverride = false;
                     manualDaysWorkOverride = false;
@@ -965,7 +1037,12 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                     printBtn.disabled      = false;
 
                     recomputeOverbreakAndSummary();
-                    showToast(`DTR generated (${dtrRows.length} rows).`);
+                    const savedId = await saveDtrToHistory(false, true);
+                    if (savedId > 0) {
+                        showToast(`DTR generated (${dtrRows.length} rows) and saved to history.`);
+                    } else {
+                        showToast(`DTR generated (${dtrRows.length} rows).`);
+                    }
                 } catch (err) {
                     showToast(err.message, 'error');
                 } finally {
@@ -1033,7 +1110,303 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                 });
             });
 
+            function buildCurrentDtrSnapshotPayload(useExistingId) {
+                const summary = recomputeOverbreakAndSummary();
+                return {
+                    history_id: useExistingId ? activeHistoryId : 0,
+                    employee: currentEmployee,
+                    date_from: dateFromEl.value,
+                    date_to: dateToEl.value,
+                    tz_name: currentTzName || tzSelectEl.value || 'Asia/Manila',
+                    settings: {
+                        allowed_break: allowedBreakEl.value || '60',
+                        break_grace: breakGraceEl.value || '5',
+                        default_time_in: defaultTimeInEl.value || '',
+                        late_grace: lateGraceEl.value || '0',
+                        shift_hours: shiftHoursEl.value || '8',
+                        currency: currencySelectEl.value || '₱',
+                        include_late_in_ded: includeLateInDedEl.checked ? 1 : 0,
+                    },
+                    rows: dtrRows,
+                    summary: summary,
+                };
+            }
+
+            async function saveDtrToHistory(useExistingId = true, silent = false) {
+                if (!currentEmployee || !dateFromEl.value || !dateToEl.value) return 0;
+                try {
+                    const payload = buildCurrentDtrSnapshotPayload(useExistingId);
+                    const res = await fetch(`${API_URL}?action=save_history`, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const json = await res.json();
+                    if (!json.success) throw new Error(json.error || 'Failed to save DTR history.');
+                    activeHistoryId = Number(json.data.id || 0);
+                    if (!silent) {
+                        showToast(json.data.updated ? 'Saved changes to DTR history.' : 'DTR saved to history.');
+                    }
+                    await loadDtrHistory();
+                    return activeHistoryId;
+                } catch (err) {
+                    if (!silent) showToast(err.message, 'error');
+                    return 0;
+                }
+            }
+
+            function fmtHistDate(ymd) {
+                if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return ymd || '—';
+                const [y, m, d] = ymd.split('-').map(Number);
+                return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            }
+
+            function fmtHistDateTime(dt) {
+                if (!dt) return '—';
+                const d = new Date(String(dt).replace(' ', 'T'));
+                if (isNaN(d.getTime())) return dt;
+                return d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+            }
+
+            async function loadDtrHistory() {
+                if (!historyTableBody) return;
+                const q = historySearchInput ? historySearchInput.value.trim() : '';
+                const params = new URLSearchParams({ action: 'history_list', q, _t: String(Date.now()) });
+                try {
+                    const res = await fetch(`${API_URL}?${params.toString()}`, { credentials: 'same-origin', cache: 'no-store' });
+                    const json = await res.json();
+                    if (!json.success) throw new Error(json.error || 'Failed to load DTR history.');
+
+                    const list = (json.data && json.data.rows) ? json.data.rows : [];
+                    if (historyCountBadge) {
+                        historyCountBadge.textContent = `${list.length} saved`;
+                    }
+
+                    if (list.length === 0) {
+                        historyTableBody.innerHTML = `
+                            <tr>
+                                <td colspan="8" class="px-4 py-10 text-center text-slate-400">
+                                    <i class="fa-solid fa-clock-rotate-left text-xl opacity-40 block mb-1.5"></i>
+                                    <span class="text-xs sm:text-sm font-medium">No saved DTR history yet.</span>
+                                    <span class="block text-[11px] mt-0.5">Generate a DTR above and it will automatically be saved here.</span>
+                                </td>
+                            </tr>`;
+                        return;
+                    }
+
+                    historyTableBody.innerHTML = list.map(h => {
+                        const cur = h.currency || '₱';
+                        const isActiveRow = Number(h.id) === activeHistoryId;
+                        const savedTs = h.updated_at || h.created_at;
+                        return `
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${isActiveRow ? 'bg-indigo-50/40 dark:bg-indigo-950/20' : ''}">
+                                <td class="px-4 py-3">
+                                    <div class="font-bold text-slate-800 dark:text-slate-100">${escapeHtml(h.employee_name)}</div>
+                                    <div class="text-[11px] text-slate-400">
+                                        @${escapeHtml(h.username)}${h.dept_name ? ' &middot; ' + escapeHtml(h.dept_name) : ''}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-700 dark:text-slate-200">
+                                    ${escapeHtml(fmtHistDate(h.date_from))} &rarr; ${escapeHtml(fmtHistDate(h.date_to))}
+                                    <div class="text-[10px] text-slate-400">${Number(h.rows_count || 0)} rows</div>
+                                </td>
+                                <td class="px-4 py-3 text-center mono font-bold text-slate-700 dark:text-slate-200">${Number(h.days_work || 0)}</td>
+                                <td class="px-4 py-3 text-center mono text-[11px]">
+                                    <span class="text-amber-600 font-semibold">${Number(h.total_late_min || 0)}m</span>
+                                    <span class="text-slate-300 mx-0.5">/</span>
+                                    <span class="text-rose-600 font-semibold">${Number(h.total_overbreak_min || 0)}m</span>
+                                </td>
+                                <td class="px-4 py-3 text-right mono font-semibold text-rose-600">${escapeHtml(cur)}${Number(h.deduction || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                <td class="px-4 py-3 text-right mono font-extrabold text-emerald-700 dark:text-emerald-400">${escapeHtml(cur)}${Number(h.net_payout || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                                    <div>${escapeHtml(fmtHistDateTime(savedTs))}</div>
+                                    ${h.generated_by ? `<div class="text-[10px] text-slate-400">by ${escapeHtml(h.generated_by)}</div>` : ''}
+                                </td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button type="button" data-hist-action="open" data-hist-id="${h.id}"
+                                            class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-[11px] font-bold inline-flex items-center gap-1 transition"
+                                            title="Open saved DTR">
+                                            <i class="fa-regular fa-eye"></i> Open
+                                        </button>
+                                        <button type="button" data-hist-action="xlsx" data-hist-id="${h.id}"
+                                            class="w-7 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 inline-flex items-center justify-center transition"
+                                            title="Download Excel (.xlsx)">
+                                            <i class="fa-solid fa-file-excel text-xs"></i>
+                                        </button>
+                                        <button type="button" data-hist-action="delete" data-hist-id="${h.id}"
+                                            class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 inline-flex items-center justify-center transition"
+                                            title="Delete saved DTR">
+                                            <i class="fa-solid fa-trash text-[11px]"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>`;
+                    }).join('');
+                } catch (err) {
+                    historyTableBody.innerHTML = `
+                        <tr>
+                            <td colspan="8" class="px-4 py-8 text-center text-rose-500 font-semibold text-xs">
+                                <i class="fa-solid fa-triangle-exclamation mr-1"></i>${escapeHtml(err.message)}
+                            </td>
+                        </tr>`;
+                }
+            }
+
+            async function openSavedDtr(historyId, autoExportXlsx = false) {
+                try {
+                    const res = await fetch(`${API_URL}?action=history_get&id=${encodeURIComponent(historyId)}`, {
+                        credentials: 'same-origin',
+                        cache: 'no-store'
+                    });
+                    const json = await res.json();
+                    if (!json.success || !json.data || !json.data.snapshot) {
+                        throw new Error(json.error || 'Failed to open saved DTR.');
+                    }
+
+                    const snap = json.data.snapshot;
+                    if (autoExportXlsx) {
+                        const empUser = (snap.employee && snap.employee.username) ? snap.employee.username : 'employee';
+                        const expPayload = {
+                            username: empUser,
+                            date_from: snap.date_from,
+                            date_to: snap.date_to,
+                            sheet_title: `DTR_${empUser}`,
+                            rows: snap.rows || [],
+                            summary: snap.summary || {},
+                        };
+                        const expRes = await fetch(`${API_URL}?action=export_xlsx`, {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(expPayload),
+                        });
+                        const blob = await expRes.blob();
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `DTR_${empUser}_${snap.date_from}_to_${snap.date_to}.xlsx`;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        showToast('Exported saved DTR to Excel.');
+                        return;
+                    }
+
+                    activeHistoryId = Number(json.data.id || 0);
+                    currentEmployee = snap.employee || null;
+                    currentTzName   = snap.tz_name || 'Asia/Manila';
+                    dtrRows         = Array.isArray(snap.rows) ? snap.rows : [];
+
+                    if (currentEmployee && currentEmployee.user_id) {
+                        employeeSelectEl.value = String(currentEmployee.user_id);
+                        employeeSelectEl.dispatchEvent(new Event('change'));
+                    }
+                    if (snap.date_from) dateFromEl.value = snap.date_from;
+                    if (snap.date_to)   dateToEl.value   = snap.date_to;
+
+                    const st = snap.settings || {};
+                    if (st.allowed_break !== undefined) allowedBreakEl.value = String(st.allowed_break);
+                    if (st.break_grace !== undefined)   breakGraceEl.value   = String(st.break_grace);
+                    if (st.default_time_in !== undefined) defaultTimeInEl.value = String(st.default_time_in);
+                    if (st.late_grace !== undefined)    lateGraceEl.value    = String(st.late_grace);
+                    if (st.shift_hours !== undefined)   shiftHoursEl.value   = String(st.shift_hours);
+                    if (st.currency)                    currencySelectEl.value = String(st.currency);
+                    if (st.include_late_in_ded !== undefined) includeLateInDedEl.checked = Number(st.include_late_in_ded) === 1;
+
+                    // Header info
+                    const empName = (currentEmployee && (currentEmployee.full_name || currentEmployee.username)) || 'Employee';
+                    const parts = empName.trim().split(/\s+/);
+                    sheetEmpInitialsEl.textContent = ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase() || 'U';
+                    sheetEmpNameEl.textContent     = empName;
+                    sheetEmpUsernameEl.textContent = '@' + ((currentEmployee && currentEmployee.username) || '');
+                    sheetEmpDeptEl.textContent     = (currentEmployee && currentEmployee.dept_name) ? `· ${currentEmployee.dept_name}` : '';
+                    const empBadges = [];
+                    if (currentEmployee && Number(currentEmployee.is_part_time) === 1) {
+                        empBadges.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">Part-Time</span>');
+                    }
+                    if (currentEmployee && Number(currentEmployee.is_flexible_time) === 1) {
+                        empBadges.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200/80">Flexible Time</span>');
+                    }
+                    sheetEmpBadgesEl.innerHTML = empBadges.join('');
+                    sheetPeriodLabelEl.textContent = `Period: ${snap.date_from} to ${snap.date_to} (${currentTzName}) · Loaded from History #${activeHistoryId}`;
+                    tzBadgeEl.innerHTML = `<i class="fa-solid fa-earth-americas text-[10px]"></i> ${escapeHtml(currentTzName)}`;
+
+                    // Restore summary inputs
+                    const sum = snap.summary || {};
+                    manualDaysWorkOverride  = true;
+                    manualDeductionOverride = true;
+                    if (sum.no_of_days !== undefined)       sumNoOfDaysEl.value   = String(sum.no_of_days);
+                    if (sum.days_work !== undefined)        sumDaysWorkEl.value   = String(sum.days_work);
+                    if (sum.rate !== undefined)             sumRateEl.value       = Number(sum.rate || 0).toFixed(2);
+                    if (sum.gross !== undefined)            sumGrossEl.value      = String(sum.gross);
+                    if (sum.gross_deductions !== undefined) sumGrossDedEl.value   = String(sum.gross_deductions);
+                    if (sum.deduction !== undefined)        sumDeductionEl.value  = Number(sum.deduction || 0).toFixed(2);
+                    if (sum.share !== undefined)            sumShareEl.value      = String(sum.share);
+                    if (sum.company_label)                  sumCompanyLabelEl.value = String(sum.company_label);
+
+                    emptyStateEl.classList.add('hidden');
+                    dtrWorkspaceEl.classList.remove('hidden');
+                    exportXlsxBtn.disabled = false;
+                    exportCsvBtn.disabled  = false;
+                    printBtn.disabled      = false;
+
+                    recomputeOverbreakAndSummary();
+                    await loadDtrHistory();
+                    dtrWorkspaceEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    showToast(`Loaded saved DTR for ${empName}.`);
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            }
+
             generateBtn.addEventListener('click', generateDtr);
+            if (saveHistoryBtn) {
+                saveHistoryBtn.addEventListener('click', () => saveDtrToHistory(true, false));
+            }
+            if (refreshHistoryBtn) {
+                refreshHistoryBtn.addEventListener('click', loadDtrHistory);
+            }
+            if (historySearchInput) {
+                historySearchInput.addEventListener('input', () => {
+                    clearTimeout(historySearchTimer);
+                    historySearchTimer = setTimeout(loadDtrHistory, 220);
+                });
+            }
+            if (historyTableBody) {
+                historyTableBody.addEventListener('click', async (e) => {
+                    const btn = e.target.closest('button[data-hist-action]');
+                    if (!btn) return;
+                    const act = btn.getAttribute('data-hist-action');
+                    const id  = Number(btn.getAttribute('data-hist-id') || 0);
+                    if (!id) return;
+
+                    if (act === 'open') {
+                        await openSavedDtr(id, false);
+                    } else if (act === 'xlsx') {
+                        await openSavedDtr(id, true);
+                    } else if (act === 'delete') {
+                        if (!confirm('Delete this saved DTR from history?')) return;
+                        try {
+                            const res = await fetch(`${API_URL}?action=history_delete`, {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ id }),
+                            });
+                            const json = await res.json();
+                            if (!json.success) throw new Error(json.error || 'Failed to delete saved DTR.');
+                            if (activeHistoryId === id) activeHistoryId = 0;
+                            showToast('Saved DTR deleted from history.');
+                            await loadDtrHistory();
+                        } catch (err) {
+                            showToast(err.message, 'error');
+                        }
+                    }
+                });
+            }
             exportXlsxBtn.addEventListener('click', () => triggerExport('export_xlsx', 'xlsx'));
             exportCsvBtn.addEventListener('click', () => triggerExport('export_csv', 'csv'));
             printBtn.addEventListener('click', () => window.print());
@@ -1145,7 +1518,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                 const m = String(now.getMonth() + 1).padStart(2, '0');
                 refMonthEl.value = `${y}-${m}`;
                 applyPeriodDates(now.getDate() <= 15 ? 'first' : 'second');
-                await loadEmployees();
+                await Promise.all([loadEmployees(), loadDtrHistory()]);
             })();
         })();
     </script>

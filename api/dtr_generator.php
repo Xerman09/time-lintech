@@ -683,6 +683,238 @@ try {
             exit;
         }
 
+        // ---------- Save generated DTR snapshot to history ----------
+        case 'save_history': {
+            @$conn->query("CREATE TABLE IF NOT EXISTS `dtr_history` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `branch_id` INT NOT NULL,
+                `user_id` VARCHAR(20) NOT NULL,
+                `employee_name` VARCHAR(255) NOT NULL,
+                `username` VARCHAR(120) NOT NULL,
+                `dept_name` VARCHAR(150) NULL DEFAULT NULL,
+                `date_from` DATE NOT NULL,
+                `date_to` DATE NOT NULL,
+                `tz_name` VARCHAR(80) NOT NULL DEFAULT 'Asia/Manila',
+                `rows_count` INT NOT NULL DEFAULT 0,
+                `days_work` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+                `rate` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                `total_late_min` INT NOT NULL DEFAULT 0,
+                `total_overbreak_min` INT NOT NULL DEFAULT 0,
+                `deduction` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                `net_payout` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                `currency` VARCHAR(10) NOT NULL DEFAULT '₱',
+                `payload_json` LONGTEXT NOT NULL,
+                `generated_by` VARCHAR(60) NULL DEFAULT NULL,
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` DATETIME NULL DEFAULT NULL,
+                KEY `idx_dtrh_branch_created` (`branch_id`, `created_at`),
+                KEY `idx_dtrh_branch_user` (`branch_id`, `user_id`, `date_from`, `date_to`)
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+
+            $payload = dtr_read_json_input();
+            $emp     = is_array($payload['employee'] ?? null) ? $payload['employee'] : [];
+            $summary = is_array($payload['summary'] ?? null) ? $payload['summary'] : [];
+            $rows    = is_array($payload['rows'] ?? null) ? $payload['rows'] : [];
+
+            $historyId    = (int)($payload['history_id'] ?? 0);
+            $empUserId    = trim((string)($emp['user_id'] ?? $payload['user_id'] ?? ''));
+            $empName      = trim((string)($emp['full_name'] ?? $emp['username'] ?? ''));
+            $empUsername  = trim((string)($emp['username'] ?? ''));
+            $empDept      = trim((string)($emp['dept_name'] ?? ''));
+            $dateFrom     = trim((string)($payload['date_from'] ?? ''));
+            $dateTo       = trim((string)($payload['date_to'] ?? ''));
+            $tzNameSave   = trim((string)($payload['tz_name'] ?? 'Asia/Manila'));
+            $rowsCount    = count($rows);
+
+            if ($empUserId === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+                throw new Exception('Missing employee or date range to save DTR history.');
+            }
+            if ($empName === '') {
+                $empName = $empUsername !== '' ? $empUsername : ('User #' . $empUserId);
+            }
+
+            $noOfDays        = max(1.0, (float)($summary['no_of_days'] ?? 21));
+            $daysWork        = round((float)($summary['days_work'] ?? 0), 2);
+            $rate            = round((float)($summary['rate'] ?? 0), 2);
+            $totalLateMin    = (int)($summary['total_late_min'] ?? 0);
+            $totalOverbreak  = (int)($summary['total_overbreak'] ?? 0);
+            $deduction       = round((float)($summary['deduction'] ?? 0), 2);
+            $gross           = (float)($summary['gross'] ?? 0);
+            $grossDeductions = (float)($summary['gross_deductions'] ?? 0);
+            $share           = (float)($summary['share'] ?? 0);
+            $currency        = mb_substr((string)($summary['currency'] ?? '₱'), 0, 10);
+
+            $perDayVal  = $noOfDays > 0 ? ($rate / $noOfDays) : 0.0;
+            $amountVal  = $perDayVal * $daysWork;
+            $mentVal    = $gross - $grossDeductions;
+            $compVal    = $amountVal - $mentVal;
+            $netPayout  = round($compVal - $deduction - $share, 2);
+
+            $snapshot = [
+                'employee'  => $emp,
+                'date_from' => $dateFrom,
+                'date_to'   => $dateTo,
+                'tz_name'   => $tzNameSave,
+                'settings'  => is_array($payload['settings'] ?? null) ? $payload['settings'] : [],
+                'rows'      => $rows,
+                'summary'   => $summary,
+            ];
+            $payloadJson = json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($payloadJson === false) {
+                throw new Exception('Failed to encode DTR snapshot.');
+            }
+            $actor = (string)($_SESSION['username'] ?? $_SESSION['user_id_crm'] ?? 'admin');
+
+            if ($historyId > 0) {
+                $upd = $conn->prepare("
+                    UPDATE dtr_history
+                    SET employee_name = ?, username = ?, dept_name = ?, date_from = ?, date_to = ?, tz_name = ?,
+                        rows_count = ?, days_work = ?, rate = ?, total_late_min = ?, total_overbreak_min = ?,
+                        deduction = ?, net_payout = ?, currency = ?, payload_json = ?, updated_at = NOW()
+                    WHERE id = ? AND branch_id = ?
+                ");
+                $upd->bind_param(
+                    'ssssssiddiiddssii',
+                    $empName, $empUsername, $empDept, $dateFrom, $dateTo, $tzNameSave,
+                    $rowsCount, $daysWork, $rate, $totalLateMin, $totalOverbreak,
+                    $deduction, $netPayout, $currency, $payloadJson, $historyId, $branchId
+                );
+                $upd->execute();
+                $upd->close();
+
+                dtr_json_out([
+                    'success' => true,
+                    'data'    => ['id' => $historyId, 'updated' => true],
+                    'error'   => null,
+                ]);
+            }
+
+            $ins = $conn->prepare("
+                INSERT INTO dtr_history
+                    (branch_id, user_id, employee_name, username, dept_name, date_from, date_to, tz_name,
+                     rows_count, days_work, rate, total_late_min, total_overbreak_min, deduction, net_payout,
+                     currency, payload_json, generated_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+            $ins->bind_param(
+                'isssssssiddiiddsss',
+                $branchId, $empUserId, $empName, $empUsername, $empDept, $dateFrom, $dateTo, $tzNameSave,
+                $rowsCount, $daysWork, $rate, $totalLateMin, $totalOverbreak, $deduction, $netPayout,
+                $currency, $payloadJson, $actor
+            );
+            $ins->execute();
+            $newId = (int)$ins->insert_id;
+            $ins->close();
+
+            dtr_json_out([
+                'success' => true,
+                'data'    => ['id' => $newId, 'updated' => false],
+                'error'   => null,
+            ]);
+        }
+
+        // ---------- List saved DTR history ----------
+        case 'history_list': {
+            $chk = $conn->query("SHOW TABLES LIKE 'dtr_history'");
+            if (!$chk || $chk->num_rows === 0) {
+                dtr_json_out(['success' => true, 'data' => ['rows' => []], 'error' => null]);
+            }
+
+            $q      = trim((string)($_GET['q'] ?? ''));
+            $userId = trim((string)($_GET['user_id'] ?? ''));
+            $limit  = max(1, min(200, (int)($_GET['limit'] ?? 50)));
+
+            $where  = ['branch_id = ?'];
+            $types  = 'i';
+            $params = [$branchId];
+
+            if ($userId !== '') {
+                $where[]  = 'user_id COLLATE utf8mb4_general_ci = ?';
+                $types   .= 's';
+                $params[] = $userId;
+            }
+            if ($q !== '') {
+                $like = '%' . $q . '%';
+                $where[] = '(employee_name LIKE ? OR username LIKE ? OR COALESCE(dept_name, "") LIKE ? OR CAST(date_from AS CHAR) LIKE ? OR CAST(date_to AS CHAR) LIKE ?)';
+                $types  .= 'sssss';
+                array_push($params, $like, $like, $like, $like, $like);
+            }
+
+            $sql = "SELECT id, user_id, employee_name, username, dept_name, date_from, date_to, tz_name,
+                           rows_count, days_work, rate, total_late_min, total_overbreak_min,
+                           deduction, net_payout, currency, generated_by, created_at, updated_at
+                    FROM dtr_history
+                    WHERE " . implode(' AND ', $where) . "
+                    ORDER BY COALESCE(updated_at, created_at) DESC, id DESC
+                    LIMIT ?";
+            $types   .= 'i';
+            $params[] = $limit;
+
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param($types, ...$params);
+            $stmt->execute();
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+
+            dtr_json_out(['success' => true, 'data' => ['rows' => $rows], 'error' => null]);
+        }
+
+        // ---------- Get a single saved DTR history record ----------
+        case 'history_get': {
+            $id = (int)($_GET['id'] ?? 0);
+            if ($id <= 0) {
+                throw new Exception('Invalid DTR history ID.');
+            }
+
+            $stmt = $conn->prepare("SELECT id, payload_json, created_at, updated_at, generated_by FROM dtr_history WHERE id = ? AND branch_id = ? LIMIT 1");
+            $stmt->bind_param('ii', $id, $branchId);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+
+            if (!$row) {
+                throw new Exception('Saved DTR record not found.');
+            }
+
+            $decoded = json_decode((string)$row['payload_json'], true);
+            if (!is_array($decoded)) {
+                throw new Exception('Saved DTR snapshot data is corrupted.');
+            }
+
+            dtr_json_out([
+                'success' => true,
+                'data'    => [
+                    'id'           => (int)$row['id'],
+                    'created_at'   => (string)$row['created_at'],
+                    'updated_at'   => $row['updated_at'] ? (string)$row['updated_at'] : null,
+                    'generated_by' => (string)($row['generated_by'] ?? ''),
+                    'snapshot'     => $decoded,
+                ],
+                'error'   => null,
+            ]);
+        }
+
+        // ---------- Delete a saved DTR history record ----------
+        case 'history_delete': {
+            $payload = dtr_read_json_input();
+            $id      = (int)($payload['id'] ?? $_POST['id'] ?? 0);
+            if ($id <= 0) {
+                throw new Exception('Invalid DTR history ID.');
+            }
+
+            $del = $conn->prepare("DELETE FROM dtr_history WHERE id = ? AND branch_id = ?");
+            $del->bind_param('ii', $id, $branchId);
+            $del->execute();
+            $affected = $del->affected_rows;
+            $del->close();
+
+            if ($affected <= 0) {
+                throw new Exception('Saved DTR record not found.');
+            }
+
+            dtr_json_out(['success' => true, 'data' => ['id' => $id], 'error' => null]);
+        }
+
         default:
             throw new Exception('Unknown action.');
     }

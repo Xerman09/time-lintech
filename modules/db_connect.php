@@ -23,7 +23,7 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
     $schemaHash = md5(
         (is_file($migrationFile) ? (string)@md5_file($migrationFile) : '') .
         ':' . (string)@md5_file(__FILE__) .
-        ':overtime-requests-v2'
+        ':dtr-history-v1'
     );
     $lockFile = __DIR__ . '/../uploads/.db_schema_version.lock';
 
@@ -212,6 +212,31 @@ function ensureDatabaseSchemaUpToDate(mysqli $conn): void
                 `updated_at` DATETIME NULL DEFAULT NULL,
                 KEY `idx_ot_acc_status` (`acc_no`, `status`),
                 KEY `idx_ot_acc_user_date` (`acc_no`, `user_id`, `overtime_date`)
+            ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",
+            "CREATE TABLE IF NOT EXISTS `dtr_history` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `branch_id` INT NOT NULL,
+                `user_id` VARCHAR(20) NOT NULL,
+                `employee_name` VARCHAR(255) NOT NULL,
+                `username` VARCHAR(120) NOT NULL,
+                `dept_name` VARCHAR(150) NULL DEFAULT NULL,
+                `date_from` DATE NOT NULL,
+                `date_to` DATE NOT NULL,
+                `tz_name` VARCHAR(80) NOT NULL DEFAULT 'Asia/Manila',
+                `rows_count` INT NOT NULL DEFAULT 0,
+                `days_work` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+                `rate` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                `total_late_min` INT NOT NULL DEFAULT 0,
+                `total_overbreak_min` INT NOT NULL DEFAULT 0,
+                `deduction` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                `net_payout` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                `currency` VARCHAR(10) NOT NULL DEFAULT '₱',
+                `payload_json` LONGTEXT NOT NULL,
+                `generated_by` VARCHAR(60) NULL DEFAULT NULL,
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` DATETIME NULL DEFAULT NULL,
+                KEY `idx_dtrh_branch_created` (`branch_id`, `created_at`),
+                KEY `idx_dtrh_branch_user` (`branch_id`, `user_id`, `date_from`, `date_to`)
             ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
         ];
 
