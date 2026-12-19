@@ -363,6 +363,7 @@ if (!in_array($role, ['admin', 'superadmin'], true)) {
     <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
+    <script src="../assets/js/searchable_select.js"></script>
     <script>
         (function () {
             const API_URL = '../api/cooperative_management.php';
@@ -484,6 +485,7 @@ if (!in_array($role, ['admin', 'superadmin'], true)) {
                 modalTitle.textContent = 'Add Cooperative Deduction';
                 deductionIdEl.value = '0';
                 employeeSelect.value = '';
+                employeeSelect.dispatchEvent(new Event('change'));
                 deductionTypeSelect.value = 'Share Capital';
                 customTypeInput.value = '';
                 amountInput.value = '';
@@ -500,6 +502,7 @@ if (!in_array($role, ['admin', 'superadmin'], true)) {
                 modalTitle.textContent = 'Edit Cooperative Deduction';
                 deductionIdEl.value = String(row.id);
                 employeeSelect.value = String(row.user_id);
+                employeeSelect.dispatchEvent(new Event('change'));
 
                 if (STANDARD_TYPES.includes(row.deduction_type)) {
                     deductionTypeSelect.value = row.deduction_type;
@@ -778,6 +781,13 @@ if (!in_array($role, ['admin', 'superadmin'], true)) {
             });
 
             (async function init() {
+                if (typeof window.enhanceSearchableSelect === 'function') {
+                    window.enhanceSearchableSelect(employeeSelect, {
+                        placeholder: 'Select an employee...',
+                        searchPlaceholder: 'Search by name, @username, or department...',
+                        emptyText: 'No matching employee found.'
+                    });
+                }
                 await loadEmployees();
                 await loadDeductions();
             })();

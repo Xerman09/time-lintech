@@ -482,6 +482,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
 
     <?= script_list() ?>
 
+    <script src="../assets/js/searchable_select.js"></script>
     <script>
         (function () {
             const API_URL = '../api/dtr_generator.php';
@@ -1132,6 +1133,13 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
 
             // Init default month & period
             (async function init() {
+                if (typeof window.enhanceSearchableSelect === 'function') {
+                    window.enhanceSearchableSelect(employeeSelectEl, {
+                        placeholder: '— Select an employee —',
+                        searchPlaceholder: 'Search by name, @username, or department...',
+                        emptyText: 'No matching employee found.'
+                    });
+                }
                 const now = new Date();
                 const y = now.getFullYear();
                 const m = String(now.getMonth() + 1).padStart(2, '0');
