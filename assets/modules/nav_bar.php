@@ -46,10 +46,33 @@
             </button>
 
             <!-- Notifications -->
-            <button class="relative w-10 h-10 rounded-xl border border-slate-200/60 dark:border-slate-700/60 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-teal-600 transition-colors" title="Notifications">
-                <i class="fa-regular fa-bell"></i>
-                <span class="absolute top-2.5 right-2.5 w-2 h-2 bg-rose-500 border-2 border-white dark:border-slate-900 rounded-full"></span>
-            </button>
+            <div class="relative">
+                <button id="notifBtn" type="button" class="relative w-10 h-10 rounded-xl border border-slate-200/60 dark:border-slate-700/60 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-teal-600 transition-colors focus:outline-none" title="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notifMenu">
+                    <i class="fa-regular fa-bell"></i>
+                    <span id="notifDot" class="hidden absolute top-2.5 right-2.5 w-2 h-2 bg-rose-500 border-2 border-white dark:border-slate-900 rounded-full"></span>
+                </button>
+
+                <!-- Notifications Dropdown -->
+                <div id="notifMenu"
+                    role="menu"
+                    aria-labelledby="notifBtn"
+                    class="menu-transition origin-top-right absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.12)] dark:shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)] opacity-0 scale-95 invisible overflow-hidden z-50 transition-all duration-200">
+                    <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Notifications</span>
+                            <span id="notifCountPill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">0</span>
+                        </div>
+                        <button type="button" id="notifMarkReadBtn" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline">
+                            Mark all read
+                        </button>
+                    </div>
+                    <div id="notifList" class="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                        <div class="px-4 py-8 text-center text-xs text-slate-400">
+                            <i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Loading notifications...
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <div class="w-px h-6 bg-slate-200 dark:bg-slate-800 mx-1"></div>
 
@@ -188,32 +211,185 @@
                 themeBtn.addEventListener('click', toggleAppTheme);
             }
 
-            // User dropdown toggling
+            // Dropdown helpers
             const userBtn = document.getElementById('userBtn');
             const userMenu = document.getElementById('userMenu');
-            if (userBtn && userMenu) {
+            const notifBtn = document.getElementById('notifBtn');
+            const notifMenu = document.getElementById('notifMenu');
+            const notifDot = document.getElementById('notifDot');
+            const notifCountPill = document.getElementById('notifCountPill');
+            const notifList = document.getElementById('notifList');
+            const notifMarkReadBtn = document.getElementById('notifMarkReadBtn');
+
+            function closeDropdown(menu, btn) {
+                if (!menu || !btn) return;
+                menu.classList.add('invisible', 'opacity-0', 'scale-95');
+                menu.classList.remove('opacity-100', 'scale-100');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+            function openDropdown(menu, btn) {
+                if (!menu || !btn) return;
+                menu.classList.remove('invisible', 'opacity-0', 'scale-95');
+                menu.classList.add('opacity-100', 'scale-100');
+                btn.setAttribute('aria-expanded', 'true');
+            }
+
+            // User dropdown toggling (guarded against duplicate listeners)
+            if (userBtn && userMenu && !userBtn.dataset.dropdownBound) {
+                userBtn.dataset.dropdownBound = '1';
                 userBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
+                    closeDropdown(notifMenu, notifBtn);
                     const isClosed = userMenu.classList.contains('invisible');
                     if (isClosed) {
-                        userMenu.classList.remove('invisible', 'opacity-0', 'scale-95');
-                        userMenu.classList.add('opacity-100', 'scale-100');
-                        userBtn.setAttribute('aria-expanded', 'true');
+                        openDropdown(userMenu, userBtn);
                     } else {
-                        userMenu.classList.add('invisible', 'opacity-0', 'scale-95');
-                        userMenu.classList.remove('opacity-100', 'scale-100');
-                        userBtn.setAttribute('aria-expanded', 'false');
-                    }
-                });
-
-                document.addEventListener('click', (e) => {
-                    if (!userMenu.contains(e.target) && !userBtn.contains(e.target)) {
-                        userMenu.classList.add('invisible', 'opacity-0', 'scale-95');
-                        userMenu.classList.remove('opacity-100', 'scale-100');
-                        userBtn.setAttribute('aria-expanded', 'false');
+                        closeDropdown(userMenu, userBtn);
                     }
                 });
             }
+
+            // Notifications dropdown + live feed
+            const NOTIF_SEEN_KEY = 'worksync_seen_notifs_v1';
+            let cachedNotifs = [];
+
+            function getSeenIds() {
+                try {
+                    const arr = JSON.parse(localStorage.getItem(NOTIF_SEEN_KEY) || '[]');
+                    return new Set(Array.isArray(arr) ? arr : []);
+                } catch (_) {
+                    return new Set();
+                }
+            }
+            function saveSeenIds(set) {
+                try {
+                    localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(Array.from(set).slice(-100)));
+                } catch (_) {}
+            }
+            function escNav(s) {
+                return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            }
+            function toneClasses(tone) {
+                if (tone === 'emerald') return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400';
+                if (tone === 'rose') return 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400';
+                if (tone === 'amber') return 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400';
+                if (tone === 'indigo') return 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400';
+                return 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400';
+            }
+
+            function renderNotifications(items) {
+                cachedNotifs = Array.isArray(items) ? items : [];
+                const seen = getSeenIds();
+                const unreadCount = cachedNotifs.filter(it => it.unread && !seen.has(it.id)).length;
+
+                if (notifDot) {
+                    notifDot.classList.toggle('hidden', unreadCount === 0);
+                }
+                if (notifCountPill) {
+                    notifCountPill.textContent = String(unreadCount);
+                    notifCountPill.classList.toggle('hidden', unreadCount === 0);
+                }
+                if (!notifList) return;
+
+                if (cachedNotifs.length === 0) {
+                    notifList.innerHTML = `
+                        <div class="px-4 py-8 text-center text-slate-400">
+                            <i class="fa-regular fa-bell-slash text-xl opacity-50 block mb-1.5"></i>
+                            <div class="text-xs font-semibold text-slate-500 dark:text-slate-300">You're all caught up</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">No new notifications right now.</div>
+                        </div>`;
+                    return;
+                }
+
+                const base = '<?= htmlspecialchars($p, ENT_QUOTES) ?>';
+                notifList.innerHTML = cachedNotifs.map(it => {
+                    const isUnread = Boolean(it.unread && !seen.has(it.id));
+                    const href = base + String(it.href || 'pages/shifts.php').replace(/^\/+/, '');
+                    return `
+                        <a href="${escNav(href)}" data-notif-id="${escNav(it.id)}"
+                            class="flex items-start gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors ${isUnread ? 'bg-teal-50/30 dark:bg-teal-950/20' : ''}">
+                            <div class="w-8 h-8 rounded-xl ${toneClasses(it.tone)} flex items-center justify-center text-xs shrink-0 mt-0.5">
+                                <i class="${escNav(it.icon || 'fa-regular fa-bell')}"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escNav(it.title)}</div>
+                                    ${isUnread ? '<span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>' : ''}
+                                </div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escNav(it.subtitle)}</div>
+                            </div>
+                        </a>`;
+                }).join('');
+            }
+
+            async function loadNotifications() {
+                try {
+                    const res = await fetch('<?= $p ?>api/notifications.php', { credentials: 'same-origin', cache: 'no-store' });
+                    if (!res.ok) return;
+                    const json = await res.json();
+                    if (json && json.success && json.data) {
+                        renderNotifications(json.data.items || []);
+                    }
+                } catch (_) {
+                    if (notifList) {
+                        notifList.innerHTML = '<div class="px-4 py-6 text-center text-xs text-slate-400">Unable to load notifications.</div>';
+                    }
+                }
+            }
+
+            if (notifBtn && notifMenu && !notifBtn.dataset.dropdownBound) {
+                notifBtn.dataset.dropdownBound = '1';
+                notifBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    closeDropdown(userMenu, userBtn);
+                    const isClosed = notifMenu.classList.contains('invisible');
+                    if (isClosed) {
+                        openDropdown(notifMenu, notifBtn);
+                        loadNotifications();
+                    } else {
+                        closeDropdown(notifMenu, notifBtn);
+                    }
+                });
+
+                if (notifMarkReadBtn) {
+                    notifMarkReadBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const seen = getSeenIds();
+                        cachedNotifs.forEach(it => seen.add(it.id));
+                        saveSeenIds(seen);
+                        renderNotifications(cachedNotifs);
+                    });
+                }
+
+                if (notifList) {
+                    notifList.addEventListener('click', (e) => {
+                        const link = e.target.closest('a[data-notif-id]');
+                        if (!link) return;
+                        const seen = getSeenIds();
+                        seen.add(link.getAttribute('data-notif-id'));
+                        saveSeenIds(seen);
+                    });
+                }
+
+                // Initial badge load
+                loadNotifications();
+            }
+
+            document.addEventListener('click', (e) => {
+                if (userMenu && userBtn && !userMenu.contains(e.target) && !userBtn.contains(e.target)) {
+                    closeDropdown(userMenu, userBtn);
+                }
+                if (notifMenu && notifBtn && !notifMenu.contains(e.target) && !notifBtn.contains(e.target)) {
+                    closeDropdown(notifMenu, notifBtn);
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeDropdown(userMenu, userBtn);
+                    closeDropdown(notifMenu, notifBtn);
+                }
+            });
 
             // Mobile sidebar toggle
             const toggleBtn = document.getElementById('toggleSidebar');
