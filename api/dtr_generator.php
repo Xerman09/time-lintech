@@ -915,6 +915,92 @@ try {
             dtr_json_out(['success' => true, 'data' => ['id' => $id], 'error' => null]);
         }
 
+        // ---------- Direct Excel (.xlsx) download of a saved DTR history record ----------
+        case 'history_export_xlsx': {
+            $id = (int)($_GET['id'] ?? 0);
+            if ($id <= 0) {
+                throw new Exception('Invalid DTR history ID.');
+            }
+
+            $stmt = $conn->prepare("SELECT username, date_from, date_to, payload_json FROM dtr_history WHERE id = ? AND branch_id = ? LIMIT 1");
+            $stmt->bind_param('ii', $id, $branchId);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+
+            if (!$row) {
+                throw new Exception('Saved DTR record not found.');
+            }
+
+            $snap = json_decode((string)$row['payload_json'], true);
+            if (!is_array($snap) || empty($snap['summary'])) {
+                throw new Exception('Saved DTR snapshot is invalid.');
+            }
+
+            $usernameSafe = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string)($row['username'] ?: 'employee'));
+            $fromSafe     = preg_replace('/[^0-9-]/', '', (string)($row['date_from'] ?: date('Y-m-d')));
+            $toSafe       = preg_replace('/[^0-9-]/', '', (string)($row['date_to'] ?: date('Y-m-d')));
+            $filename     = "DTR_{$usernameSafe}_{$fromSafe}_to_{$toSafe}.xlsx";
+
+            $binary = dtr_build_xlsx_binary([
+                'username'    => (string)$row['username'],
+                'date_from'   => (string)$row['date_from'],
+                'date_to'     => (string)$row['date_to'],
+                'sheet_title' => 'DTR_' . $usernameSafe,
+                'rows'        => $snap['rows'] ?? [],
+                'summary'     => $snap['summary'] ?? [],
+            ]);
+
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header('Content-Disposition: attachment; filename="' . $filename . '"');
+            header('Content-Length: ' . strlen($binary));
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            echo $binary;
+            exit;
+        }
+
+        // ---------- Direct Excel (.xlsx) download of the DTR History summary list ----------
+        case 'history_list_export_xlsx': {
+            $rows = [];
+            $chk = $conn->query("SHOW TABLES LIKE 'dtr_history'");
+            if ($chk && $chk->num_rows > 0) {
+                $q      = trim((string)($_GET['q'] ?? ''));
+                $where  = ['branch_id = ?'];
+                $types  = 'i';
+                $params = [$branchId];
+
+                if ($q !== '') {
+                    $like = '%' . $q . '%';
+                    $where[] = '(employee_name LIKE ? OR username LIKE ? OR COALESCE(dept_name, "") LIKE ? OR CAST(date_from AS CHAR) LIKE ? OR CAST(date_to AS CHAR) LIKE ?)';
+                    $types  .= 'sssss';
+                    array_push($params, $like, $like, $like, $like, $like);
+                }
+
+                $sql = "SELECT id, user_id, employee_name, username, dept_name, date_from, date_to, tz_name,
+                               rows_count, days_work, rate, total_late_min, total_overbreak_min,
+                               deduction, net_payout, currency, generated_by, created_at, updated_at
+                        FROM dtr_history
+                        WHERE " . implode(' AND ', $where) . "
+                        ORDER BY COALESCE(updated_at, created_at) DESC, id DESC
+                        LIMIT 500";
+                $stmt = $conn->prepare($sql);
+                $stmt->bind_param($types, ...$params);
+                $stmt->execute();
+                $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                $stmt->close();
+            }
+
+            $filename = 'DTR_History_' . date('Ymd_His') . '.xlsx';
+            $binary   = dtr_build_history_list_xlsx_binary($rows);
+
+            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            header('Content-Disposition: attachment; filename="' . $filename . '"');
+            header('Content-Length: ' . strlen($binary));
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            echo $binary;
+            exit;
+        }
+
         default:
             throw new Exception('Unknown action.');
     }

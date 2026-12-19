@@ -465,12 +465,18 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <div class="relative flex-1 sm:w-64">
                                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                                     <input type="text" id="historySearchInput" class="input pl-8 !py-1.5 text-xs sm:text-sm"
                                         placeholder="Search employee, @user, or date..." />
                                 </div>
+                                <button type="button" id="exportHistoryListXlsxBtn"
+                                    class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition"
+                                    title="Download DTR History list as Excel (.xlsx)">
+                                    <i class="fa-solid fa-file-excel"></i>
+                                    <span>Download Excel (.xlsx)</span>
+                                </button>
                                 <button type="button" id="refreshHistoryBtn"
                                     class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                                     title="Refresh DTR History">
@@ -563,6 +569,7 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
             // DOM
             const saveHistoryBtn      = document.getElementById('saveHistoryBtn');
             const historySearchInput  = document.getElementById('historySearchInput');
+            const exportHistoryListXlsxBtn = document.getElementById('exportHistoryListXlsxBtn');
             const refreshHistoryBtn   = document.getElementById('refreshHistoryBtn');
             const historyCountBadge   = document.getElementById('historyCountBadge');
             const historyTableBody    = document.getElementById('historyTableBody');
@@ -1230,11 +1237,11 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
                                             title="Open saved DTR">
                                             <i class="fa-regular fa-eye"></i> Open
                                         </button>
-                                        <button type="button" data-hist-action="xlsx" data-hist-id="${h.id}"
-                                            class="w-7 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 inline-flex items-center justify-center transition"
-                                            title="Download Excel (.xlsx)">
-                                            <i class="fa-solid fa-file-excel text-xs"></i>
-                                        </button>
+                                        <a href="${API_URL}?action=history_export_xlsx&id=${encodeURIComponent(h.id)}"
+                                            class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 text-[11px] font-bold inline-flex items-center gap-1 transition"
+                                            title="Download this DTR as Excel (.xlsx)">
+                                            <i class="fa-solid fa-file-excel text-xs"></i> Excel
+                                        </a>
                                         <button type="button" data-hist-action="delete" data-hist-id="${h.id}"
                                             class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 inline-flex items-center justify-center transition"
                                             title="Delete saved DTR">
@@ -1365,6 +1372,14 @@ $defaultCompanyLabel = strtoupper(get_system_company_name());
             generateBtn.addEventListener('click', generateDtr);
             if (saveHistoryBtn) {
                 saveHistoryBtn.addEventListener('click', () => saveDtrToHistory(true, false));
+            }
+            if (exportHistoryListXlsxBtn) {
+                exportHistoryListXlsxBtn.addEventListener('click', () => {
+                    const q = historySearchInput ? historySearchInput.value.trim() : '';
+                    const params = new URLSearchParams({ action: 'history_list_export_xlsx' });
+                    if (q) params.set('q', q);
+                    window.location.href = `${API_URL}?${params.toString()}`;
+                });
             }
             if (refreshHistoryBtn) {
                 refreshHistoryBtn.addEventListener('click', loadDtrHistory);
